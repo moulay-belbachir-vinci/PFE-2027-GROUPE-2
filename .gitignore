@@ -1,3 +1,4 @@
+.idea
 .env
 # Rust
 backend/target/
