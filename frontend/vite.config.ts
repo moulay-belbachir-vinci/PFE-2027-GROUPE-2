@@ -1,0 +1,21 @@
+import react from '@vitejs/plugin-react'
+import { defineConfig, loadEnv } from 'vite'
+
+// https://vite.dev/config/
+export default defineConfig(({ mode }) => {
+  // Lit frontend/.env (copié depuis .env.example)
+  const env = loadEnv(mode, process.cwd(), '')
+
+  return {
+    plugins: [react()],
+    server: {
+      // Dev local : /api/... est relayé vers le backend (en Docker, c'est nginx qui le fait)
+      proxy: {
+        '/api': {
+          target: env.BACKEND_URL || 'http://localhost:8080',
+          changeOrigin: true,
+        },
+      },
+    },
+  }
+})
