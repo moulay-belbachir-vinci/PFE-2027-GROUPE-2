@@ -1,8 +1,8 @@
 mod db;
-mod handlers;
+mod controllers;
 mod state;
 
-use handlers::health;
+use controllers::health;
 use crate::state::AppState;
 
 use axum::{Router};
