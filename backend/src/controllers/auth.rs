@@ -9,10 +9,10 @@ pub fn router() -> Router<AppState> {
         .route("/auth/register", post(register))
 }
 
-fn login(State(state): State<AppState>) -> Json<Value> {
-    
+async fn login(State(state): State<AppState>) -> Json<Value> {
+    Json(json!({"": ""}))
 }
 
-fn register(State(state): State<AppState>) -> Json<Value> {
-
+async fn register(State(state): State<AppState>) -> Json<Value> {
+    Json(json!({"": ""}))
 }
