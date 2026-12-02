@@ -1,3 +1,3 @@
 pub mod health;
-mod auth;
-mod users;
+pub mod auth;
+pub mod users;

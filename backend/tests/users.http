@@ -1,0 +1,11 @@
+@baseUrl = http://localhost:8082/api
+@userId = 01a2362e-5895-7170-9bc4-ab751dd6b9e3
+
+### Get all users
+GET {{baseUrl}}/users
+Accept: application/json
+
+### Get user by id
+GET {{baseUrl}}/users/{{userId}}
+Accept: application/json
+
