@@ -3,33 +3,40 @@ mod controllers;
 mod state;
 mod models;
 mod repositories;
+mod seed;
+mod utils;
+mod dtos;
+mod config;
 
-use controllers::{health, horaire};
+use controllers::{health, horaire, users, auth};
 use crate::state::AppState;
+use seed::create_admin_if_missing;
 
 use axum::{Router};
 use tower_http::cors::CorsLayer;
+use crate::config::Config;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     dotenvy::dotenv().ok();
     tracing_subscriber::fmt::init();
 
-    let port: u16 = std::env::var("PORT")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(8080);
+    let config = Config::from_env()?;
+    let port = config.port;
 
     let db = db::connect().await?;
+    create_admin_if_missing(&db).await?;
 
     // Ajoutez vos routes ou routers ici
     let api = Router::new()
         .merge(health::router())
+        .merge(users::router())
+        .merge(auth::router())
         .route("/horaires", axum::routing::get(horaire::get_all));;
 
     let app = Router::new()
         .nest("/api", api)
-        .with_state(AppState { db })
+        .with_state(AppState { db, config })
         .layer(CorsLayer::permissive()); // dev uniquement
 
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;
