@@ -97,6 +97,7 @@ Fichiers `backend/tests/{health,auth,users}.http`, au format du client HTTP JetB
 
 Rôles, du moins au plus privilégié : `client` < `student` < `admin` (enum `Role`, `backend/src/models/role.rs`).
 Le login (`POST /api/auth/login`) renvoie un JWT contenant l'id (`sub`) et le rôle ; le frontend l'envoie ensuite dans le header `Authorization: Bearer <token>`.
+`GET /api/auth/me` (token requis) renvoie l'utilisateur connecté : `{ id, first_name, last_name, email, role }`. Le rôle est relu en base, pas dans le token.
 
 ### Protéger une route
 
