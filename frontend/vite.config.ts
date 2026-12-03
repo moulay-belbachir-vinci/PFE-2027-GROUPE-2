@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // Lit frontend/.env (copié depuis .env.example)
+  // Lit frontend/.env (copié depuis .env)
   const env = loadEnv(mode, process.cwd(), '')
 
   return {

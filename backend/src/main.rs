@@ -1,15 +1,14 @@
 mod db;
 mod controllers;
 mod state;
+mod models;
+mod repositories;
 mod seed;
 mod utils;
 mod dtos;
 mod config;
 
-use controllers::health;
-use controllers::users;
-use controllers::auth;
-
+use controllers::{health, horaire, users, auth};
 use crate::state::AppState;
 use seed::create_admin_if_missing;
 
@@ -32,7 +31,8 @@ async fn main() -> anyhow::Result<()> {
     let api = Router::new()
         .merge(health::router())
         .merge(users::router())
-        .merge(auth::router());
+        .merge(auth::router())
+        .route("/horaires", axum::routing::get(horaire::get_all));;
 
     let app = Router::new()
         .nest("/api", api)
