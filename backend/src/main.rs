@@ -10,7 +10,7 @@ mod config;
 
 use controllers::{health, horaire, users, auth};
 use crate::state::AppState;
-use seed::create_admin_if_missing;
+use seed::{create_admin_if_missing, seed_activity_and_planning};
 
 use axum::{Router};
 use tower_http::cors::CorsLayer;
@@ -26,6 +26,7 @@ async fn main() -> anyhow::Result<()> {
 
     let db = db::connect().await?;
     create_admin_if_missing(&db).await?;
+    seed_activity_and_planning(&db).await?;
 
     // Ajoutez vos routes ou routers ici
     let api = Router::new()
