@@ -1,10 +1,11 @@
-use axum::{extract::State, routing::post, Json, Router};
+use axum::{extract::State, routing::{get, post}, Json, Router};
 use serde_json::{json, Value};
 
 use crate::dtos::login_request::LoginRequest;
 use crate::dtos::login_response::LoginResponse;
+use crate::dtos::me_response::MeResponse;
 use crate::errors::AppError;
-use crate::extractors::json::AppJson;
+use crate::extractors::{auth_user::AuthUser, json::AppJson};
 use crate::models::role::Role;
 use crate::state::AppState;
 use crate::utils::{jwt::create_token, password::verify_password};
@@ -13,6 +14,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/auth/login", post(login))
         .route("/auth/register", post(register))
+        .route("/auth/me", get(me))
 }
 
 async fn login(
@@ -41,6 +43,27 @@ async fn login(
     Ok(Json(LoginResponse { token }))
 }
 
+/// L'utilisateur connecté (lu depuis son token), relu en base pour avoir des données à jour.
+async fn me(State(state): State<AppState>, auth: AuthUser) -> Result<Json<MeResponse>, AppError> {
+    // token valide mais compte supprimé entre-temps : on le traite comme non authentifié
+    let user = state
+        .users
+        .find_by_id(auth.id)
+        .await?
+        .ok_or_else(|| AppError::Unauthorized("Utilisateur introuvable".into()))?;
+
+    // le rôle vient de la base (pas du token) : un changement de rôle est visible tout de suite
+    let role: Role = user.role.parse()?;
+
+    Ok(Json(MeResponse {
+        id: user.id,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        email: user.email,
+        role,
+    }))
+}
+
 async fn register(State(_state): State<AppState>) -> Json<Value> {
     Json(json!({"": ""}))
 }
@@ -55,7 +78,8 @@ mod tests {
     use crate::models::role::Role;
     use crate::repositories::health_repository::MockHealthRepository;
     use crate::repositories::user_repository::{MockUserRepository, UserCredentials};
-    use crate::test_utils::{post_json, send, test_app, test_config};
+    use crate::dtos::user_response::UserResponse;
+    use crate::test_utils::{get, get_as, post_json, send, test_app, test_config, token_for};
     use crate::utils::{jwt::verify_token, password::hash_password};
 
     const EMAIL: &str = "admin@kineline.be";
@@ -214,5 +238,101 @@ mod tests {
 
         assert_eq!(status, StatusCode::UNSUPPORTED_MEDIA_TYPE);
         assert_eq!(body["code"], "unsupported_media_type");
+    }
+
+    // ---------- GET /auth/me ----------
+
+    fn db_user(id: Uuid, role: &str) -> UserResponse {
+        UserResponse {
+            id,
+            first_name: "Jane".into(),
+            last_name: "Doe".into(),
+            email: "jane@kineline.be".into(),
+            birth_date: chrono::NaiveDate::from_ymd_opt(2000, 1, 1).unwrap(),
+            role: role.into(),
+        }
+    }
+
+    #[tokio::test]
+    async fn me_returns_connected_user() {
+        let id = Uuid::now_v7();
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_id()
+            .with(eq(id))
+            .times(1)
+            .returning(|id| Ok(Some(db_user(id, "student"))));
+
+        let (status, body) = send(
+            test_app(users, MockHealthRepository::new()),
+            get_as("/api/auth/me", &token_for(id, Role::Student)),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            body,
+            json!({
+                "id": id.to_string(),
+                "first_name": "Jane",
+                "last_name": "Doe",
+                "email": "jane@kineline.be",
+                "role": "student",
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn me_returns_role_from_database_not_token() {
+        let id = Uuid::now_v7();
+        let mut users = MockUserRepository::new();
+        users.expect_find_by_id().returning(|id| Ok(Some(db_user(id, "admin"))));
+
+        let (_, body) = send(
+            test_app(users, MockHealthRepository::new()),
+            get_as("/api/auth/me", &token_for(id, Role::Client)),
+        )
+        .await;
+
+        assert_eq!(body["role"], "admin");
+    }
+
+    #[tokio::test]
+    async fn me_returns_401_without_token() {
+        // mock sans expect_... : le test échoue si la base est interrogée
+        let (status, body) =
+            send(test_app(MockUserRepository::new(), MockHealthRepository::new()), get("/api/auth/me")).await;
+
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(body["code"], "unauthorized");
+    }
+
+    #[tokio::test]
+    async fn me_returns_401_when_user_no_longer_exists() {
+        let mut users = MockUserRepository::new();
+        users.expect_find_by_id().returning(|_| Ok(None));
+
+        let (status, body) = send(
+            test_app(users, MockHealthRepository::new()),
+            get_as("/api/auth/me", &token_for(Uuid::now_v7(), Role::Client)),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(body["code"], "unauthorized");
+    }
+
+    #[tokio::test]
+    async fn me_returns_500_on_db_error() {
+        let mut users = MockUserRepository::new();
+        users.expect_find_by_id().returning(|_| Err(sqlx::Error::PoolTimedOut));
+
+        let (status, _) = send(
+            test_app(users, MockHealthRepository::new()),
+            get_as("/api/auth/me", &token_for(Uuid::now_v7(), Role::Client)),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     }
 }

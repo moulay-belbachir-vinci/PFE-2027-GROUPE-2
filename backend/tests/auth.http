@@ -152,3 +152,34 @@ Content-Type: application/json
         client.assert(response.status === 200, "status = " + response.status);
     });
 %}
+
+### Me : utilisateur connecté (token du login admin ci-dessus) -> 200
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{authToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("Utilisateur admin", () => {
+        client.assert(response.body.role === "admin", "role = " + response.body.role);
+        client.assert(typeof response.body.id === "string", "id absent");
+        client.assert(typeof response.body.first_name === "string", "first_name absent");
+        client.assert(typeof response.body.last_name === "string", "last_name absent");
+        client.assert(response.body.password_hash === undefined, "le hash ne doit pas être exposé");
+    });
+%}
+
+### Me : sans token -> 401
+GET {{baseUrl}}/auth/me
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+    client.test("code = unauthorized", () => client.assert(response.body.code === "unauthorized", "code = " + response.body.code));
+%}
+
+### Me : token invalide -> 401
+GET {{baseUrl}}/auth/me
+Authorization: Bearer not.a.jwt
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
