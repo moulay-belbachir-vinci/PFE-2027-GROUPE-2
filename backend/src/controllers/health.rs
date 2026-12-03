@@ -43,4 +43,16 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body, json!({ "api": "ok", "db": "error" }));
     }
+
+    #[tokio::test]
+    async fn unknown_route_returns_json_404() {
+        let (status, body) = send(
+            test_app(MockUserRepository::new(), MockHealthRepository::new()),
+            get("/api/does-not-exist"),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert_eq!(body["code"], "not_found");
+    }
 }

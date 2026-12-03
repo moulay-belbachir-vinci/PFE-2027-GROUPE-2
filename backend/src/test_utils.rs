@@ -6,10 +6,13 @@ use axum::{body::Body, http::Request, Router};
 use http_body_util::BodyExt;
 use serde_json::Value;
 use sqlx::postgres::PgPoolOptions;
+use uuid::Uuid;
 use tower::ServiceExt;
 
 use crate::app::build_router;
 use crate::config::Config;
+use crate::models::role::Role;
+use crate::utils::jwt::create_token;
 use crate::repositories::health_repository::MockHealthRepository;
 use crate::repositories::user_repository::MockUserRepository;
 use crate::state::AppState;
@@ -56,5 +59,18 @@ pub fn post_json(uri: &str, body: Value) -> Request<Body> {
     Request::post(uri)
         .header("content-type", "application/json")
         .body(Body::from(body.to_string()))
+        .unwrap()
+}
+
+/// Token JWT valide (signé avec le secret de test) pour un utilisateur donné.
+pub fn token_for(id: Uuid, role: Role) -> String {
+    create_token(id, role, &test_config()).expect("token")
+}
+
+/// Requête GET authentifiée (`Authorization: Bearer <token>`).
+pub fn get_as(uri: &str, token: &str) -> Request<Body> {
+    Request::get(uri)
+        .header("authorization", format!("Bearer {token}"))
+        .body(Body::empty())
         .unwrap()
 }

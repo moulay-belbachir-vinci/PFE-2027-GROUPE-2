@@ -20,11 +20,14 @@ Accept: application/json
     });
 %}
 
-### Route inconnue -> 404
+### Route inconnue -> 404 au format JSON
 GET {{baseUrl}}/does-not-exist
 
 > {%
     client.test("404 Not Found", () => {
         client.assert(response.status === 404, "status = " + response.status);
+    });
+    client.test("code = not_found", () => {
+        client.assert(response.body.code === "not_found", "code = " + response.body.code);
     });
 %}

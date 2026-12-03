@@ -2,6 +2,7 @@ use axum::Router;
 use tower_http::cors::CorsLayer;
 
 use crate::controllers::{auth, health, horaire, users};
+use crate::errors::route_not_found;
 use crate::state::AppState;
 
 /// Construit le routeur complet de l'API (utilisé par `main` et par les tests).
@@ -15,6 +16,7 @@ pub fn build_router(state: AppState) -> Router {
 
     Router::new()
         .nest("/api", api)
+        .fallback(route_not_found) // 404 au format JSON pour les routes inconnues
         .with_state(state)
         .layer(CorsLayer::permissive()) // dev uniquement
 }

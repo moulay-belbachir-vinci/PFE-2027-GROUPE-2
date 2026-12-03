@@ -1,15 +1,100 @@
-# Tests d'intégration — utilisateurs
-# Prérequis : backend + base lancés, admin créé par le seed.
-# Environnement : "dev" (http-client.env.json). Exécuter le fichier en entier (l'ordre compte).
+# Tests d'intégration — utilisateurs et droits d'accès (issue #8)
+# Prérequis : backend + base lancés, avec SEED_DEMO_USERS=true (comptes client et student de démo).
+# Environnement : "dev" (http-client.env.json). Exécuter le fichier EN ENTIER : l'ordre compte
+# (les 3 premières requêtes récupèrent les tokens utilisés ensuite).
 
-### Liste des utilisateurs -> 200 + admin présent
+### Préparation : token admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+> {%
+    client.test("Login admin OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.global.set("adminToken", response.body.token);
+%}
+
+### Préparation : token client (+ son id, lu dans le JWT)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{clientEmail}}", "password": "{{clientPassword}}" }
+
+> {%
+    client.test("Login client OK (SEED_DEMO_USERS=true ?)", () =>
+        client.assert(response.status === 200, "status = " + response.status));
+    const token = response.body.token;
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(Window.atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+    client.test("Rôle client dans le JWT", () => client.assert(claims.role === "client", "role = " + claims.role));
+    client.global.set("clientToken", token);
+    client.global.set("clientId", claims.sub);
+%}
+
+### Préparation : token étudiant
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{studentEmail}}", "password": "{{studentPassword}}" }
+
+> {%
+    client.test("Login student OK (SEED_DEMO_USERS=true ?)", () =>
+        client.assert(response.status === 200, "status = " + response.status));
+    client.global.set("studentToken", response.body.token);
+%}
+
+### GET /users sans token -> 401
 GET {{baseUrl}}/users
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+    client.test("Format d'erreur JSON", () => {
+        client.assert(response.body.code === "unauthorized", "code = " + response.body.code);
+        client.assert(typeof response.body.message === "string", "message absent");
+    });
+%}
+
+### GET /users avec un token invalide -> 401
+GET {{baseUrl}}/users
+Authorization: Bearer not.a.valid.token
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+    client.test("code = unauthorized", () => client.assert(response.body.code === "unauthorized"));
+%}
+
+### GET /users sans le préfixe Bearer -> 401
+GET {{baseUrl}}/users
+Authorization: {{adminToken}}
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### GET /users en tant que client -> 403
+GET {{baseUrl}}/users
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+    client.test("code = forbidden", () => client.assert(response.body.code === "forbidden", "code = " + response.body.code));
+%}
+
+### GET /users en tant qu'étudiant -> 403
+GET {{baseUrl}}/users
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+%}
+
+### GET /users en tant qu'admin -> 200
+GET {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
 Accept: application/json
 
 > {%
-    client.test("200 OK", () => {
-        client.assert(response.status === 200, "status = " + response.status);
-    });
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
     client.test("Tableau non vide", () => {
         client.assert(Array.isArray(response.body), "pas un tableau");
         client.assert(response.body.length > 0, "aucun utilisateur");
@@ -20,45 +105,73 @@ Accept: application/json
             client.assert(u[f] !== undefined, "champ manquant : " + f));
         client.assert(u.password_hash === undefined, "password_hash exposé !");
     });
+    client.test("Plus aucun rôle 'user' (renommé en 'client')", () =>
+        client.assert(response.body.every(u => ["client", "student", "admin"].includes(u.role)), "rôle inattendu"));
     const admin = response.body.find(u => u.email === request.environment.get("adminEmail"));
-    client.test("Admin du seed présent", () => {
-        client.assert(admin !== undefined, "admin introuvable");
-        client.assert(admin.role === "admin", "role = " + admin.role);
-    });
+    client.test("Admin du seed présent", () => client.assert(admin && admin.role === "admin", "admin introuvable"));
     client.global.set("adminId", admin.id);
 %}
 
-### Utilisateur par id -> 200
-GET {{baseUrl}}/users/{{adminId}}
-Accept: application/json
+### GET /users/:id — l'admin lit un autre utilisateur -> 200
+GET {{baseUrl}}/users/{{clientId}}
+Authorization: Bearer {{adminToken}}
 
 > {%
-    client.test("200 OK", () => {
-        client.assert(response.status === 200, "status = " + response.status);
-    });
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
     client.test("Bon utilisateur", () => {
-        client.assert(response.body.id === client.global.get("adminId"), "id = " + response.body.id);
-        client.assert(response.body.email === request.environment.get("adminEmail"), "email = " + response.body.email);
+        client.assert(response.body.id === client.global.get("clientId"), "id = " + response.body.id);
+        client.assert(response.body.role === "client", "role = " + response.body.role);
         client.assert(response.body.password_hash === undefined, "password_hash exposé !");
     });
 %}
 
-### Utilisateur inexistant -> 404
-GET {{baseUrl}}/users/{{$random.uuid}}
-Accept: application/json
+### GET /users/:id — le client lit son propre profil -> 200
+GET {{baseUrl}}/users/{{clientId}}
+Authorization: Bearer {{clientToken}}
 
 > {%
-    client.test("404 Not Found", () => {
-        client.assert(response.status === 404, "status = " + response.status);
-    });
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("C'est bien lui", () =>
+        client.assert(response.body.email === request.environment.get("clientEmail"), "email = " + response.body.email));
 %}
 
-### Id invalide -> 400
-GET {{baseUrl}}/users/not-a-uuid
-Accept: application/json
+### GET /users/:id — le client lit un autre utilisateur -> 403
+GET {{baseUrl}}/users/{{adminId}}
+Authorization: Bearer {{clientToken}}
 
 > {%
-    client.test("400 Bad Request", () => {
-        client.assert(response.status === 400, "status = " + response.status);
-    });
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+%}
+
+### GET /users/:id — l'étudiant lit un autre utilisateur -> 403
+GET {{baseUrl}}/users/{{clientId}}
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+%}
+
+### GET /users/:id sans token -> 401
+GET {{baseUrl}}/users/{{clientId}}
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### GET /users/:id inexistant (admin) -> 404
+GET {{baseUrl}}/users/{{$random.uuid}}
+Authorization: Bearer {{adminToken}}
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+    client.test("code = not_found", () => client.assert(response.body.code === "not_found", "code = " + response.body.code));
+%}
+
+### GET /users/:id avec un id invalide (admin) -> 400
+GET {{baseUrl}}/users/not-a-uuid
+Authorization: Bearer {{adminToken}}
+
+> {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+    client.test("code = bad_request", () => client.assert(response.body.code === "bad_request", "code = " + response.body.code));
 %}

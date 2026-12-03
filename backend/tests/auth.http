@@ -58,6 +58,10 @@ Content-Type: application/json
     client.test("401 Unauthorized", () => {
         client.assert(response.status === 401, "status = " + response.status);
     });
+    client.test("Format d'erreur JSON", () => {
+        client.assert(response.body.code === "unauthorized", "code = " + response.body.code);
+        client.assert(typeof response.body.message === "string", "message absent");
+    });
 %}
 
 ### Login : email inconnu -> 401
@@ -87,6 +91,7 @@ Content-Type: application/json
     client.test("422 Unprocessable Entity", () => {
         client.assert(response.status === 422, "status = " + response.status);
     });
+    client.test("code = validation_error", () => client.assert(response.body.code === "validation_error", "code = " + response.body.code));
 %}
 
 ### Login : JSON invalide -> 400
@@ -99,6 +104,7 @@ Content-Type: application/json
     client.test("400 Bad Request", () => {
         client.assert(response.status === 400, "status = " + response.status);
     });
+    client.test("code = bad_request", () => client.assert(response.body.code === "bad_request", "code = " + response.body.code));
 %}
 
 ### Login : sans Content-Type JSON -> 415
@@ -110,6 +116,25 @@ Content-Type: text/plain
 > {%
     client.test("415 Unsupported Media Type", () => {
         client.assert(response.status === 415, "status = " + response.status);
+    });
+    client.test("code = unsupported_media_type", () => client.assert(response.body.code === "unsupported_media_type", "code = " + response.body.code));
+%}
+
+### Login client de démo -> rôle "client" dans le JWT (SEED_DEMO_USERS=true)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{clientEmail}}",
+  "password": "{{clientPassword}}"
+}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("Rôle client", () => {
+        const payload = response.body.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        const claims = JSON.parse(Window.atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+        client.assert(claims.role === "client", "role = " + claims.role);
     });
 %}
 
