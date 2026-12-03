@@ -1,8 +1,10 @@
 mod db;
 mod controllers;
 mod state;
+mod models;
+mod repositories;
 
-use controllers::health;
+use controllers::{health, horaire};
 use crate::state::AppState;
 
 use axum::{Router};
@@ -22,7 +24,8 @@ async fn main() -> anyhow::Result<()> {
 
     // Ajoutez vos routes ou routers ici
     let api = Router::new()
-        .merge(health::router());
+        .merge(health::router())
+        .route("/horaires", axum::routing::get(horaire::get_all));;
 
     let app = Router::new()
         .nest("/api", api)

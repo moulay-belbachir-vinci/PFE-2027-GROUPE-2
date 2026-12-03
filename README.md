@@ -22,10 +22,10 @@ Remettre la base à zéro : `docker compose down -v`
 docker compose up db
 
 # 2. Backend
-cd backend && cp .env.example .env && cargo run
+cd backend && cp .env .env && cargo run
 
 # 3. Frontend (Vite, http://localhost:5173)
-cd frontend && cp .env.example .env
+cd frontend && cp .env .env
 npm install
 npm run dev
 ```
