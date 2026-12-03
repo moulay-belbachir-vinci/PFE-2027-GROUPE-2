@@ -1,11 +1,64 @@
-@baseUrl = http://localhost:8080/api
-@userId = 01a2362e-5895-7170-9bc4-ab751dd6b9e3
+# Tests d'intégration — utilisateurs
+# Prérequis : backend + base lancés, admin créé par le seed.
+# Environnement : "dev" (http-client.env.json). Exécuter le fichier en entier (l'ordre compte).
 
-### Get all users
+### Liste des utilisateurs -> 200 + admin présent
 GET {{baseUrl}}/users
 Accept: application/json
 
-### Get user by id
-GET {{baseUrl}}/users/{{userId}}
+> {%
+    client.test("200 OK", () => {
+        client.assert(response.status === 200, "status = " + response.status);
+    });
+    client.test("Tableau non vide", () => {
+        client.assert(Array.isArray(response.body), "pas un tableau");
+        client.assert(response.body.length > 0, "aucun utilisateur");
+    });
+    client.test("Champs attendus, sans password_hash", () => {
+        const u = response.body[0];
+        ["id", "first_name", "last_name", "email", "birth_date", "role"].forEach(f =>
+            client.assert(u[f] !== undefined, "champ manquant : " + f));
+        client.assert(u.password_hash === undefined, "password_hash exposé !");
+    });
+    const admin = response.body.find(u => u.email === request.environment.get("adminEmail"));
+    client.test("Admin du seed présent", () => {
+        client.assert(admin !== undefined, "admin introuvable");
+        client.assert(admin.role === "admin", "role = " + admin.role);
+    });
+    client.global.set("adminId", admin.id);
+%}
+
+### Utilisateur par id -> 200
+GET {{baseUrl}}/users/{{adminId}}
 Accept: application/json
 
+> {%
+    client.test("200 OK", () => {
+        client.assert(response.status === 200, "status = " + response.status);
+    });
+    client.test("Bon utilisateur", () => {
+        client.assert(response.body.id === client.global.get("adminId"), "id = " + response.body.id);
+        client.assert(response.body.email === request.environment.get("adminEmail"), "email = " + response.body.email);
+        client.assert(response.body.password_hash === undefined, "password_hash exposé !");
+    });
+%}
+
+### Utilisateur inexistant -> 404
+GET {{baseUrl}}/users/{{$random.uuid}}
+Accept: application/json
+
+> {%
+    client.test("404 Not Found", () => {
+        client.assert(response.status === 404, "status = " + response.status);
+    });
+%}
+
+### Id invalide -> 400
+GET {{baseUrl}}/users/not-a-uuid
+Accept: application/json
+
+> {%
+    client.test("400 Bad Request", () => {
+        client.assert(response.status === 400, "status = " + response.status);
+    });
+%}
