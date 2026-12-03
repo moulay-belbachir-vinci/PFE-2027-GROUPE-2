@@ -1,6 +1,7 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::models::role::Role;
 use crate::utils::password::hash_password;
 
 pub async fn create_admin_if_missing(pool: &PgPool) -> anyhow::Result<()> {
@@ -12,16 +13,51 @@ pub async fn create_admin_if_missing(pool: &PgPool) -> anyhow::Result<()> {
     sqlx::query!(
         r#"
         INSERT INTO users (id, first_name, last_name, email, password_hash, birth_date, role)
-        VALUES ($1, 'Admin', 'Kineline', $2, $3, '2000-01-01', 'admin')
+        VALUES ($1, 'Admin', 'Kineline', $2, $3, '2000-01-01', $4)
         ON CONFLICT (email) DO NOTHING
         "#,
         Uuid::now_v7(),
         email,
         password_hash,
+        Role::Admin.as_str(),
     )
         .execute(pool)
         .await?;
 
+    Ok(())
+}
+
+/// Comptes de démonstration (client + étudiant), créés seulement si `SEED_DEMO_USERS=true`.
+/// Utiles en dev pour tester les rôles (ex. cas 403 des fichiers .http). Jamais en production !
+pub async fn create_demo_users_if_enabled(pool: &PgPool) -> anyhow::Result<()> {
+    let enabled = std::env::var("SEED_DEMO_USERS").is_ok_and(|v| v.trim() == "true");
+    if !enabled {
+        return Ok(());
+    }
+
+    let demo_users = [
+        ("client@kineline.be", "client", "Client", Role::Client),
+        ("student@kineline.be", "student", "Etudiant", Role::Student),
+    ];
+
+    for (email, password, first_name, role) in demo_users {
+        sqlx::query!(
+            r#"
+            INSERT INTO users (id, first_name, last_name, email, password_hash, birth_date, role)
+            VALUES ($1, $2, 'Demo', $3, $4, '2000-01-01', $5)
+            ON CONFLICT (email) DO NOTHING
+            "#,
+            Uuid::now_v7(),
+            first_name,
+            email,
+            hash_password(password)?,
+            role.as_str(),
+        )
+        .execute(pool)
+        .await?;
+    }
+
+    tracing::warn!("SEED_DEMO_USERS=true : comptes de démo client/student présents (dev uniquement)");
     Ok(())
 }
 

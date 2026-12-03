@@ -1,8 +1,11 @@
-use axum::{extract::State, routing::get, extract::Path, http::StatusCode, Json, Router};
+use axum::{extract::State, routing::get, Json, Router};
 use uuid::Uuid;
 
-use crate::state::AppState;
 use crate::dtos::user_response::UserResponse;
+use crate::errors::AppError;
+use crate::extractors::{auth_user::AuthUser, json::AppPath};
+use crate::models::role::Role;
+use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -10,45 +13,47 @@ pub fn router() -> Router<AppState> {
         .route("/users/:id", get(get_user))
 }
 
+/// Liste de tous les utilisateurs, admin uniquement.
 async fn get_users(
     State(state): State<AppState>,
-) -> Result<Json<Vec<UserResponse>>, StatusCode> {
-    let users = state.users.find_all().await.map_err(|e| {
-        tracing::error!("failed to fetch users: {e}");
-        StatusCode::INTERNAL_SERVER_ERROR
-    })?;
+    auth: AuthUser, // 401 si pas de token valide
+) -> Result<Json<Vec<UserResponse>>, AppError> {
+    auth.require_min_role(Role::Admin)?; // 403 sinon
 
+    let users = state.users.find_all().await?; // erreur base -> 500
     Ok(Json(users))
 }
 
+/// Un utilisateur: l'admin, ou l'utilisateur lui-même.
 async fn get_user(
     State(state): State<AppState>,
-    Path(id): Path<Uuid>
-) -> Result<Json<UserResponse>, StatusCode> {
+    auth: AuthUser,
+    AppPath(id): AppPath<Uuid>, // 400 si l'id n'est pas un UUID
+) -> Result<Json<UserResponse>, AppError> {
+    // vérifié AVANT la lecture en base : un client ne peut pas savoir si un autre id existe
+    auth.require_self_or_min_role(id, Role::Admin)?;
+
     let user = state
         .users
         .find_by_id(id)
-        .await
-        .map_err(|e| {
-            tracing::error!("failed to fetch user {id}: {e}");
-            StatusCode::INTERNAL_SERVER_ERROR
-        })?
-        .ok_or(StatusCode::NOT_FOUND)?;
+        .await?
+        .ok_or_else(|| AppError::NotFound("Utilisateur introuvable".into()))?;
 
     Ok(Json(user))
 }
 
 #[cfg(test)]
 mod tests {
-    use axum::http::StatusCode;
+    use axum::{body::Body, http::{Request, StatusCode}};
     use chrono::NaiveDate;
     use mockall::predicate::eq;
     use uuid::Uuid;
 
     use crate::dtos::user_response::UserResponse;
+    use crate::models::role::Role;
     use crate::repositories::health_repository::MockHealthRepository;
     use crate::repositories::user_repository::MockUserRepository;
-    use crate::test_utils::{get, send, test_app};
+    use crate::test_utils::{get, get_as, send, test_app, token_for};
 
     fn user(id: Uuid, email: &str) -> UserResponse {
         UserResponse {
@@ -57,12 +62,18 @@ mod tests {
             last_name: "Doe".into(),
             email: email.into(),
             birth_date: NaiveDate::from_ymd_opt(2000, 1, 1).unwrap(),
-            role: "user".into(),
+            role: "client".into(),
         }
     }
 
+    fn admin_token() -> String {
+        token_for(Uuid::now_v7(), Role::Admin)
+    }
+
+    // ---------- GET /users ----------
+
     #[tokio::test]
-    async fn get_users_returns_all_users() {
+    async fn get_users_returns_all_users_for_admin() {
         let (id1, id2) = (Uuid::now_v7(), Uuid::now_v7());
         let mut users = MockUserRepository::new();
         users
@@ -70,7 +81,8 @@ mod tests {
             .times(1)
             .returning(move || Ok(vec![user(id1, "a@kineline.be"), user(id2, "b@kineline.be")]));
 
-        let (status, body) = send(test_app(users, MockHealthRepository::new()), get("/api/users")).await;
+        let (status, body) =
+            send(test_app(users, MockHealthRepository::new()), get_as("/api/users", &admin_token())).await;
 
         assert_eq!(status, StatusCode::OK);
         let list = body.as_array().expect("array");
@@ -88,7 +100,8 @@ mod tests {
         let mut users = MockUserRepository::new();
         users.expect_find_all().returning(|| Ok(vec![]));
 
-        let (status, body) = send(test_app(users, MockHealthRepository::new()), get("/api/users")).await;
+        let (status, body) =
+            send(test_app(users, MockHealthRepository::new()), get_as("/api/users", &admin_token())).await;
 
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body, serde_json::json!([]));
@@ -99,13 +112,42 @@ mod tests {
         let mut users = MockUserRepository::new();
         users.expect_find_all().returning(|| Err(sqlx::Error::PoolTimedOut));
 
-        let (status, _) = send(test_app(users, MockHealthRepository::new()), get("/api/users")).await;
+        let (status, body) =
+            send(test_app(users, MockHealthRepository::new()), get_as("/api/users", &admin_token())).await;
 
         assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(body["code"], "internal_error");
     }
 
     #[tokio::test]
-    async fn get_user_returns_user_when_found() {
+    async fn get_users_returns_401_without_token() {
+        // mock sans expect_... : le test échoue si la base est interrogée
+        let (status, body) =
+            send(test_app(MockUserRepository::new(), MockHealthRepository::new()), get("/api/users")).await;
+
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(body["code"], "unauthorized");
+    }
+
+    #[tokio::test]
+    async fn get_users_returns_403_for_client_and_student() {
+        for role in [Role::Client, Role::Student] {
+            let token = token_for(Uuid::now_v7(), role);
+            let (status, body) = send(
+                test_app(MockUserRepository::new(), MockHealthRepository::new()),
+                get_as("/api/users", &token),
+            )
+            .await;
+
+            assert_eq!(status, StatusCode::FORBIDDEN, "role {role}");
+            assert_eq!(body["code"], "forbidden");
+        }
+    }
+
+    // ---------- GET /users/:id ----------
+
+    #[tokio::test]
+    async fn admin_can_get_any_user() {
         let id = Uuid::now_v7();
         let mut users = MockUserRepository::new();
         users
@@ -114,13 +156,61 @@ mod tests {
             .times(1)
             .returning(move |id| Ok(Some(user(id, "jane@kineline.be"))));
 
-        let (status, body) =
-            send(test_app(users, MockHealthRepository::new()), get(&format!("/api/users/{id}"))).await;
+        let (status, body) = send(
+            test_app(users, MockHealthRepository::new()),
+            get_as(&format!("/api/users/{id}"), &admin_token()),
+        )
+        .await;
 
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["id"], id.to_string());
         assert_eq!(body["email"], "jane@kineline.be");
-        assert_eq!(body["role"], "user");
+    }
+
+    #[tokio::test]
+    async fn client_can_get_himself() {
+        let id = Uuid::now_v7();
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_id()
+            .with(eq(id))
+            .times(1)
+            .returning(move |id| Ok(Some(user(id, "me@kineline.be"))));
+
+        let (status, body) = send(
+            test_app(users, MockHealthRepository::new()),
+            get_as(&format!("/api/users/{id}"), &token_for(id, Role::Client)),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["id"], id.to_string());
+    }
+
+    #[tokio::test]
+    async fn client_and_student_cannot_get_another_user() {
+        for role in [Role::Client, Role::Student] {
+            let token = token_for(Uuid::now_v7(), role);
+            let (status, body) = send(
+                test_app(MockUserRepository::new(), MockHealthRepository::new()),
+                get_as(&format!("/api/users/{}", Uuid::now_v7()), &token),
+            )
+            .await;
+
+            assert_eq!(status, StatusCode::FORBIDDEN, "role {role}");
+            assert_eq!(body["code"], "forbidden");
+        }
+    }
+
+    #[tokio::test]
+    async fn get_user_returns_401_without_token() {
+        let (status, _) = send(
+            test_app(MockUserRepository::new(), MockHealthRepository::new()),
+            get(&format!("/api/users/{}", Uuid::now_v7())),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
     }
 
     #[tokio::test]
@@ -128,24 +218,26 @@ mod tests {
         let mut users = MockUserRepository::new();
         users.expect_find_by_id().returning(|_| Ok(None));
 
-        let (status, _) = send(
+        let (status, body) = send(
             test_app(users, MockHealthRepository::new()),
-            get(&format!("/api/users/{}", Uuid::now_v7())),
+            get_as(&format!("/api/users/{}", Uuid::now_v7()), &admin_token()),
         )
         .await;
 
         assert_eq!(status, StatusCode::NOT_FOUND);
+        assert_eq!(body["code"], "not_found");
     }
 
     #[tokio::test]
     async fn get_user_returns_400_on_invalid_uuid() {
-        // le repository ne doit pas être appelé
-        let users = MockUserRepository::new();
-
-        let (status, _) =
-            send(test_app(users, MockHealthRepository::new()), get("/api/users/not-a-uuid")).await;
+        let (status, body) = send(
+            test_app(MockUserRepository::new(), MockHealthRepository::new()),
+            get_as("/api/users/not-a-uuid", &admin_token()),
+        )
+        .await;
 
         assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(body["code"], "bad_request");
     }
 
     #[tokio::test]
@@ -155,10 +247,60 @@ mod tests {
 
         let (status, _) = send(
             test_app(users, MockHealthRepository::new()),
-            get(&format!("/api/users/{}", Uuid::now_v7())),
+            get_as(&format!("/api/users/{}", Uuid::now_v7()), &admin_token()),
         )
         .await;
 
         assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    // ---------- Validation du token (AuthUser) ----------
+
+    async fn status_with_auth_header(value: &str) -> (StatusCode, serde_json::Value) {
+        let request = Request::get("/api/users")
+            .header("authorization", value)
+            .body(Body::empty())
+            .unwrap();
+        send(test_app(MockUserRepository::new(), MockHealthRepository::new()), request).await
+    }
+
+    #[tokio::test]
+    async fn rejects_header_without_bearer_prefix() {
+        let (status, body) = status_with_auth_header(&admin_token()).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(body["code"], "unauthorized");
+    }
+
+    #[tokio::test]
+    async fn rejects_garbage_token() {
+        let (status, _) = status_with_auth_header("Bearer not.a.jwt").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn rejects_token_signed_with_another_secret() {
+        let mut other = crate::test_utils::test_config();
+        other.jwt_secret = "another-secret".into();
+        let token = crate::utils::jwt::create_token(Uuid::now_v7(), Role::Admin, &other).unwrap();
+
+        let (status, _) = status_with_auth_header(&format!("Bearer {token}")).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn rejects_expired_token() {
+        use jsonwebtoken::{encode, EncodingKey, Header};
+        let now = jsonwebtoken::get_current_timestamp();
+        let claims = crate::utils::jwt::Claims {
+            sub: Uuid::now_v7(),
+            role: Role::Admin,
+            iat: now - 7200,
+            exp: Some(now - 3600), // expiré depuis 1h
+        };
+        let key = EncodingKey::from_secret(crate::test_utils::TEST_JWT_SECRET.as_bytes()).unwrap();
+        let token = encode(&Header::default(), &claims, &key).unwrap();
+
+        let (status, _) = status_with_auth_header(&format!("Bearer {token}")).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
     }
 }

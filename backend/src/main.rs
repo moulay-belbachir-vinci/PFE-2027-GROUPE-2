@@ -8,11 +8,13 @@ mod seed;
 mod utils;
 mod dtos;
 mod config;
+mod errors;
+mod extractors;
 #[cfg(test)]
 mod test_utils;
 
 use crate::state::AppState;
-use seed::{create_admin_if_missing, seed_activity_and_planning};
+use seed::{create_admin_if_missing, create_demo_users_if_enabled, seed_activity_and_planning};
 
 use crate::config::Config;
 
@@ -26,6 +28,7 @@ async fn main() -> anyhow::Result<()> {
 
     let db = db::connect().await?;
     create_admin_if_missing(&db).await?;
+    create_demo_users_if_enabled(&db).await?;
     seed_activity_and_planning(&db).await?;
 
     let app = app::build_router(AppState::new(db, config));
