@@ -56,6 +56,7 @@ Chaque composant a son propre `.env.example`. Copiez-le en `.env` pour personnal
 | `JWT_EXPIRATION_SECONDS`  | *(commentée)* ex. `3600`                                   | Durée de validité des tokens. Si absente, pas d'expiration           |
 | `ADMIN_EMAIL`             | `admin@kineline.be`                                        | Email de l'utilisateur admin créé au démarrage (seed)                |
 | `ADMIN_PASSWORD`          | `admin`                                                    | Mot de passe de cet admin. **À changer** hors développement          |
+| `SEED_DEMO_USERS`         | `true` (absent = désactivé)                                | Crée `client@kineline.be` / `client` et `student@kineline.be` / `student`. **Dev uniquement** |
 
 Générer un secret JWT, par exemple : `openssl rand -base64 48`.
 
@@ -90,7 +91,68 @@ Fichiers `backend/tests/{health,auth,users}.http`, au format du client HTTP JetB
 2. Ouvrir un fichier `.http`, choisir l'environnement **dev** (défini dans `backend/tests/http-client.env.json`).
 3. *Run all requests in file* : chaque requête affiche ses tests ✅/❌.
 
-`users.http` récupère l'id de l'admin dans la première requête : exécutez le fichier en entier.
+`users.http` se connecte d'abord en admin, client et étudiant puis réutilise leurs tokens : exécutez le fichier **en entier**, avec `SEED_DEMO_USERS=true` dans `backend/.env`.
+
+## Authentification et rôles (backend)
+
+Rôles, du moins au plus privilégié : `client` < `student` < `admin` (enum `Role`, `backend/src/models/role.rs`).
+Le login (`POST /api/auth/login`) renvoie un JWT contenant l'id (`sub`) et le rôle ; le frontend l'envoie ensuite dans le header `Authorization: Bearer <token>`.
+
+### Protéger une route
+
+Ajouter `auth: AuthUser` dans les paramètres du handler : sans token valide, la route répond **401** sans appeler le handler. Ensuite, vérifier le rôle :
+
+```rust
+use crate::errors::AppError;
+use crate::extractors::{auth_user::AuthUser, json::{AppJson, AppPath}};
+use crate::models::role::Role;
+
+// Personnel uniquement (étudiant ou admin) -> 403 pour un client
+async fn modifier_planning(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    AppJson(payload): AppJson<MonDto>,   // le body JSON toujours en dernier
+) -> Result<Json<MaReponse>, AppError> {
+    auth.require_min_role(Role::Student)?;
+    // ... auth.id et auth.role sont disponibles
+}
+
+// L'utilisateur lui-même ou un admin
+async fn get_user(State(state): State<AppState>, auth: AuthUser, AppPath(id): AppPath<Uuid>)
+    -> Result<Json<UserResponse>, AppError> {
+    auth.require_self_or_min_role(id, Role::Admin)?;
+    // ...
+}
+```
+
+| Besoin | Code |
+| --- | --- |
+| Connecté (n'importe quel rôle) | `auth: AuthUser` en paramètre, rien d'autre |
+| Personnel (étudiant + admin) | `auth.require_min_role(Role::Student)?;` |
+| Admin uniquement | `auth.require_min_role(Role::Admin)?;` |
+| Soi-même ou admin | `auth.require_self_or_min_role(id, Role::Admin)?;` |
+
+### Format des erreurs
+
+Les handlers renvoient `Result<..., AppError>`. Toutes les erreurs ont le même format JSON :
+
+```json
+{ "code": "forbidden", "message": "Vous n'avez pas les droits nécessaires" }
+```
+
+| Status | `code` | Exemple |
+| --- | --- | --- |
+| 400 | `bad_request` | JSON illisible, id invalide dans l'URL |
+| 401 | `unauthorized` | token absent / invalide / expiré, identifiants faux |
+| 403 | `forbidden` | rôle insuffisant |
+| 404 | `not_found` | ressource ou route inexistante |
+| 415 | `unsupported_media_type` | `Content-Type` n'est pas `application/json` |
+| 422 | `validation_error` | champ manquant ou de mauvais type |
+| 500 | `internal_error` | erreur base ou bug (détail seulement dans les logs) |
+
+- Utiliser `AppJson` / `AppPath` (`backend/src/extractors/json.rs`) à la place de `Json` / `Path` pour que leurs erreurs aient ce format.
+- `?` convertit automatiquement les erreurs `sqlx` et `anyhow` en 500.
+- Renvoyer une erreur métier : `return Err(AppError::NotFound("Séance introuvable".into()));`
 
 ## Structure
 
@@ -108,6 +170,6 @@ docker-compose.yaml        # db + backend + frontend
 
 ## Où ajouter quoi
 
-- **Tables** : nouveau fichier `backend/migrations/0002_xxx.sql` (joué automatiquement au démarrage)
-- **Routes API** : dans `backend/src/main.rs`, sur le routeur `api` (à découper en modules quand ça grossit)
+- **Tables** : nouveau fichier `backend/migrations/0003_xxx.sql` (joué automatiquement au démarrage). **Ne jamais modifier une migration déjà mergée** : SQLx refuse de démarrer si son contenu change ; créer une nouvelle migration à la place
+- **Routes API** : un module dans `backend/src/controllers/`, branché dans `backend/src/app.rs`
 - **Écrans** : à partir de `frontend/src/App.tsx`
