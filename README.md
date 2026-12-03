@@ -67,6 +67,31 @@ Générer un secret JWT, par exemple : `openssl rand -base64 48`.
 | ------------- | ------------------------- | -------------------------------------------------------------------- |
 | `BACKEND_URL` | `http://localhost:8080`   | Adresse du backend relayée par le proxy Vite (`/api`). Non utilisée en Docker (nginx gère le relais) |
 
+## Tests backend
+
+### Tests unitaires (mock) — sans base de données
+
+```bash
+cd backend && cargo test
+```
+
+Les contrôleurs passent par des repositories (`UserRepository`, `HealthRepository` dans `backend/src/repositories/`).
+Dans les tests, ils sont remplacés par des mocks générés par `mockall` (`MockUserRepository`, `MockHealthRepository`),
+et les routes sont appelées en mémoire (`tower::ServiceExt::oneshot`). Les tests sont à côté du code, dans un module
+`#[cfg(test)] mod tests` de chaque contrôleur ; les helpers communs sont dans `backend/src/test_utils.rs`.
+
+> La compilation a quand même besoin de la base (`DATABASE_URL`), car les macros `sqlx::query!` vérifient le SQL à la compilation.
+
+### Tests d'intégration (`.http`) — contre l'API lancée
+
+Fichiers `backend/tests/{health,auth,users}.http`, au format du client HTTP JetBrains (RustRover / IntelliJ) avec assertions.
+
+1. Lancer la base et le backend (`docker compose up db` puis `cargo run`).
+2. Ouvrir un fichier `.http`, choisir l'environnement **dev** (défini dans `backend/tests/http-client.env.json`).
+3. *Run all requests in file* : chaque requête affiche ses tests ✅/❌.
+
+`users.http` récupère l'id de l'admin dans la première requête : exécutez le fichier en entier.
+
 ## Structure
 
 ```

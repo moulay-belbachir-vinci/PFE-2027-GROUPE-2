@@ -1,0 +1,60 @@
+//! Outils partagés par les tests unitaires (mock) des contrôleurs.
+
+use std::sync::Arc;
+
+use axum::{body::Body, http::Request, Router};
+use http_body_util::BodyExt;
+use serde_json::Value;
+use sqlx::postgres::PgPoolOptions;
+use tower::ServiceExt;
+
+use crate::app::build_router;
+use crate::config::Config;
+use crate::repositories::health_repository::MockHealthRepository;
+use crate::repositories::user_repository::MockUserRepository;
+use crate::state::AppState;
+
+pub const TEST_JWT_SECRET: &str = "test-secret";
+
+pub fn test_config() -> Config {
+    Config {
+        jwt_secret: TEST_JWT_SECRET.to_owned(),
+        jwt_expiration_seconds: Some(3600),
+        port: 0,
+    }
+}
+
+/// Construit l'application avec des repositories mockés
+/// Le pool PostgreSQL est "lazy" : aucune connexion n'est ouverte tant qu'il n'est pas utilisé
+pub fn test_app(users: MockUserRepository, health: MockHealthRepository) -> Router {
+    let db = PgPoolOptions::new()
+        .connect_lazy("postgres://test:test@localhost:1/test")
+        .expect("lazy pool");
+
+    build_router(AppState {
+        db,
+        config: test_config(),
+        users: Arc::new(users),
+        health: Arc::new(health),
+    })
+}
+
+/// Envoie une requête à l'application et renvoie (status, body JSON ou Null)
+pub async fn send(app: Router, request: Request<Body>) -> (axum::http::StatusCode, Value) {
+    let response = app.oneshot(request).await.expect("request failed");
+    let status = response.status();
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    let body = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    (status, body)
+}
+
+pub fn get(uri: &str) -> Request<Body> {
+    Request::get(uri).body(Body::empty()).unwrap()
+}
+
+pub fn post_json(uri: &str, body: Value) -> Request<Body> {
+    Request::post(uri)
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap()
+}
