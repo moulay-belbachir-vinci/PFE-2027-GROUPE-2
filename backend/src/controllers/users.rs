@@ -1,9 +1,10 @@
-use axum::{extract::State, routing::get, Json, Router};
+use axum::{extract::State, routing::{get, patch}, Json, Router};
 use uuid::Uuid;
 
+use crate::dtos::update_role_request::UpdateRoleRequest;
 use crate::dtos::user_response::UserResponse;
 use crate::errors::AppError;
-use crate::extractors::{auth_user::AuthUser, json::AppPath};
+use crate::extractors::{auth_user::AuthUser, json::{AppJson, AppPath}};
 use crate::models::role::Role;
 use crate::state::AppState;
 
@@ -11,6 +12,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/users", get(get_users))
         .route("/users/:id", get(get_user))
+        .route("/users/:id/role", patch(update_user_role))
 }
 
 /// Liste de tous les utilisateurs, admin uniquement.
@@ -42,6 +44,28 @@ async fn get_user(
     Ok(Json(user))
 }
 
+/// Change le rôle d'un utilisateur : admin uniquement, et jamais sur son propre compte
+/// (sinon le dernier admin pourrait se rétrograder et plus personne n'administrerait le site).
+async fn update_user_role(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    AppPath(id): AppPath<Uuid>,
+    AppJson(payload): AppJson<UpdateRoleRequest>, // body en DERNIER ; rôle inconnu -> 422
+) -> Result<Json<UserResponse>, AppError> {
+    auth.require_min_role(Role::Admin)?;
+    if auth.id == id {
+        return Err(AppError::Forbidden);
+    }
+
+    let user = state
+        .users
+        .update_role(id, payload.role)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Utilisateur introuvable".into()))?;
+
+    Ok(Json(user))
+}
+
 #[cfg(test)]
 mod tests {
     use axum::{body::Body, http::{Request, StatusCode}};
@@ -53,7 +77,7 @@ mod tests {
     use crate::models::role::Role;
     use crate::repositories::health_repository::MockHealthRepository;
     use crate::repositories::user_repository::MockUserRepository;
-    use crate::test_utils::{get, get_as, send, test_app, token_for};
+    use crate::test_utils::{get, get_as, patch_json_as, send, test_app, token_for};
 
     fn user(id: Uuid, email: &str) -> UserResponse {
         UserResponse {
@@ -252,6 +276,166 @@ mod tests {
         .await;
 
         assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    // ---------- PATCH /users/:id/role ----------
+
+    fn role_body(role: &str) -> serde_json::Value {
+        serde_json::json!({ "role": role })
+    }
+
+    fn with_role(mut user: UserResponse, role: &str) -> UserResponse {
+        user.role = role.into();
+        user
+    }
+
+    #[tokio::test]
+    async fn admin_can_change_the_role_of_another_user() {
+        let id = Uuid::now_v7();
+        let mut users = MockUserRepository::new();
+        users
+            .expect_update_role()
+            .with(eq(id), eq(Role::Student))
+            .times(1)
+            .returning(|id, _| Ok(Some(with_role(user(id, "jane@kineline.be"), "student"))));
+
+        let (status, body) = send(
+            test_app(users, MockHealthRepository::new()),
+            patch_json_as(&format!("/api/users/{id}/role"), role_body("student"), &admin_token()),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["id"], id.to_string());
+        assert_eq!(body["role"], "student");
+        assert!(body.get("password_hash").is_none());
+    }
+
+    #[tokio::test]
+    async fn admin_can_give_every_role() {
+        for role in [Role::Client, Role::Student, Role::Admin] {
+            let mut users = MockUserRepository::new();
+            users
+                .expect_update_role()
+                .with(mockall::predicate::always(), eq(role))
+                .times(1)
+                .returning(move |id, _| Ok(Some(with_role(user(id, "jane@kineline.be"), role.as_str()))));
+
+            let (status, body) = send(
+                test_app(users, MockHealthRepository::new()),
+                patch_json_as(
+                    &format!("/api/users/{}/role", Uuid::now_v7()),
+                    role_body(role.as_str()),
+                    &admin_token(),
+                ),
+            )
+            .await;
+
+            assert_eq!(status, StatusCode::OK, "role {role}");
+            assert_eq!(body["role"], role.as_str());
+        }
+    }
+
+    #[tokio::test]
+    async fn admin_cannot_change_his_own_role() {
+        // mock sans expect_... : la base ne doit pas être modifiée
+        let id = Uuid::now_v7();
+        let (status, body) = send(
+            test_app(MockUserRepository::new(), MockHealthRepository::new()),
+            patch_json_as(&format!("/api/users/{id}/role"), role_body("client"), &token_for(id, Role::Admin)),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        assert_eq!(body["code"], "forbidden");
+    }
+
+    #[tokio::test]
+    async fn client_and_student_cannot_change_a_role() {
+        for role in [Role::Client, Role::Student] {
+            let (status, body) = send(
+                test_app(MockUserRepository::new(), MockHealthRepository::new()),
+                patch_json_as(
+                    &format!("/api/users/{}/role", Uuid::now_v7()),
+                    role_body("admin"),
+                    &token_for(Uuid::now_v7(), role),
+                ),
+            )
+            .await;
+
+            assert_eq!(status, StatusCode::FORBIDDEN, "role {role}");
+            assert_eq!(body["code"], "forbidden");
+        }
+    }
+
+    #[tokio::test]
+    async fn update_role_returns_401_without_token() {
+        let request = Request::patch(format!("/api/users/{}/role", Uuid::now_v7()))
+            .header("content-type", "application/json")
+            .body(Body::from(role_body("admin").to_string()))
+            .unwrap();
+
+        let (status, body) =
+            send(test_app(MockUserRepository::new(), MockHealthRepository::new()), request).await;
+
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(body["code"], "unauthorized");
+    }
+
+    #[tokio::test]
+    async fn update_role_returns_404_when_missing() {
+        let mut users = MockUserRepository::new();
+        users.expect_update_role().returning(|_, _| Ok(None));
+
+        let (status, body) = send(
+            test_app(users, MockHealthRepository::new()),
+            patch_json_as(&format!("/api/users/{}/role", Uuid::now_v7()), role_body("student"), &admin_token()),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert_eq!(body["code"], "not_found");
+    }
+
+    #[tokio::test]
+    async fn update_role_returns_422_on_unknown_role() {
+        for body in [role_body("user"), role_body("Admin"), serde_json::json!({})] {
+            let (status, response) = send(
+                test_app(MockUserRepository::new(), MockHealthRepository::new()),
+                patch_json_as(&format!("/api/users/{}/role", Uuid::now_v7()), body.clone(), &admin_token()),
+            )
+            .await;
+
+            assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "body {body}");
+            assert_eq!(response["code"], "validation_error");
+        }
+    }
+
+    #[tokio::test]
+    async fn update_role_returns_400_on_invalid_uuid() {
+        let (status, body) = send(
+            test_app(MockUserRepository::new(), MockHealthRepository::new()),
+            patch_json_as("/api/users/not-a-uuid/role", role_body("student"), &admin_token()),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(body["code"], "bad_request");
+    }
+
+    #[tokio::test]
+    async fn update_role_returns_500_on_db_error() {
+        let mut users = MockUserRepository::new();
+        users.expect_update_role().returning(|_, _| Err(sqlx::Error::PoolTimedOut));
+
+        let (status, body) = send(
+            test_app(users, MockHealthRepository::new()),
+            patch_json_as(&format!("/api/users/{}/role", Uuid::now_v7()), role_body("student"), &admin_token()),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(body["code"], "internal_error");
     }
 
     // ---------- Validation du token (AuthUser) ----------

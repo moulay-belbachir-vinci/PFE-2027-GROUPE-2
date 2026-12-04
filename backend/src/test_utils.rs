@@ -67,6 +67,15 @@ pub fn token_for(id: Uuid, role: Role) -> String {
     create_token(id, role, &test_config()).expect("token")
 }
 
+/// Requête PATCH authentifiée avec un body JSON.
+pub fn patch_json_as(uri: &str, body: Value, token: &str) -> Request<Body> {
+    Request::patch(uri)
+        .header("authorization", format!("Bearer {token}"))
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap()
+}
+
 /// Requête GET authentifiée (`Authorization: Bearer <token>`).
 pub fn get_as(uri: &str, token: &str) -> Request<Body> {
     Request::get(uri)
