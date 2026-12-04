@@ -3,6 +3,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::dtos::user_response::UserResponse;
+use crate::models::role::Role;
 
 #[cfg(test)]
 use mockall::automock;
@@ -25,6 +26,8 @@ pub trait UserRepository: Send + Sync {
         &self,
         email: &str,
     ) -> Result<Option<UserCredentials>, sqlx::Error>;
+    /// Change le rôle d'un utilisateur et renvoie l'utilisateur à jour (None s'il n'existe pas).
+    async fn update_role(&self, id: Uuid, role: Role) -> Result<Option<UserResponse>, sqlx::Error>;
 }
 
 pub struct PgUserRepository {
@@ -74,6 +77,24 @@ impl UserRepository for PgUserRepository {
             UserCredentials,
             "SELECT id, password_hash, role FROM users WHERE email = $1",
             email
+        )
+        .fetch_optional(&self.db)
+        .await
+    }
+
+    async fn update_role(&self, id: Uuid, role: Role) -> Result<Option<UserResponse>, sqlx::Error> {
+        // RETURNING renvoie la ligne modifiée : pas besoin d'un SELECT en plus.
+        // Aucune ligne modifiée (id inconnu) -> fetch_optional donne None.
+        sqlx::query_as!(
+            UserResponse,
+            r#"
+            UPDATE users
+            SET role = $2, updated_at = now()
+            WHERE id = $1
+            RETURNING id, first_name, last_name, email, birth_date, role
+            "#,
+            id,
+            role.as_str()
         )
         .fetch_optional(&self.db)
         .await
