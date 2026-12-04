@@ -11,6 +11,7 @@ import ProtectedRoute from './components/ProtectedRoute.tsx';
 import ClientSpacePage from './pages/ClientSpacePage.tsx';
 import StudentSpacePage from './pages/StudentSpacePage.tsx';
 import AdminDashboardPage from './pages/AdminDashboardPage.tsx';
+import AdminUsersPage from './pages/AdminUsersPage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -42,6 +43,10 @@ const router = createBrowserRouter([
       {
         path: "admin",
         element: <ProtectedRoute minRole="admin"><AdminDashboardPage /></ProtectedRoute>,
+      },
+      {
+        path: "admin/utilisateurs",
+        element: <ProtectedRoute minRole="admin"><AdminUsersPage /></ProtectedRoute>,
       }
     ],
   },

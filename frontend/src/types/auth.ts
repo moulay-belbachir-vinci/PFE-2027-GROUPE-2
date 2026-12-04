@@ -7,6 +7,13 @@ const ROLES = ['client', 'student', 'admin'] as const
 /** "client" | "student" | "admin", déduit du tableau ci-dessus. */
 type Role = (typeof ROLES)[number]
 
+/** Nom de chaque rôle tel qu'affiché à l'écran. */
+const ROLE_LABELS: Record<Role, string> = {
+    client: 'Client',
+    student: 'Étudiant',
+    admin: 'Admin',
+}
+
 /** L'utilisateur connecté, tel que renvoyé par GET /api/auth/me. */
 interface User {
     id: string;
@@ -31,5 +38,5 @@ interface LoginResponse {
 const hasMinRole = (role: Role, minRole: Role): boolean =>
     ROLES.indexOf(role) >= ROLES.indexOf(minRole)
 
-export { ROLES, hasMinRole }
+export { ROLES, ROLE_LABELS, hasMinRole }
 export type { Role, User, UserAccount, LoginResponse }
