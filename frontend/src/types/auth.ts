@@ -16,6 +16,12 @@ interface User {
     role: Role;
 }
 
+/** Un compte tel que renvoyé par GET /api/users (admin) : l'utilisateur + sa date de naissance. */
+interface UserAccount extends User {
+    /** Format "AAAA-MM-JJ" */
+    birth_date: string;
+}
+
 /** Réponse de POST /api/auth/login. */
 interface LoginResponse {
     token: string;
@@ -26,4 +32,4 @@ const hasMinRole = (role: Role, minRole: Role): boolean =>
     ROLES.indexOf(role) >= ROLES.indexOf(minRole)
 
 export { ROLES, hasMinRole }
-export type { Role, User, LoginResponse }
+export type { Role, User, UserAccount, LoginResponse }
