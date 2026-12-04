@@ -12,6 +12,7 @@ import ClientSpacePage from './pages/ClientSpacePage.tsx';
 import StudentSpacePage from './pages/StudentSpacePage.tsx';
 import AdminDashboardPage from './pages/AdminDashboardPage.tsx';
 import AdminUsersPage from './pages/AdminUsersPage.tsx';
+import ClientsPage from './pages/ClientsPage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -40,6 +41,10 @@ const router = createBrowserRouter([
       {
         path: "etudiant",
         element: <ProtectedRoute minRole="student"><StudentSpacePage /></ProtectedRoute>,
+      },
+      {
+        path: "clients",
+        element: <ProtectedRoute minRole="student"><ClientsPage /></ProtectedRoute>,
       },
       {
         path: "admin",
