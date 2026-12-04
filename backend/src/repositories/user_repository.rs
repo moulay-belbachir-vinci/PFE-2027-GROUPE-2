@@ -20,7 +20,8 @@ pub struct UserCredentials {
 #[cfg_attr(test, automock)]
 #[async_trait]
 pub trait UserRepository: Send + Sync {
-    async fn find_all(&self) -> Result<Vec<UserResponse>, sqlx::Error>;
+    /// Les comptes qui ont l'un de ces rôles, triés par nom puis prénom (liste vide -> aucun compte).
+    async fn find_by_roles(&self, roles: Vec<Role>) -> Result<Vec<UserResponse>, sqlx::Error>;
     async fn find_by_id(&self, id: Uuid) -> Result<Option<UserResponse>, sqlx::Error>;
     async fn find_credentials_by_email(
         &self,
@@ -45,14 +46,18 @@ impl PgUserRepository {
 
 #[async_trait]
 impl UserRepository for PgUserRepository {
-    async fn find_all(&self) -> Result<Vec<UserResponse>, sqlx::Error> {
+    async fn find_by_roles(&self, roles: Vec<Role>) -> Result<Vec<UserResponse>, sqlx::Error> {
+        let roles: Vec<String> = roles.iter().map(|role| role.as_str().to_owned()).collect();
+        // `= ANY($1)` : le rôle est l'un des éléments du tableau PostgreSQL passé en paramètre
         sqlx::query_as!(
             UserResponse,
             r#"
             SELECT id, first_name, last_name, email, birth_date, role
             FROM users
-            ORDER BY created_at
-            "#
+            WHERE role = ANY($1::text[])
+            ORDER BY last_name, first_name
+            "#,
+            &roles
         )
         .fetch_all(&self.db)
         .await

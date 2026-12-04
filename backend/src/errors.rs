@@ -1,5 +1,5 @@
 use axum::{
-    extract::rejection::{JsonRejection, PathRejection},
+    extract::rejection::{JsonRejection, PathRejection, QueryRejection},
     http::StatusCode,
     response::{IntoResponse, Response},
     Json,
@@ -91,6 +91,13 @@ impl From<JsonRejection> for AppError {
 /// Erreurs de lecture des paramètres d'URL (utilisé par l'extracteur `AppPath`).
 impl From<PathRejection> for AppError {
     fn from(rejection: PathRejection) -> Self {
+        AppError::BadRequest(rejection.body_text())
+    }
+}
+
+/// Erreurs de lecture de la query string (utilisé par l'extracteur `AppQuery`).
+impl From<QueryRejection> for AppError {
+    fn from(rejection: QueryRejection) -> Self {
         AppError::BadRequest(rejection.body_text())
     }
 }

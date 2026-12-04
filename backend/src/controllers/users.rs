@@ -1,29 +1,72 @@
 use axum::{extract::State, routing::{get, patch}, Json, Router};
+use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::dtos::update_role_request::UpdateRoleRequest;
 use crate::dtos::user_response::UserResponse;
 use crate::errors::AppError;
-use crate::extractors::{auth_user::AuthUser, json::{AppJson, AppPath}};
+use crate::extractors::{auth_user::AuthUser, json::{AppJson, AppPath, AppQuery}};
 use crate::models::role::Role;
 use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/users", get(get_users))
+        .route("/clients", get(get_clients))
         .route("/users/:id", get(get_user))
         .route("/users/:id/role", patch(update_user_role))
 }
 
-/// Liste de tous les utilisateurs, admin uniquement.
+/// Paramètres de `GET /users`.
+#[derive(Deserialize)]
+struct UsersQuery {
+    /// Rôles à afficher, séparés par des virgules : `?roles=student,admin`.
+    /// Absent -> le personnel (étudiants et admins) ; vide (`?roles=`) -> aucun compte.
+    roles: Option<String>,
+}
+
+/// Rôles affichés quand `?roles=` est absent : le personnel.
+const DEFAULT_ROLES: [Role; 2] = [Role::Student, Role::Admin];
+
+/// `"client,admin"` -> `[Client, Admin]`. Un rôle inconnu -> 400.
+fn parse_roles(roles: Option<&str>) -> Result<Vec<Role>, AppError> {
+    let Some(roles) = roles else {
+        return Ok(DEFAULT_ROLES.to_vec());
+    };
+    roles
+        .split(',')
+        .map(str::trim)
+        .filter(|role| !role.is_empty())
+        .map(|role| {
+            role.parse::<Role>()
+                .map_err(|_| AppError::BadRequest(format!("Rôle inconnu : {role}")))
+        })
+        .collect() // Vec<Result<Role>> -> Result<Vec<Role>> : s'arrête à la première erreur
+}
+
+/// Les comptes, admin uniquement, filtrés par rôle : le personnel par défaut,
+/// `?roles=client,student,admin` pour tout le monde.
 async fn get_users(
     State(state): State<AppState>,
     auth: AuthUser, // 401 si pas de token valide
+    AppQuery(query): AppQuery<UsersQuery>,
 ) -> Result<Json<Vec<UserResponse>>, AppError> {
-    auth.require_min_role(Role::Admin)?; // 403 sinon
+    auth.require_min_role(Role::Admin)?; // 403 sinon (avant de regarder les paramètres)
+    let roles = parse_roles(query.roles.as_deref())?; // rôle inconnu -> 400
 
-    let users = state.users.find_all().await?; // erreur base -> 500
+    let users = state.users.find_by_roles(roles).await?; // erreur base -> 500
     Ok(Json(users))
+}
+
+/// Les clients, pour le personnel (étudiant minimum) : activer un abonnement, prendre les présences...
+async fn get_clients(
+    State(state): State<AppState>,
+    auth: AuthUser,
+) -> Result<Json<Vec<UserResponse>>, AppError> {
+    auth.require_min_role(Role::Student)?; // un client ne voit pas les autres clients
+
+    let clients = state.users.find_by_roles(vec![Role::Client]).await?;
+    Ok(Json(clients))
 }
 
 /// Un utilisateur: l'admin, ou l'utilisateur lui-même.
@@ -98,13 +141,14 @@ mod tests {
     // ---------- GET /users ----------
 
     #[tokio::test]
-    async fn get_users_returns_all_users_for_admin() {
+    async fn get_users_returns_staff_by_default() {
         let (id1, id2) = (Uuid::now_v7(), Uuid::now_v7());
         let mut users = users_with_role(Role::Admin);
         users
-            .expect_find_all()
+            .expect_find_by_roles()
+            .with(eq(vec![Role::Student, Role::Admin]))
             .times(1)
-            .returning(move || Ok(vec![user(id1, "a@kineline.be"), user(id2, "b@kineline.be")]));
+            .returning(move |_| Ok(vec![user(id1, "a@kineline.be"), user(id2, "b@kineline.be")]));
 
         let (status, body) =
             send(test_app(users, MockHealthRepository::new()), get_as("/api/users", &admin_token())).await;
@@ -123,7 +167,7 @@ mod tests {
     #[tokio::test]
     async fn get_users_returns_empty_list() {
         let mut users = users_with_role(Role::Admin);
-        users.expect_find_all().returning(|| Ok(vec![]));
+        users.expect_find_by_roles().returning(|_| Ok(vec![]));
 
         let (status, body) =
             send(test_app(users, MockHealthRepository::new()), get_as("/api/users", &admin_token())).await;
@@ -135,7 +179,7 @@ mod tests {
     #[tokio::test]
     async fn get_users_returns_500_on_db_error() {
         let mut users = users_with_role(Role::Admin);
-        users.expect_find_all().returning(|| Err(sqlx::Error::PoolTimedOut));
+        users.expect_find_by_roles().returning(|_| Err(sqlx::Error::PoolTimedOut));
 
         let (status, body) =
             send(test_app(users, MockHealthRepository::new()), get_as("/api/users", &admin_token())).await;
@@ -167,6 +211,130 @@ mod tests {
             assert_eq!(status, StatusCode::FORBIDDEN, "role {role}");
             assert_eq!(body["code"], "forbidden");
         }
+    }
+
+    #[tokio::test]
+    async fn get_users_filters_on_the_requested_roles() {
+        for (query, roles) in [
+            ("client,student,admin", vec![Role::Client, Role::Student, Role::Admin]),
+            ("client", vec![Role::Client]),
+            ("admin,client", vec![Role::Admin, Role::Client]),
+            (" student , admin ", vec![Role::Student, Role::Admin]), // espaces ignorés
+        ] {
+            let mut users = users_with_role(Role::Admin);
+            users
+                .expect_find_by_roles()
+                .with(eq(roles))
+                .times(1)
+                .returning(|_| Ok(vec![]));
+
+            let (status, _) = send(
+                test_app(users, MockHealthRepository::new()),
+                get_as(&format!("/api/users?roles={}", query.replace(' ', "%20")), &admin_token()),
+            )
+            .await;
+
+            assert_eq!(status, StatusCode::OK, "roles={query}");
+        }
+    }
+
+    #[tokio::test]
+    async fn get_users_with_empty_roles_returns_nobody() {
+        let mut users = users_with_role(Role::Admin);
+        users
+            .expect_find_by_roles()
+            .with(eq(Vec::<Role>::new()))
+            .times(1)
+            .returning(|_| Ok(vec![]));
+
+        let (status, body) =
+            send(test_app(users, MockHealthRepository::new()), get_as("/api/users?roles=", &admin_token())).await;
+
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body, serde_json::json!([]));
+    }
+
+    #[tokio::test]
+    async fn get_users_returns_400_on_unknown_role() {
+        // pas d'expect_find_by_roles : la base n'est pas interrogée
+        let (status, body) = send(
+            test_app(users_with_role(Role::Admin), MockHealthRepository::new()),
+            get_as("/api/users?roles=student,user", &admin_token()),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(body["code"], "bad_request");
+        assert_eq!(body["message"], "Rôle inconnu : user");
+    }
+
+    #[tokio::test]
+    async fn student_cannot_list_users_even_with_roles() {
+        let (status, _) = send(
+            test_app(users_with_role(Role::Student), MockHealthRepository::new()),
+            get_as("/api/users?roles=client", &token_for(Uuid::now_v7(), Role::Student)),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::FORBIDDEN);
+    }
+
+    // ---------- GET /clients ----------
+
+    #[tokio::test]
+    async fn student_and_admin_can_list_clients() {
+        for role in [Role::Student, Role::Admin] {
+            let mut users = users_with_role(role);
+            users
+                .expect_find_by_roles()
+                .with(eq(vec![Role::Client]))
+                .times(1)
+                .returning(|_| Ok(vec![user(Uuid::now_v7(), "client@kineline.be")]));
+
+            let (status, body) = send(
+                test_app(users, MockHealthRepository::new()),
+                get_as("/api/clients", &token_for(Uuid::now_v7(), role)),
+            )
+            .await;
+
+            assert_eq!(status, StatusCode::OK, "role {role}");
+            assert_eq!(body[0]["email"], "client@kineline.be");
+            assert!(body[0].get("password_hash").is_none());
+        }
+    }
+
+    #[tokio::test]
+    async fn client_cannot_list_clients() {
+        let (status, body) = send(
+            test_app(users_with_role(Role::Client), MockHealthRepository::new()),
+            get_as("/api/clients", &token_for(Uuid::now_v7(), Role::Client)),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        assert_eq!(body["code"], "forbidden");
+    }
+
+    #[tokio::test]
+    async fn get_clients_returns_401_without_token() {
+        let (status, _) =
+            send(test_app(MockUserRepository::new(), MockHealthRepository::new()), get("/api/clients")).await;
+
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn get_clients_returns_500_on_db_error() {
+        let mut users = users_with_role(Role::Student);
+        users.expect_find_by_roles().returning(|_| Err(sqlx::Error::PoolTimedOut));
+
+        let (status, _) = send(
+            test_app(users, MockHealthRepository::new()),
+            get_as("/api/clients", &token_for(Uuid::now_v7(), Role::Student)),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     }
 
     // ---------- GET /users/:id ----------
@@ -511,7 +679,7 @@ mod tests {
     #[tokio::test]
     async fn promoted_user_gets_access_without_reconnecting() {
         let mut users = users_with_role(Role::Admin);
-        users.expect_find_all().returning(|| Ok(vec![]));
+        users.expect_find_by_roles().returning(|_| Ok(vec![]));
 
         let (status, _) = send(
             test_app(users, MockHealthRepository::new()),
@@ -531,7 +699,7 @@ mod tests {
             .with(eq(id))
             .times(1)
             .returning(|_| Ok(Some("admin".into())));
-        users.expect_find_all().returning(|| Ok(vec![]));
+        users.expect_find_by_roles().returning(|_| Ok(vec![]));
 
         let (status, _) =
             send(test_app(users, MockHealthRepository::new()), get_as("/api/users", &token_for(id, Role::Admin))).await;
