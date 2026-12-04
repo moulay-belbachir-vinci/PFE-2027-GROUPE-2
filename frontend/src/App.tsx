@@ -87,7 +87,7 @@ const App = () => {
 
   return(
     <div>
-      <Navbar />
+      <Navbar user={user} onLogout={logout} />
       <Outlet context={context}/>
     </div>
   )
