@@ -64,34 +64,48 @@ pub async fn create_demo_users_if_enabled(pool: &PgPool) -> anyhow::Result<()> {
 pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
     let mut tx = pool.begin().await?;
 
-    // activite.nom n'a pas de contrainte unique, on évite les doublons avec NOT EXISTS
+    // Insert activities without creating duplicates
     sqlx::query!(
         r#"
-        INSERT INTO activite (nom)
-        SELECT v.nom
-        FROM (VALUES ('Aquabike'), ('Aquagym'), ('Aquapower')) AS v(nom)
+        INSERT INTO activity (name)
+        SELECT v.name
+        FROM (VALUES ('Aquabike'), ('Aquagym'), ('Aquapower')) AS v(name)
         WHERE NOT EXISTS (
-            SELECT 1 FROM activite a WHERE a.nom = v.nom
+            SELECT 1 FROM activity a WHERE a.name = v.name
         )
         "#
     )
         .execute(&mut *tx)
         .await?;
 
-    // On récupère l'id d'Aquapower via son nom plutôt que de supposer qu'il vaut 3
+    // Insert Aquapower schedules
     sqlx::query!(
         r#"
-        INSERT INTO horaire (activite_id, jour_semaine, heure_debut, heure_fin)
-        SELECT a.id, v.jour_semaine, v.heure_debut::time, v.heure_fin::time
-        FROM activite a
+        INSERT INTO schedule (
+            activity_id,
+            day_of_week,
+            start_time,
+            end_time
+        )
+        SELECT
+            a.id,
+            v.day_of_week,
+            v.start_time::time,
+            v.end_time::time
+        FROM activity a
         CROSS JOIN (VALUES
             (2, '18:30', '19:15'),
             (2, '19:15', '20:00'),
             (4, '18:30', '19:15'),
             (4, '19:15', '20:00')
-        ) AS v(jour_semaine, heure_debut, heure_fin)
-        WHERE a.nom = 'Aquapower'
-        ON CONFLICT (activite_id, jour_semaine, heure_debut, heure_fin) DO NOTHING
+        ) AS v(day_of_week, start_time, end_time)
+        WHERE a.name = 'Aquapower'
+        ON CONFLICT (
+            activity_id,
+            day_of_week,
+            start_time,
+            end_time
+        ) DO NOTHING
         "#
     )
         .execute(&mut *tx)
