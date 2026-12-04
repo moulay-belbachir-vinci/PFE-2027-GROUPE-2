@@ -6,13 +6,13 @@ import type { Role } from '../types/auth'
 import type { Context } from '../types/context'
 import ProtectedRoute from './ProtectedRoute'
 
-function renderProtected(context: Partial<Context>, minRole?: Role) {
+function renderProtected(context: Partial<Context>, minRole?: Role, roles?: readonly Role[]) {
   return renderWithContext(
     [
       {
         path: 'secret',
         element: (
-          <ProtectedRoute minRole={minRole}>
+          <ProtectedRoute minRole={minRole} roles={roles}>
             <p>Contenu protégé</p>
           </ProtectedRoute>
         ),
@@ -52,6 +52,19 @@ describe('ProtectedRoute', () => {
 
   it("demande seulement d'être connecté par défaut", () => {
     renderProtected({ user: userWithRole('client') })
+
+    expect(screen.getByText('Contenu protégé')).toBeTruthy()
+  })
+
+  it.each(['student', 'admin'] as const)('refuse un %s sur une page réservée aux clients', (role) => {
+    renderProtected({ user: userWithRole(role) }, undefined, ['client'])
+
+    expect(screen.getByRole('heading', { name: 'Accès refusé' })).toBeTruthy()
+    expect(screen.queryByText('Contenu protégé')).toBeNull()
+  })
+
+  it('accepte un client sur une page réservée aux clients', () => {
+    renderProtected({ user: userWithRole('client') }, undefined, ['client'])
 
     expect(screen.getByText('Contenu protégé')).toBeTruthy()
   })

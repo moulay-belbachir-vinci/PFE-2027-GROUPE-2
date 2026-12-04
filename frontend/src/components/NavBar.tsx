@@ -9,12 +9,13 @@ interface Props {
     onLogout: () => void;
 }
 
-/** Les liens du menu : l'espace client pour tout utilisateur connecté, + l'espace étudiant ou admin selon le rôle. */
+/** Les liens du menu : un seul espace par rôle (client, étudiant ou administration), + les clients pour le personnel. */
 function menuItems(user: User | null): NavItem[] {
     const items: NavItem[] = [{ label: "Activités", to: "/activities" }];
     if (!user) return items;
 
-    items.push({ label: "Mon espace", to: "/espace" });
+    if (user.role === "client") items.push({ label: "Mon espace", to: "/espace" });
+    if (user.role !== "client") items.push({ label: "Clients", to: "/clients" });
     if (user.role === "student") items.push({ label: "Espace étudiant", to: "/etudiant" });
     if (user.role === "admin") items.push({ label: "Administration", to: "/admin" });
     return items;
