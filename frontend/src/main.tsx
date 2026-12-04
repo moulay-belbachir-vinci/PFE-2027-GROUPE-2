@@ -31,10 +31,11 @@ const router = createBrowserRouter([
         path: "design",
         element: <DesignPage />
       },
-      // Espaces protégés : connexion obligatoire, puis rôle minimum (client < student < admin)
+      // Espaces protégés : connexion obligatoire, puis rôle.
+      // L'espace client est réservé aux clients ; le personnel suit la hiérarchie student < admin.
       {
         path: "espace",
-        element: <ProtectedRoute><ClientSpacePage /></ProtectedRoute>,
+        element: <ProtectedRoute roles={['client']}><ClientSpacePage /></ProtectedRoute>,
       },
       {
         path: "etudiant",

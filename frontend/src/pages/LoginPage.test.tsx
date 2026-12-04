@@ -31,6 +31,7 @@ function renderLogin() {
         children: [
           { path: 'login', element: <LoginPage /> },
           { path: 'espace', element: <p>Espace client</p> },
+          { path: 'etudiant', element: <p>Espace étudiant</p> },
           { path: 'admin', element: <p>Espace admin</p> },
         ],
       },
@@ -83,7 +84,7 @@ describe('LoginPage', () => {
 
   it.each([
     ['client', '/espace'],
-    ['student', '/espace'],
+    ['student', '/etudiant'],
     ['admin', '/admin'],
   ] as const)('redirige un %s vers %s après la connexion', async (role, path) => {
     vi.mocked(login).mockResolvedValue('abc.def.ghi')

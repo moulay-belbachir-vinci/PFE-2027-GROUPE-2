@@ -9,7 +9,7 @@ import type { Context } from '../types/context'
 // Page d'accueil de chaque rôle après la connexion
 const HOME_BY_ROLE: Record<Role, string> = {
   client: '/espace',
-  student: '/espace',
+  student: '/etudiant',
   admin: '/admin',
 }
 

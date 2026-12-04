@@ -2,7 +2,7 @@ import { useOutletContext } from 'react-router-dom'
 
 import type { Context } from '../types/context'
 
-// Espace client (/espace) : accessible à tout utilisateur connecté. Contenu à venir.
+// Espace client (/espace) : réservé aux clients (pas au personnel). Contenu à venir.
 const ClientSpacePage = () => {
   const { user } = useOutletContext<Context>()
 

@@ -41,21 +41,21 @@ describe('Navbar', () => {
     expect(screen.getByRole('button', { name: 'Déconnexion' })).toBeTruthy()
   })
 
-  it('ajoute l’espace étudiant pour un étudiant', () => {
+  it('affiche seulement l’espace étudiant pour un étudiant', () => {
     renderNavbar(userWithRole('student'))
 
-    expect(menuLinks()).toEqual(['Activités', 'Mon espace', 'Espace étudiant'])
+    expect(menuLinks()).toEqual(['Activités', 'Espace étudiant'])
   })
 
-  it('ajoute l’administration pour un admin', () => {
+  it('affiche seulement l’administration pour un admin', () => {
     renderNavbar(userWithRole('admin'))
 
-    expect(menuLinks()).toEqual(['Activités', 'Mon espace', 'Administration'])
+    expect(menuLinks()).toEqual(['Activités', 'Administration'])
   })
 
   it.each([
     ['Activités', 'client', '/activities'],
-    ['Mon espace', 'admin', '/espace'],
+    ['Mon espace', 'client', '/espace'],
     ['Espace étudiant', 'student', '/etudiant'],
     ['Administration', 'admin', '/admin'],
   ] as const)('« %s » mène à %s', (label, role, path) => {
