@@ -11,12 +11,15 @@ import {
   SectionHeading,
   SelectField,
   ServiceCard,
+  Table,
   TextField,
   type FooterColumn,
   type LogoTone,
   type NavItem,
+  type TableColumn,
 } from '../components/kineline'
 import { cn } from '../components/kineline/cn'
+import { matchesSearch } from '../utils/search'
 
 // Page vitrine du design system : chaque composant avec ses variantes
 // et l'extrait de code pour l'utiliser.
@@ -105,12 +108,44 @@ function RolesFilterDemo() {
   )
 }
 
+interface DemoPatient {
+  id: string
+  name: string
+  email: string
+  plan: string
+}
+
+const DEMO_PATIENTS: DemoPatient[] = [
+  { id: '1', name: 'Élodie Martin', email: 'elodie.martin@exemple.be', plan: 'Aquagym' },
+  { id: '2', name: 'Marc Dupont', email: 'marc.dupont@exemple.be', plan: 'Kiné sportive' },
+  { id: '3', name: 'Jane Doe', email: 'jane.doe@exemple.be', plan: 'Ostéopathie' },
+]
+
+const DEMO_COLUMNS: TableColumn<DemoPatient>[] = [
+  { key: 'name', header: 'Nom', render: (p) => p.name },
+  { key: 'email', header: 'Email', secondary: true, render: (p) => p.email },
+  { key: 'plan', header: 'Abonnement', render: (p) => p.plan, className: 'sm:w-40' },
+]
+
+/** Démo : tableau + recherche partagée (sans accents, mots dans n'importe quel ordre). */
+function TableDemo() {
+  const [search, setSearch] = useState('')
+  const rows = DEMO_PATIENTS.filter((p) => matchesSearch([p.name, p.email, p.plan], search))
+  return (
+    <div className="flex w-full flex-col gap-4">
+      <TextField label="Rechercher" type="search" placeholder="Essayez « elodie » ou « kine »" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-120" />
+      <Table columns={DEMO_COLUMNS} rows={rows} rowKey={(p) => p.id} caption="Patients" emptyMessage={`Aucun patient ne correspond à « ${search.trim()} ».`} />
+    </div>
+  )
+}
+
 const SECTIONS = [
   ['couleurs', 'Couleurs'],
   ['typo', 'Typographie'],
   ['logos', 'Logos'],
   ['boutons', 'Boutons'],
   ['champs', 'Champs'],
+  ['tableaux', 'Tableaux'],
   ['headers', 'Headers'],
   ['titres', 'Titres de section'],
   ['hero', 'Hero'],
@@ -319,6 +354,28 @@ import { PasswordField, SelectField, TextField } from '../components/kineline'
 <SelectField label="Rôle" options={[{ value: 'client', label: 'Client' }, …]} value={role} onChange={setRole} />
 <SelectField label="Rôle de Jane Doe" options={…} compact hideLabel />   // dans un tableau
 <MultiSelectField label="Rôles" options={…} value={roles} onChange={setRoles} allLabel="Tous les rôles" />
+          `}</Code>
+        </Block>
+
+        <Block id="tableaux" title="Tableaux" description="En-tête teal en majuscules, lignes alternées blanc / gris clair, pleine largeur. Pas de défilement horizontal : sur mobile, les colonnes « secondary » passent en petit sous la première. La recherche partagée ignore accents et majuscules, et chaque mot doit correspondre.">
+          <Stage label="Avec recherche">
+            <TableDemo />
+          </Stage>
+          <Stage label="Vide">
+            <Table columns={DEMO_COLUMNS} rows={[]} rowKey={(p) => p.id} emptyMessage="Aucun patient pour le moment." />
+          </Stage>
+          <Code>{`
+import { Table, type TableColumn } from '../components/kineline'
+import { matchesSearch } from '../utils/search'
+
+const columns: TableColumn<UserAccount>[] = [
+  { key: 'name', header: 'Nom', render: (u) => \`\${u.first_name} \${u.last_name}\` },
+  { key: 'email', header: 'Email', secondary: true, render: (u) => u.email },   // sous le nom sur mobile
+  { key: 'role', header: 'Rôle', className: 'w-56', render: (u) => <SelectField … /> },
+]
+
+const rows = users.filter((u) => matchesSearch([u.first_name, u.last_name, u.email], search))
+<Table columns={columns} rows={rows} rowKey={(u) => u.id} caption="Comptes" emptyMessage="Aucun compte." />
           `}</Code>
         </Block>
 

@@ -135,7 +135,8 @@ describe('AdminUsersPage', () => {
       search('  zorro ')
 
       expect(screen.getByText('Aucun compte ne correspond à « zorro ».')).toBeTruthy()
-      expect(screen.queryByRole('table')).toBeNull()
+      expect(screen.queryByText('Jane Doe')).toBeNull()
+      expect(screen.queryAllByRole('combobox')).toHaveLength(0) // aucune ligne de compte
     })
 
     it('réaffiche tout quand la recherche est vidée', async () => {

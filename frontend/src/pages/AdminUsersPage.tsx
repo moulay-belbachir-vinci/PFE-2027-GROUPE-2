@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 
-import { Button, SelectField, TextField } from '../components/kineline'
+import { Button, SelectField, Table, TextField, type TableColumn } from '../components/kineline'
 import { ApiError } from '../services/apiClient'
 import { getUsers, updateStaffRole } from '../services/users'
 import { ROLES, ROLE_LABELS, type StaffRole, type UserAccount } from '../types/auth'
 import type { Context } from '../types/context'
+import { matchesSearch } from '../utils/search'
 
 /** Les choix du select, dans l'ordre de la hiérarchie. */
 const ROLE_OPTIONS = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
@@ -17,22 +18,6 @@ function roleErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) return 'Vous ne pouvez pas modifier ce rôle.'
   if (error instanceof ApiError && error.status === 404) return "Ce compte n'existe plus."
   return 'Changement impossible pour le moment, réessayez plus tard.'
-}
-
-/** Minuscules et sans accents : « Élodie » et « elodie » se retrouvent. */
-const normalize = (text: string) =>
-  text
-    .normalize('NFD') // sépare chaque lettre de son accent (é -> e + ´)
-    .replace(/\p{Diacritic}/gu, '') // puis retire les accents
-    .toLowerCase()
-
-/** Un compte correspond si CHAQUE mot cherché apparaît dans son prénom, nom ou email. */
-function matches(user: UserAccount, search: string): boolean {
-  const haystack = normalize(`${user.first_name} ${user.last_name} ${user.email}`)
-  return normalize(search)
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((word) => haystack.includes(word))
 }
 
 // Gestion des comptes (/admin/utilisateurs) : admins uniquement.
@@ -81,7 +66,39 @@ const AdminUsersPage = () => {
   }
 
   // calculé à chaque rendu : pas besoin d'un state en plus pour la liste filtrée
-  const filteredUsers = users.filter((user) => matches(user, search))
+  const filteredUsers = users.filter((user) => matchesSearch([user.first_name, user.last_name, user.email], search))
+
+  const columns: TableColumn<UserAccount>[] = [
+    {
+      key: 'name',
+      header: 'Nom',
+      render: (user) => (
+        <>
+          <span>{fullName(user)}</span>
+          {user.id === me?.id && <span className="ml-2 font-normal text-kl-grey-500">(vous)</span>}
+        </>
+      ),
+    },
+    { key: 'email', header: 'Email', secondary: true, render: (user) => user.email },
+    {
+      key: 'role',
+      header: 'Rôle',
+      className: 'w-36 sm:w-56',
+      render: (user) => (
+        <SelectField
+          label={`Rôle de ${fullName(user)}`}
+          hideLabel
+          compact
+          options={ROLE_OPTIONS}
+          value={user.role}
+          onChange={(role) => changeRole(user, role as StaffRole)}
+          // un admin ne peut pas changer son propre rôle (le backend refuse aussi : 403)
+          disabled={user.id === me?.id || savingIds.includes(user.id)}
+          error={roleErrors[user.id]}
+        />
+      ),
+    },
+  ]
 
   return (
     <main className="flex flex-col gap-8 px-6 py-16">
@@ -123,52 +140,13 @@ const AdminUsersPage = () => {
               : `${users.length} compte${users.length > 1 ? 's' : ''}`}
           </p>
 
-          {filteredUsers.length === 0 ? (
-            <p className="m-0">{search.trim() ? `Aucun compte ne correspond à « ${search.trim()} ».` : 'Aucun compte.'}</p>
-          ) : (
-            // Pas de conteneur overflow-x-auto : il couperait la liste des rôles qui s'ouvre sous la dernière ligne.
-            // Sur mobile, la colonne Email est cachée et l'email s'affiche sous le nom.
-            <table className="w-full border-collapse text-left">
-              <thead className="bg-kl-teal text-[13px] tracking-wide text-white uppercase">
-                <tr>
-                  <th scope="col" className="px-3 py-3 font-bold sm:px-4">Nom</th>
-                  <th scope="col" className="hidden px-4 py-3 font-bold sm:table-cell">Email</th>
-                  <th scope="col" className="px-3 py-3 font-bold sm:px-4">Rôle</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsers.map((user) => {
-                  // un admin ne peut pas changer son propre rôle (le backend refuse aussi : 403)
-                  const isMe = user.id === me?.id
-                  return (
-                    <tr key={user.id} className="border-b border-kl-grey-200 odd:bg-white even:bg-kl-grey-100">
-                      <td className="px-3 py-3 font-semibold text-kl-grey-900 sm:px-4">
-                        <span>{fullName(user)}</span>
-                        {isMe && <span className="ml-2 font-normal text-kl-grey-500">(vous)</span>}
-                        {/* mobile uniquement : l'email sous le nom (la colonne Email est cachée, display: none) */}
-                        <span className="block text-sm font-normal break-all text-kl-grey-500 sm:hidden">
-                          {user.email}
-                        </span>
-                      </td>
-                      <td className="hidden px-4 py-3 sm:table-cell">{user.email}</td>
-                      <td className="w-36 px-3 py-2 sm:w-56 sm:px-4">
-                        <SelectField
-                          label={`Rôle de ${fullName(user)}`}
-                          hideLabel
-                          compact
-                          options={ROLE_OPTIONS}
-                          value={user.role}
-                          onChange={(role) => changeRole(user, role as StaffRole)}
-                          disabled={isMe || savingIds.includes(user.id)}
-                          error={roleErrors[user.id]}
-                        />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
+          <Table
+            columns={columns}
+            rows={filteredUsers}
+            rowKey={(user) => user.id}
+            caption="Comptes"
+            emptyMessage={search.trim() ? `Aucun compte ne correspond à « ${search.trim()} ».` : 'Aucun compte.'}
+          />
         </>
       )}
     </main>
