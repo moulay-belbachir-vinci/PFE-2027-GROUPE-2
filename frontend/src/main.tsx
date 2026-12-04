@@ -7,6 +7,10 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import ActivitiesPages from './pages/ActivitiesPage.tsx';
 import LoginPage from './pages/LoginPage.tsx';
 import DesignPage from './pages/DesignPage.tsx';
+import ProtectedRoute from './components/ProtectedRoute.tsx';
+import ClientSpacePage from './pages/ClientSpacePage.tsx';
+import StudentSpacePage from './pages/StudentSpacePage.tsx';
+import AdminDashboardPage from './pages/AdminDashboardPage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -25,6 +29,19 @@ const router = createBrowserRouter([
       {
         path: "design",
         element: <DesignPage />
+      },
+      // Espaces protégés : connexion obligatoire, puis rôle minimum (client < student < admin)
+      {
+        path: "espace",
+        element: <ProtectedRoute><ClientSpacePage /></ProtectedRoute>,
+      },
+      {
+        path: "etudiant",
+        element: <ProtectedRoute minRole="student"><StudentSpacePage /></ProtectedRoute>,
+      },
+      {
+        path: "admin",
+        element: <ProtectedRoute minRole="admin"><AdminDashboardPage /></ProtectedRoute>,
       }
     ],
   },
