@@ -20,6 +20,8 @@ pub enum AppError {
     Forbidden,
     /// 404 — ressource introuvable
     NotFound(String),
+    /// 409 — conflit avec l'état actuel (ex. email déjà utilisé)
+    Conflict(String),
     /// 415 — mauvais Content-Type
     UnsupportedMediaType(String),
     /// 422 — JSON valide mais champs manquants / mauvais type
@@ -39,6 +41,7 @@ impl AppError {
                 "Vous n'avez pas les droits nécessaires".into(),
             ),
             AppError::NotFound(m) => (StatusCode::NOT_FOUND, "not_found", m.clone()),
+            AppError::Conflict(m) => (StatusCode::CONFLICT, "conflict", m.clone()),
             AppError::UnsupportedMediaType(m) => {
                 (StatusCode::UNSUPPORTED_MEDIA_TYPE, "unsupported_media_type", m.clone())
             }
@@ -135,6 +138,13 @@ mod tests {
         let (status, body) = render(AppError::Internal(anyhow::anyhow!("password=secret"))).await;
         assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
         assert_eq!(body, json!({ "code": "internal_error", "message": "Erreur interne du serveur" }));
+    }
+
+    #[tokio::test]
+    async fn conflict_is_409() {
+        let (status, body) = render(AppError::Conflict("Email déjà utilisé".into())).await;
+        assert_eq!(status, StatusCode::CONFLICT);
+        assert_eq!(body, json!({ "code": "conflict", "message": "Email déjà utilisé" }));
     }
 
     #[tokio::test]

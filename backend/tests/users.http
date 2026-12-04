@@ -461,3 +461,110 @@ Authorization: Bearer {{studentToken}}
 > {%
     client.test("Rôle student", () => client.assert(response.body.role === "student", "role = " + response.body.role));
 %}
+
+# ---------- POST /users : créer un compte du personnel (issue #9) ----------
+# Chaque exécution crée un compte étudiant avec un email aléatoire (pas de route de suppression).
+
+### POST /users sans token -> 401
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{ "first_name": "Test", "last_name": "Staff", "email": "{{$random.email}}", "birth_date": "2000-01-01", "password": "motdepasse", "role": "student" }
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### POST /users en tant qu'étudiant -> 403
+POST {{baseUrl}}/users
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "first_name": "Test", "last_name": "Staff", "email": "{{$random.email}}", "birth_date": "2000-01-01", "password": "motdepasse", "role": "admin" }
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+%}
+
+### POST /users avec le rôle client -> 422 (on ne crée que du personnel)
+POST {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "first_name": "Test", "last_name": "Client", "email": "{{$random.email}}", "birth_date": "2000-01-01", "password": "motdepasse", "role": "client" }
+
+> {%
+    client.test("422 Unprocessable Entity", () => client.assert(response.status === 422, "status = " + response.status));
+%}
+
+### POST /users avec un email invalide -> 422
+POST {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "first_name": "Test", "last_name": "Staff", "email": "pas-un-email", "birth_date": "2000-01-01", "password": "motdepasse", "role": "student" }
+
+> {%
+    client.test("422 Unprocessable Entity", () => client.assert(response.status === 422, "status = " + response.status));
+    client.test("Message", () => client.assert(response.body.message === "Adresse email invalide", "message = " + response.body.message));
+%}
+
+### POST /users avec un mot de passe trop court -> 422
+POST {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "first_name": "Test", "last_name": "Staff", "email": "{{$random.email}}", "birth_date": "2000-01-01", "password": "court", "role": "student" }
+
+> {%
+    client.test("422 Unprocessable Entity", () => client.assert(response.status === 422, "status = " + response.status));
+%}
+
+### POST /users : l'admin crée un étudiant -> 201
+POST {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "first_name": "  Test ", "last_name": "Staff", "email": "{{$random.email}}", "birth_date": "2000-01-01", "password": "motdepasse", "role": "student" }
+
+> {%
+    client.test("201 Created", () => client.assert(response.status === 201, "status = " + response.status));
+    client.test("Compte créé", () => {
+        client.assert(response.body.first_name === "Test", "prénom non nettoyé : " + response.body.first_name);
+        client.assert(response.body.role === "student", "role = " + response.body.role);
+        client.assert(response.body.email === response.body.email.toLowerCase(), "email pas en minuscules");
+        client.assert(response.body.password_hash === undefined, "password_hash exposé !");
+    });
+    client.global.set("newStaffEmail", response.body.email);
+%}
+
+### Le nouveau compte peut se connecter avec le mot de passe choisi -> 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{newStaffEmail}}", "password": "motdepasse" }
+
+> {%
+    client.test("Login OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.global.set("newStaffToken", response.body.token);
+%}
+
+### Le nouveau compte est bien étudiant : il voit les clients -> 200
+GET {{baseUrl}}/clients
+Authorization: Bearer {{newStaffToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+%}
+
+### POST /users avec un email déjà utilisé -> 409
+POST {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "first_name": "Autre", "last_name": "Staff", "email": "{{newStaffEmail}}", "birth_date": "2000-01-01", "password": "motdepasse", "role": "admin" }
+
+> {%
+    client.test("409 Conflict", () => client.assert(response.status === 409, "status = " + response.status));
+    client.test("code = conflict", () => client.assert(response.body.code === "conflict", "code = " + response.body.code));
+%}

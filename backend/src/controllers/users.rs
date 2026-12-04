@@ -1,17 +1,20 @@
-use axum::{extract::State, routing::{get, patch}, Json, Router};
+use axum::{extract::State, http::StatusCode, routing::{get, patch}, Json, Router};
 use serde::Deserialize;
 use uuid::Uuid;
 
+use crate::dtos::create_staff_request::CreateStaffRequest;
 use crate::dtos::update_role_request::UpdateRoleRequest;
 use crate::dtos::user_response::UserResponse;
 use crate::errors::AppError;
 use crate::extractors::{auth_user::AuthUser, json::{AppJson, AppPath, AppQuery}};
 use crate::models::role::Role;
+use crate::repositories::user_repository::NewUser;
 use crate::state::AppState;
+use crate::utils::password::hash_password;
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/users", get(get_users))
+        .route("/users", get(get_users).post(create_staff))
         .route("/clients", get(get_clients))
         .route("/users/:id", get(get_user))
         .route("/users/:id/role", patch(update_user_role))
@@ -56,6 +59,34 @@ async fn get_users(
 
     let users = state.users.find_by_roles(roles).await?; // erreur base -> 500
     Ok(Json(users))
+}
+
+/// Crée un compte du personnel (étudiant ou admin) : admin uniquement.
+/// Les clients ne sont jamais créés ici (ils s'inscriront eux-mêmes).
+async fn create_staff(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    AppJson(payload): AppJson<CreateStaffRequest>, // champ manquant, mauvaise date, "client" -> 422
+) -> Result<(StatusCode, Json<UserResponse>), AppError> {
+    auth.require_min_role(Role::Admin)?;
+    let request = payload.normalized_and_validated()?; // champs vides, email invalide... -> 422
+
+    let user = state
+        .users
+        .create_user(NewUser {
+            id: Uuid::now_v7(),
+            first_name: request.first_name,
+            last_name: request.last_name,
+            email: request.email,
+            password_hash: hash_password(&request.password)?, // jamais stocké en clair
+            birth_date: request.birth_date,
+            role: request.role.into(),
+        })
+        .await?
+        .ok_or_else(|| AppError::Conflict("Un compte existe déjà avec cet email".into()))?;
+
+    // 201 Created : une ressource a été créée
+    Ok((StatusCode::CREATED, Json(user)))
 }
 
 /// Les clients, pour le personnel (étudiant minimum) : activer un abonnement, prendre les présences...
@@ -121,7 +152,7 @@ mod tests {
     use crate::models::role::{Role, StaffRole};
     use crate::repositories::health_repository::MockHealthRepository;
     use crate::repositories::user_repository::MockUserRepository;
-    use crate::test_utils::{get, get_as, patch_json_as, send, test_app, token_for, users_with_role};
+    use crate::test_utils::{get, get_as, patch_json_as, post_json, post_json_as, send, test_app, token_for, users_with_role};
 
     fn user(id: Uuid, email: &str) -> UserResponse {
         UserResponse {
@@ -335,6 +366,149 @@ mod tests {
         .await;
 
         assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    // ---------- POST /users (créer un compte du personnel) ----------
+
+    fn staff_body(role: &str) -> serde_json::Value {
+        serde_json::json!({
+            "first_name": " Jane ",
+            "last_name": "Doe",
+            "email": " Jane@KineLine.BE ",
+            "birth_date": "1999-05-17",
+            "password": "motdepasse",
+            "role": role,
+        })
+    }
+
+    /// Ce que la base renvoie après l'insertion : le compte tel qu'il a été reçu.
+    fn created(user: &crate::repositories::user_repository::NewUser) -> UserResponse {
+        UserResponse {
+            id: user.id,
+            first_name: user.first_name.clone(),
+            last_name: user.last_name.clone(),
+            email: user.email.clone(),
+            birth_date: user.birth_date,
+            role: user.role.as_str().into(),
+        }
+    }
+
+    #[tokio::test]
+    async fn admin_can_create_a_staff_account() {
+        for (role, expected) in [("student", Role::Student), ("admin", Role::Admin)] {
+            let mut users = users_with_role(Role::Admin);
+            users
+                .expect_create_user()
+                .withf(move |user| {
+                    // champs nettoyés, rôle demandé, mot de passe hashé (jamais en clair)
+                    user.first_name == "Jane"
+                        && user.email == "jane@kineline.be"
+                        && user.birth_date == NaiveDate::from_ymd_opt(1999, 5, 17).unwrap()
+                        && user.role == expected
+                        && user.password_hash != "motdepasse"
+                        && crate::utils::password::verify_password("motdepasse", &user.password_hash)
+                })
+                .times(1)
+                .returning(|user| Ok(Some(created(&user))));
+
+            let (status, body) = send(
+                test_app(users, MockHealthRepository::new()),
+                post_json_as("/api/users", staff_body(role), &admin_token()),
+            )
+            .await;
+
+            assert_eq!(status, StatusCode::CREATED, "role {role}");
+            assert_eq!(body["email"], "jane@kineline.be");
+            assert_eq!(body["role"], role);
+            assert!(body.get("password_hash").is_none());
+            assert!(body.get("password").is_none());
+        }
+    }
+
+    #[tokio::test]
+    async fn create_staff_returns_409_when_email_is_taken() {
+        let mut users = users_with_role(Role::Admin);
+        users.expect_create_user().returning(|_| Ok(None));
+
+        let (status, body) = send(
+            test_app(users, MockHealthRepository::new()),
+            post_json_as("/api/users", staff_body("student"), &admin_token()),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::CONFLICT);
+        assert_eq!(body["code"], "conflict");
+        assert_eq!(body["message"], "Un compte existe déjà avec cet email");
+    }
+
+    #[tokio::test]
+    async fn create_staff_returns_422_on_invalid_fields() {
+        // pas d'expect_create_user : rien n'est inséré
+        let mut invalid_email = staff_body("student");
+        invalid_email["email"] = "pas-un-email".into();
+        let mut short_password = staff_body("student");
+        short_password["password"] = "court".into();
+        let mut missing_name = staff_body("student");
+        missing_name.as_object_mut().unwrap().remove("last_name");
+
+        for (body, message) in [
+            (invalid_email, Some("Adresse email invalide")),
+            (short_password, Some("Le mot de passe doit contenir au moins 8 caractères")),
+            (staff_body("client"), None), // on ne crée jamais de client ici
+            (missing_name, None),
+        ] {
+            let (status, response) = send(
+                test_app(users_with_role(Role::Admin), MockHealthRepository::new()),
+                post_json_as("/api/users", body.clone(), &admin_token()),
+            )
+            .await;
+
+            assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "body {body}");
+            assert_eq!(response["code"], "validation_error");
+            if let Some(message) = message {
+                assert_eq!(response["message"], message);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn client_and_student_cannot_create_a_staff_account() {
+        for role in [Role::Client, Role::Student] {
+            let (status, body) = send(
+                test_app(users_with_role(role), MockHealthRepository::new()),
+                post_json_as("/api/users", staff_body("admin"), &token_for(Uuid::now_v7(), role)),
+            )
+            .await;
+
+            assert_eq!(status, StatusCode::FORBIDDEN, "role {role}");
+            assert_eq!(body["code"], "forbidden");
+        }
+    }
+
+    #[tokio::test]
+    async fn create_staff_returns_401_without_token() {
+        let (status, _) = send(
+            test_app(MockUserRepository::new(), MockHealthRepository::new()),
+            post_json("/api/users", staff_body("student")),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn create_staff_returns_500_on_db_error() {
+        let mut users = users_with_role(Role::Admin);
+        users.expect_create_user().returning(|_| Err(sqlx::Error::PoolTimedOut));
+
+        let (status, body) = send(
+            test_app(users, MockHealthRepository::new()),
+            post_json_as("/api/users", staff_body("student"), &admin_token()),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(body["code"], "internal_error");
     }
 
     // ---------- GET /users/:id ----------
