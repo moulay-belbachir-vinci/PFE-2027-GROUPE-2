@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../services/apiClient'
-import { getUsers, updateStaffRole } from '../services/users'
+import { createStaff, getUsers, updateStaffRole } from '../services/users'
 import { renderWithContext, userWithRole } from '../test/renderWithContext'
 import type { Role, User, UserAccount } from '../types/auth'
 import AdminUsersPage from './AdminUsersPage'
@@ -74,6 +74,7 @@ describe('AdminUsersPage', () => {
   beforeEach(() => {
     vi.mocked(getUsers).mockReset()
     vi.mocked(updateStaffRole).mockReset()
+    vi.mocked(createStaff).mockReset()
   })
 
   it('affiche un message pendant le chargement', () => {
@@ -320,6 +321,73 @@ describe('AdminUsersPage', () => {
       fireEvent.click(roleSelect('Jane Doe'))
       expect(screen.queryByRole('listbox')).toBeNull()
       expect(updateStaffRole).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('nouveau compte', () => {
+    const NOUVEAU = account(5, 'Anna', 'Cools', 'anna@kineline.be', 'student')
+
+    beforeEach(() => {
+      vi.mocked(getUsers).mockImplementation(fakeGetUsers)
+      vi.mocked(createStaff).mockResolvedValue(NOUVEAU)
+    })
+
+    /** Ouvre le formulaire et crée Anna Cools (étudiante). */
+    async function createAnna() {
+      fireEvent.click(screen.getByRole('button', { name: 'Nouveau compte' }))
+      const form = screen.getByRole('form', { name: 'Nouveau compte du personnel' })
+      const type = (label: string, value: string) =>
+        fireEvent.change(within(form).getByLabelText(label), { target: { value } })
+      type('Prénom', 'Anna')
+      type('Nom', 'Cools')
+      type('Email', 'anna@kineline.be')
+      type('Date de naissance', '2001-05-04')
+      type('Mot de passe', 'motdepasse')
+      fireEvent.click(within(form).getByRole('button', { name: 'Créer le compte' }))
+      await screen.findByText('Compte étudiant créé pour Anna Cools.')
+    }
+
+    it('ouvre le formulaire et cache le bouton', async () => {
+      renderPage()
+      await screen.findByText('Jane Doe')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Nouveau compte' }))
+
+      expect(screen.getByRole('form', { name: 'Nouveau compte du personnel' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Nouveau compte' })).toBeNull()
+    })
+
+    it('ajoute le compte créé à la liste, trié par nom', async () => {
+      renderPage()
+      await screen.findByText('Jane Doe')
+
+      await createAnna()
+
+      expect(shownNames()).toEqual(['Anna Cools', 'Jane Doe', 'Marc Dupont', 'Élodie Martin'])
+      expect(screen.getByText('4 comptes')).toBeTruthy()
+      expect(roleSelect('Anna Cools').textContent).toBe('Étudiant')
+    })
+
+    it('ne l’ajoute pas si son rôle n’est pas affiché par le filtre', async () => {
+      renderPage()
+      await screen.findByText('Jane Doe')
+      toggleFilter('Étudiant') // seulement les admins
+      await vi.waitFor(() => expect(shownNames()).toEqual(['Jane Doe']))
+
+      await createAnna()
+
+      expect(shownNames()).toEqual(['Jane Doe'])
+    })
+
+    it('« Fermer » referme le formulaire', async () => {
+      renderPage()
+      await screen.findByText('Jane Doe')
+      await createAnna()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
+
+      expect(screen.queryByText('Compte étudiant créé pour Anna Cools.')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Nouveau compte' })).toBeTruthy()
     })
   })
 })

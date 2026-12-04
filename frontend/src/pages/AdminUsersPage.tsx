@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 
 import { Button, MultiSelectField, SelectField, Table, TextField, type TableColumn } from '../components/kineline'
+import CreateStaffForm from '../components/CreateStaffForm'
 import { ApiError } from '../services/apiClient'
 import { getUsers, updateStaffRole } from '../services/users'
 import { ROLES, ROLE_LABELS, STAFF_ROLES, isStaffRole, type Role, type StaffRole, type UserAccount } from '../types/auth'
@@ -19,6 +20,10 @@ const DEFAULT_ROLES: Role[] = [...STAFF_ROLES]
 
 const fullName = (user: UserAccount) => `${user.first_name} ${user.last_name}`
 
+/** Même ordre que le backend : nom puis prénom. */
+const byName = (a: UserAccount, b: UserAccount) =>
+  a.last_name.localeCompare(b.last_name, 'fr') || a.first_name.localeCompare(b.first_name, 'fr')
+
 /** Message affiché sous le select quand le changement de rôle échoue. */
 function roleErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) return 'Vous ne pouvez pas modifier ce rôle.'
@@ -34,6 +39,7 @@ const AdminUsersPage = () => {
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [roles, setRoles] = useState<Role[]>(DEFAULT_ROLES) // rôles cochés dans le filtre
+  const [showForm, setShowForm] = useState(false)
   const [savingIds, setSavingIds] = useState<string[]>([]) // comptes dont le rôle est en cours d'envoi
   const [roleErrors, setRoleErrors] = useState<Record<string, string>>({}) // id -> message d'erreur
   const [status, setStatus] = useState('') // confirmation du dernier changement
@@ -60,6 +66,12 @@ const AdminUsersPage = () => {
       ignore = true
     }
   }, [roles])
+
+  /** Ajoute le nouveau compte à la liste, s'il fait partie des rôles affichés. */
+  const addCreated = (account: UserAccount) => {
+    setStatus('')
+    if (roles.includes(account.role)) setUsers((users) => [...users, account].sort(byName))
+  }
 
   const changeRolesFilter = (values: string[]) => {
     const next = values as Role[] // les valeurs viennent de FILTER_OPTIONS : ce sont des rôles
@@ -133,10 +145,19 @@ const AdminUsersPage = () => {
     <main className="flex flex-col gap-8 px-6 py-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="m-0 text-4xl">Comptes</h1>
-        <Button to="/admin" size="sm" variant="outline">
-          Tableau de bord
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          {!showForm && (
+            <Button size="sm" onClick={() => setShowForm(true)}>
+              Nouveau compte
+            </Button>
+          )}
+          <Button to="/admin" size="sm" variant="outline">
+            Tableau de bord
+          </Button>
+        </div>
       </div>
+
+      {showForm && <CreateStaffForm onCreated={addCreated} onClose={() => setShowForm(false)} />}
 
       <div className="flex flex-wrap items-start gap-4">
         <TextField
