@@ -1,4 +1,6 @@
 import { useNavigate } from "react-router-dom"
+
+import { Button, Header, type NavItem } from "./kineline";
 import type { User } from "../types/auth";
 
 interface Props {
@@ -7,7 +9,19 @@ interface Props {
     onLogout: () => void;
 }
 
-const Navbar = ({ user, onLogout }: Props) =>{
+/** Les liens du menu : l'espace client pour tout utilisateur connecté, + l'espace étudiant ou admin selon le rôle. */
+function menuItems(user: User | null): NavItem[] {
+    const items: NavItem[] = [{ label: "Activités", to: "/activities" }];
+    if (!user) return items;
+
+    items.push({ label: "Mon espace", to: "/espace" });
+    if (user.role === "student") items.push({ label: "Espace étudiant", to: "/etudiant" });
+    if (user.role === "admin") items.push({ label: "Administration", to: "/admin" });
+    return items;
+}
+
+// Le header Kineline (logo -> accueil, menu, burger sur mobile) avec le bouton de connexion à droite
+const Navbar = ({ user, onLogout }: Props) => {
     const navigate = useNavigate();
 
     const handleLogout = () => {
@@ -15,21 +29,11 @@ const Navbar = ({ user, onLogout }: Props) =>{
         navigate("/login");
     }
 
-        return(
-            <nav>
-            <button onClick={() => navigate("/home")}>Home</button>
-            <button onClick={() => navigate("/activities")}>Activite</button>
+    const action = user
+        ? <Button size="sm" variant="outline" onClick={handleLogout}>Déconnexion</Button>
+        : <Button size="sm" to="/login">Connexion</Button>;
 
-            {/* Espace client pour tout utilisateur connecté, + l'espace étudiant ou admin selon le rôle */}
-            {user && <button onClick={() => navigate("/espace")}>Mon espace</button>}
-            {user?.role === "student" && <button onClick={() => navigate("/etudiant")}>Espace étudiant</button>}
-            {user?.role === "admin" && <button onClick={() => navigate("/admin")}>Administration</button>}
-
-            {user
-                ? <button onClick={handleLogout}>Déconnexion</button>
-                : <button onClick={() => navigate("/login")}>Connexion</button>}
-            </nav>
-        )
-
+    return <Header items={menuItems(user)} action={action} />;
 }
+
 export default Navbar

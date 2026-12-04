@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -14,42 +14,54 @@ function renderNavbar(user: User | null, onLogout = vi.fn()) {
   return { router, onLogout }
 }
 
-/** Les libellés des boutons du menu, dans l'ordre. */
-const menu = () => screen.getAllByRole('button').map((button) => button.textContent)
+/** Les libellés des liens du menu, dans l'ordre. */
+const menuLinks = () =>
+  within(screen.getByRole('navigation'))
+    .getAllByRole('link')
+    .map((link) => link.textContent)
 
 describe('Navbar', () => {
-  it('affiche « Connexion » quand personne n’est connecté', () => {
+  it('affiche le logo vers l’accueil', () => {
     renderNavbar(null)
 
-    expect(menu()).toEqual(['Home', 'Activite', 'Connexion'])
+    expect(screen.getByRole('link', { name: 'Accueil Kineline' }).getAttribute('href')).toBe('/')
+  })
+
+  it('affiche les activités et « Connexion » quand personne n’est connecté', () => {
+    renderNavbar(null)
+
+    expect(menuLinks()).toEqual(['Activités', 'Connexion'])
+    expect(screen.queryByRole('button', { name: 'Déconnexion' })).toBeNull()
   })
 
   it('affiche l’espace client et la déconnexion pour un client', () => {
     renderNavbar(userWithRole('client'))
 
-    expect(menu()).toEqual(['Home', 'Activite', 'Mon espace', 'Déconnexion'])
+    expect(menuLinks()).toEqual(['Activités', 'Mon espace'])
+    expect(screen.getByRole('button', { name: 'Déconnexion' })).toBeTruthy()
   })
 
   it('ajoute l’espace étudiant pour un étudiant', () => {
     renderNavbar(userWithRole('student'))
 
-    expect(menu()).toEqual(['Home', 'Activite', 'Mon espace', 'Espace étudiant', 'Déconnexion'])
+    expect(menuLinks()).toEqual(['Activités', 'Mon espace', 'Espace étudiant'])
   })
 
   it('ajoute l’administration pour un admin', () => {
     renderNavbar(userWithRole('admin'))
 
-    expect(menu()).toEqual(['Home', 'Activite', 'Mon espace', 'Administration', 'Déconnexion'])
+    expect(menuLinks()).toEqual(['Activités', 'Mon espace', 'Administration'])
   })
 
   it.each([
+    ['Activités', 'client', '/activities'],
     ['Mon espace', 'admin', '/espace'],
     ['Espace étudiant', 'student', '/etudiant'],
     ['Administration', 'admin', '/admin'],
   ] as const)('« %s » mène à %s', (label, role, path) => {
     const { router } = renderNavbar(userWithRole(role))
 
-    fireEvent.click(screen.getByRole('button', { name: label }))
+    fireEvent.click(screen.getByRole('link', { name: label }))
 
     expect(router.state.location.pathname).toBe(path)
   })
@@ -57,7 +69,7 @@ describe('Navbar', () => {
   it('« Connexion » mène à /login', () => {
     const { router } = renderNavbar(null)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Connexion' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Connexion' }))
 
     expect(router.state.location.pathname).toBe('/login')
   })
