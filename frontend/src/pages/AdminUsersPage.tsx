@@ -3,8 +3,8 @@ import { useOutletContext } from 'react-router-dom'
 
 import { Button, SelectField, TextField } from '../components/kineline'
 import { ApiError } from '../services/apiClient'
-import { getUsers, updateUserRole } from '../services/users'
-import { ROLES, ROLE_LABELS, type Role, type UserAccount } from '../types/auth'
+import { getUsers, updateStaffRole } from '../services/users'
+import { ROLES, ROLE_LABELS, type StaffRole, type UserAccount } from '../types/auth'
 import type { Context } from '../types/context'
 
 /** Les choix du select, dans l'ordre de la hiérarchie. */
@@ -61,7 +61,7 @@ const AdminUsersPage = () => {
     initUsers()
   }, [])
 
-  const changeRole = async (account: UserAccount, role: Role) => {
+  const changeRole = async (account: UserAccount, role: StaffRole) => {
     setStatus('')
     setSavingIds((ids) => [...ids, account.id])
     setRoleErrors((errors) => {
@@ -70,7 +70,7 @@ const AdminUsersPage = () => {
     })
     try {
       // pas de mise à jour « optimiste » : la ligne change seulement quand le backend a accepté
-      const updated = await updateUserRole(account.id, role)
+      const updated = await updateStaffRole(account.id, role)
       setUsers((users) => users.map((user) => (user.id === updated.id ? updated : user)))
       setStatus(`Rôle de ${fullName(updated)} changé en ${ROLE_LABELS[updated.role]}.`)
     } catch (error) {
@@ -158,7 +158,7 @@ const AdminUsersPage = () => {
                           compact
                           options={ROLE_OPTIONS}
                           value={user.role}
-                          onChange={(role) => changeRole(user, role as Role)}
+                          onChange={(role) => changeRole(user, role as StaffRole)}
                           disabled={isMe || savingIds.includes(user.id)}
                           error={roleErrors[user.id]}
                         />

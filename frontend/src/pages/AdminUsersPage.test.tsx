@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../services/apiClient'
-import { getUsers, updateUserRole } from '../services/users'
+import { getUsers, updateStaffRole } from '../services/users'
 import { renderWithContext, userWithRole } from '../test/renderWithContext'
 import type { Role, User, UserAccount } from '../types/auth'
 import AdminUsersPage from './AdminUsersPage'
@@ -54,7 +54,7 @@ const search = (text: string) => fireEvent.change(screen.getByLabelText('Recherc
 describe('AdminUsersPage', () => {
   beforeEach(() => {
     vi.mocked(getUsers).mockReset()
-    vi.mocked(updateUserRole).mockReset()
+    vi.mocked(updateStaffRole).mockReset()
   })
 
   it('affiche un message pendant le chargement', () => {
@@ -155,19 +155,19 @@ describe('AdminUsersPage', () => {
     })
 
     it('envoie le nouveau rôle et met la ligne à jour', async () => {
-      vi.mocked(updateUserRole).mockResolvedValue({ ...ACCOUNTS[2], role: 'student' })
+      vi.mocked(updateStaffRole).mockResolvedValue({ ...ACCOUNTS[2], role: 'student' })
       renderPage()
       await screen.findByText('Marc Dupont')
 
       chooseRole('Marc Dupont', 'Étudiant')
 
-      expect(updateUserRole).toHaveBeenCalledExactlyOnceWith(ACCOUNTS[2].id, 'student')
+      expect(updateStaffRole).toHaveBeenCalledExactlyOnceWith(ACCOUNTS[2].id, 'student')
       expect((await screen.findByRole('status')).textContent).toBe('Rôle de Marc Dupont changé en Étudiant.')
       expect(roleSelect('Marc Dupont').textContent).toBe('Étudiant')
     })
 
     it("bloque le select pendant l'envoi et garde l'ancien rôle", async () => {
-      vi.mocked(updateUserRole).mockReturnValue(new Promise(() => {})) // ne répond jamais
+      vi.mocked(updateStaffRole).mockReturnValue(new Promise(() => {})) // ne répond jamais
       renderPage()
       await screen.findByText('Marc Dupont')
 
@@ -184,7 +184,7 @@ describe('AdminUsersPage', () => {
       [new ApiError(404, 'not_found', 'Introuvable'), "Ce compte n'existe plus."],
       [new Error('réseau'), 'Changement impossible pour le moment, réessayez plus tard.'],
     ])('affiche une erreur sur la ligne et garde l’ancien rôle (%s)', async (error, message) => {
-      vi.mocked(updateUserRole).mockRejectedValue(error)
+      vi.mocked(updateStaffRole).mockRejectedValue(error)
       renderPage()
       await screen.findByText('Marc Dupont')
 
@@ -197,7 +197,7 @@ describe('AdminUsersPage', () => {
     })
 
     it("efface l'erreur quand un nouvel essai réussit", async () => {
-      vi.mocked(updateUserRole)
+      vi.mocked(updateStaffRole)
         .mockRejectedValueOnce(new Error('réseau'))
         .mockResolvedValueOnce({ ...ACCOUNTS[2], role: 'admin' })
       renderPage()
@@ -220,7 +220,7 @@ describe('AdminUsersPage', () => {
       expect(screen.getByText('(vous)')).toBeTruthy()
       fireEvent.click(roleSelect('Jane Doe'))
       expect(screen.queryByRole('listbox')).toBeNull()
-      expect(updateUserRole).not.toHaveBeenCalled()
+      expect(updateStaffRole).not.toHaveBeenCalled()
     })
   })
 })
