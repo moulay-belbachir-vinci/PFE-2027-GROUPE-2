@@ -1,10 +1,14 @@
 import Navbar from './components/NavBar';
 import { getAllActivitiesWithSchedules } from './services/activities'
+import { setOnUnauthorized } from './services/apiClient';
+import { getMe, login as loginRequest } from './services/auth';
+import { clearToken, getToken, setToken } from './services/tokenStorage';
+import type { User } from './types/auth';
 import type { Context } from './types/context';
-import type { ActivitySchedule, Schedule} from "./types/scheduleType";
+import type { ActivitySchedule } from "./types/scheduleType";
 import { useEffect, useState } from "react";
 
-import { Outlet } from "react-router-dom";
+import { Outlet, useNavigate } from "react-router-dom";
 
 // Un seul <BrowserRouter> dans toute l'application : toutes les routes sont déclarées ici
 const App = () => {
@@ -22,13 +26,68 @@ const App = () => {
         InitActivities();
     }, []);
 
+  // ---------- Session ----------
+  const navigate = useNavigate();
+  const [user, setUser] = useState<User | null>(null);
+  // s'il y a un token, on ne sait pas encore qui est connecté tant que /auth/me n'a pas répondu
+  const [authLoading, setAuthLoading] = useState(() => getToken() !== null);
+
+  const logout = () => {
+    clearToken();
+    setUser(null);
+  }
+
+  const login = async (email: string, password: string): Promise<User> => {
+    const token = await loginRequest(email, password);
+    setToken(token);
+    try {
+      const me = await getMe();
+      setUser(me);
+      return me;
+    } catch (error) {
+      clearToken();
+      throw error;
+    }
+  }
+
+  // Au démarrage : recharge la session à partir du token gardé dans le localStorage
+  const initSession = async () => {
+    if (!getToken()) return;
+    try {
+      const me = await getMe();
+      setUser(me);
+    } catch {
+      clearToken();
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    initSession();
+  }, []);
+
+  useEffect(() => {
+    // token expiré ou invalide sur n'importe quelle requête : déconnexion + page de connexion
+    setOnUnauthorized(() => {
+      clearToken();
+      setUser(null);
+      navigate('/login');
+    });
+    return () => setOnUnauthorized(null);
+  }, [navigate]);
+
   const context:Context = {
-    activities
+    activities,
+    user,
+    authLoading,
+    login,
+    logout,
   }
 
   return(
     <div>
-      <Navbar />
+      <Navbar user={user} onLogout={logout} />
       <Outlet context={context}/>
     </div>
   )

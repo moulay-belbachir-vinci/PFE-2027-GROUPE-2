@@ -6,8 +6,10 @@ import {
   Hero,
   Highlight,
   Logo,
+  PasswordField,
   SectionHeading,
   ServiceCard,
+  TextField,
   type FooterColumn,
   type LogoTone,
   type NavItem,
@@ -89,6 +91,7 @@ const SECTIONS = [
   ['typo', 'Typographie'],
   ['logos', 'Logos'],
   ['boutons', 'Boutons'],
+  ['champs', 'Champs'],
   ['headers', 'Headers'],
   ['titres', 'Titres de section'],
   ['hero', 'Hero'],
@@ -272,6 +275,24 @@ import { Button } from '../components/kineline'
 <Button variant="secondary" to="/contact">Contact</Button> // lien interne (react-router)
 <Button variant="ghost" arrow href="https://thib-o.be">Découvrir</Button>
 <Button variant="outline" onDark size="sm">Annuler</Button>
+          `}</Code>
+        </Block>
+
+        <Block id="champs" title="Champs" description="Intitulé en majuscules, angles droits, bordure teal et focus lime comme les boutons. Le champ mot de passe a un œil pour afficher la saisie.">
+          <Stage label="États">
+            <div className="grid w-full max-w-180 gap-6 sm:grid-cols-2">
+              <TextField label="Email" type="email" placeholder="prenom.nom@exemple.be" />
+              <PasswordField label="Mot de passe" placeholder="Votre mot de passe" />
+              <TextField label="Avec erreur" defaultValue="pas-un-email" error="Adresse email invalide." />
+              <TextField label="Désactivé" defaultValue="Lecture seule" disabled />
+            </div>
+          </Stage>
+          <Code>{`
+import { PasswordField, TextField } from '../components/kineline'
+
+<TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+<PasswordField label="Mot de passe" value={password} onChange={(e) => setPassword(e.target.value)} />
+<TextField label="Email" error="Adresse email invalide." />   // bordure rouge + message
           `}</Code>
         </Block>
 
