@@ -5,6 +5,8 @@ import App from './App.tsx'
 
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import ActivitiesPages from './pages/ActivitiesPage.tsx';
+import LoginPage from './pages/LoginPage.tsx';
+import DesignPage from './pages/DesignPage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -15,6 +17,14 @@ const router = createBrowserRouter([
       {
         path: "activities",
         element: <ActivitiesPages />,
+      },
+      {
+        path: "login",
+        element: <LoginPage />,
+      },
+      {
+        path: "design",
+        element: <DesignPage />
       }
     ],
   },
