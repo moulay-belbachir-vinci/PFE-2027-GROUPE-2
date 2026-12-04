@@ -8,6 +8,7 @@ import {
   Logo,
   PasswordField,
   SectionHeading,
+  SelectField,
   ServiceCard,
   TextField,
   type FooterColumn,
@@ -84,6 +85,12 @@ const COLORS = [
   { name: 'Gris clair', token: '--color-kl-grey-200', hex: '#E8E8E8', role: 'Fond du header' },
   { name: 'Gris texte', token: '--color-kl-grey-500', hex: '#666666', role: 'Texte courant' },
   { name: 'Blanc', token: '--color-white', hex: '#FFFFFF', role: 'Fond, texte sur teal' },
+]
+
+const ROLE_OPTIONS = [
+  { value: 'client', label: 'Client' },
+  { value: 'student', label: 'Étudiant' },
+  { value: 'admin', label: 'Admin' },
 ]
 
 const SECTIONS = [
@@ -278,21 +285,25 @@ import { Button } from '../components/kineline'
           `}</Code>
         </Block>
 
-        <Block id="champs" title="Champs" description="Intitulé en majuscules, angles droits, bordure teal et focus lime comme les boutons. Le champ mot de passe a un œil pour afficher la saisie.">
+        <Block id="champs" title="Champs" description="Intitulé en majuscules, angles droits, bordure teal et focus lime comme les boutons. Le champ mot de passe a un œil pour afficher la saisie. La liste déroulante est entièrement Kineline (bloc teal comme les sous-menus du header), utilisable au clavier, avec une version compacte pour les tableaux.">
           <Stage label="États">
             <div className="grid w-full max-w-180 gap-6 sm:grid-cols-2">
               <TextField label="Email" type="email" placeholder="prenom.nom@exemple.be" />
               <PasswordField label="Mot de passe" placeholder="Votre mot de passe" />
               <TextField label="Avec erreur" defaultValue="pas-un-email" error="Adresse email invalide." />
               <TextField label="Désactivé" defaultValue="Lecture seule" disabled />
+              <SelectField label="Rôle" options={ROLE_OPTIONS} defaultValue="student" />
+              <SelectField label="Compacte, intitulé caché" options={ROLE_OPTIONS} defaultValue="client" compact hideLabel className="self-end" />
             </div>
           </Stage>
           <Code>{`
-import { PasswordField, TextField } from '../components/kineline'
+import { PasswordField, SelectField, TextField } from '../components/kineline'
 
 <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
 <PasswordField label="Mot de passe" value={password} onChange={(e) => setPassword(e.target.value)} />
 <TextField label="Email" error="Adresse email invalide." />   // bordure rouge + message
+<SelectField label="Rôle" options={[{ value: 'client', label: 'Client' }, …]} value={role} onChange={setRole} />
+<SelectField label="Rôle de Jane Doe" options={…} compact hideLabel />   // dans un tableau
           `}</Code>
         </Block>
 
