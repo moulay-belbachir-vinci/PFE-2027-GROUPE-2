@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   Button,
   Footer,
@@ -6,6 +6,7 @@ import {
   Hero,
   Highlight,
   Logo,
+  MultiSelectField,
   PasswordField,
   SectionHeading,
   SelectField,
@@ -92,6 +93,17 @@ const ROLE_OPTIONS = [
   { value: 'student', label: 'Étudiant' },
   { value: 'admin', label: 'Admin' },
 ]
+
+/** Démo contrôlée : la sélection est affichée sous le champ. */
+function RolesFilterDemo() {
+  const [roles, setRoles] = useState<string[]>(['student', 'admin'])
+  return (
+    <div className="flex flex-col gap-1.5">
+      <MultiSelectField label="Rôles (choix multiples)" options={ROLE_OPTIONS} value={roles} onChange={setRoles} allLabel="Tous les rôles" />
+      <code className="text-xs text-kl-grey-500">roles = {JSON.stringify(roles)}</code>
+    </div>
+  )
+}
 
 const SECTIONS = [
   ['couleurs', 'Couleurs'],
@@ -285,7 +297,7 @@ import { Button } from '../components/kineline'
           `}</Code>
         </Block>
 
-        <Block id="champs" title="Champs" description="Intitulé en majuscules, angles droits, bordure teal et focus lime comme les boutons. Le champ mot de passe a un œil pour afficher la saisie. La liste déroulante est entièrement Kineline (bloc teal comme les sous-menus du header), utilisable au clavier, avec une version compacte pour les tableaux.">
+        <Block id="champs" title="Champs" description="Intitulé en majuscules, angles droits, bordure teal et focus lime comme les boutons. Le champ mot de passe a un œil pour afficher la saisie. Les listes déroulantes sont entièrement Kineline (bloc teal comme les sous-menus du header), utilisables au clavier, avec une version compacte pour les tableaux. La version à choix multiples garde la liste ouverte pendant qu'on coche.">
           <Stage label="États">
             <div className="grid w-full max-w-180 gap-6 sm:grid-cols-2">
               <TextField label="Email" type="email" placeholder="prenom.nom@exemple.be" />
@@ -294,6 +306,8 @@ import { Button } from '../components/kineline'
               <TextField label="Désactivé" defaultValue="Lecture seule" disabled />
               <SelectField label="Rôle" options={ROLE_OPTIONS} defaultValue="student" />
               <SelectField label="Compacte, intitulé caché" options={ROLE_OPTIONS} defaultValue="client" compact hideLabel className="self-end" />
+              <RolesFilterDemo />
+              <MultiSelectField label="Choix multiples, compacte" options={ROLE_OPTIONS} compact placeholder="Aucun rôle" className="self-end" />
             </div>
           </Stage>
           <Code>{`
@@ -304,6 +318,7 @@ import { PasswordField, SelectField, TextField } from '../components/kineline'
 <TextField label="Email" error="Adresse email invalide." />   // bordure rouge + message
 <SelectField label="Rôle" options={[{ value: 'client', label: 'Client' }, …]} value={role} onChange={setRole} />
 <SelectField label="Rôle de Jane Doe" options={…} compact hideLabel />   // dans un tableau
+<MultiSelectField label="Rôles" options={…} value={roles} onChange={setRoles} allLabel="Tous les rôles" />
           `}</Code>
         </Block>
 
