@@ -1,16 +1,17 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getUsers } from '../services/users'
+import { ApiError } from '../services/apiClient'
+import { getUsers, updateUserRole } from '../services/users'
 import { renderWithContext, userWithRole } from '../test/renderWithContext'
-import type { Role, UserAccount } from '../types/auth'
+import type { Role, User, UserAccount } from '../types/auth'
 import AdminUsersPage from './AdminUsersPage'
 
 // seul l'appel réseau est simulé
 vi.mock('../services/users')
 
 const account = (id: number, first_name: string, last_name: string, email: string, role: Role): UserAccount => ({
-  id: `0190a7c2-0000-7000-8000-00000000000${id}`,
+  id: `0190a7c2-0000-7000-8000-0000000001${id}0`, // différent de l'admin connecté de userWithRole
   first_name,
   last_name,
   email,
@@ -24,9 +25,10 @@ const ACCOUNTS = [
   account(3, 'Marc', 'Dupont', 'marc@exemple.be', 'client'),
 ]
 
-function renderPage() {
+/** Affiche la page, connecté en tant qu'admin (`me`, par défaut un admin absent de la liste). */
+function renderPage(me: User = userWithRole('admin')) {
   return renderWithContext([{ path: 'admin/utilisateurs', element: <AdminUsersPage /> }], {
-    context: { user: userWithRole('admin') },
+    context: { user: me },
     initialPath: '/admin/utilisateurs',
   })
 }
@@ -36,13 +38,23 @@ const shownNames = () =>
   screen
     .getAllByRole('row')
     .slice(1) // la première ligne est l'en-tête
-    .map((row) => within(row).getAllByRole('cell')[0].textContent)
+    .map((row) => within(row).getAllByRole('cell')[0].firstElementChild?.textContent) // le <span> du nom
+
+/** Le select de rôle d'une ligne (son intitulé caché : « Rôle de Marc Dupont »). */
+const roleSelect = (name: string) => screen.getByRole('combobox', { name: `Rôle de ${name}` })
+
+/** Ouvre le select de rôle de `name` et choisit `role`. */
+function chooseRole(name: string, role: string) {
+  fireEvent.click(roleSelect(name))
+  fireEvent.click(screen.getByRole('option', { name: role }))
+}
 
 const search = (text: string) => fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: text } })
 
 describe('AdminUsersPage', () => {
   beforeEach(() => {
     vi.mocked(getUsers).mockReset()
+    vi.mocked(updateUserRole).mockReset()
   })
 
   it('affiche un message pendant le chargement', () => {
@@ -61,9 +73,10 @@ describe('AdminUsersPage', () => {
     expect(await screen.findByText('Jane Doe')).toBeTruthy()
     expect(shownNames()).toEqual(['Jane Doe', 'Élodie Martin', 'Marc Dupont'])
     const marc = screen.getByText('Marc Dupont').closest('tr')!
-    expect(within(marc).getByText('marc@exemple.be')).toBeTruthy()
-    expect(within(marc).getByText('Client')).toBeTruthy()
-    expect(within(screen.getByText('Élodie Martin').closest('tr')!).getByText('Étudiant')).toBeTruthy()
+    // l'email est affiché deux fois (sa colonne + sous le nom sur mobile)
+    expect(within(marc).getAllByText('marc@exemple.be').length).toBeGreaterThan(0)
+    expect(roleSelect('Marc Dupont').textContent).toBe('Client')
+    expect(roleSelect('Élodie Martin').textContent).toBe('Étudiant')
     expect(screen.getByText('3 comptes')).toBeTruthy()
     expect(screen.queryByText('Chargement des comptes…')).toBeNull()
   })
@@ -133,6 +146,81 @@ describe('AdminUsersPage', () => {
       search('')
 
       expect(shownNames()).toHaveLength(3)
+    })
+  })
+
+  describe('changement de rôle', () => {
+    beforeEach(() => {
+      vi.mocked(getUsers).mockResolvedValue(ACCOUNTS)
+    })
+
+    it('envoie le nouveau rôle et met la ligne à jour', async () => {
+      vi.mocked(updateUserRole).mockResolvedValue({ ...ACCOUNTS[2], role: 'student' })
+      renderPage()
+      await screen.findByText('Marc Dupont')
+
+      chooseRole('Marc Dupont', 'Étudiant')
+
+      expect(updateUserRole).toHaveBeenCalledExactlyOnceWith(ACCOUNTS[2].id, 'student')
+      expect((await screen.findByRole('status')).textContent).toBe('Rôle de Marc Dupont changé en Étudiant.')
+      expect(roleSelect('Marc Dupont').textContent).toBe('Étudiant')
+    })
+
+    it("bloque le select pendant l'envoi et garde l'ancien rôle", async () => {
+      vi.mocked(updateUserRole).mockReturnValue(new Promise(() => {})) // ne répond jamais
+      renderPage()
+      await screen.findByText('Marc Dupont')
+
+      chooseRole('Marc Dupont', 'Admin')
+
+      expect(roleSelect('Marc Dupont').getAttribute('aria-disabled')).toBe('true')
+      expect(roleSelect('Marc Dupont').textContent).toBe('Client')
+      // les autres lignes restent utilisables
+      expect(roleSelect('Élodie Martin').getAttribute('aria-disabled')).toBeNull()
+    })
+
+    it.each([
+      [new ApiError(403, 'forbidden', 'Refusé'), 'Vous ne pouvez pas modifier ce rôle.'],
+      [new ApiError(404, 'not_found', 'Introuvable'), "Ce compte n'existe plus."],
+      [new Error('réseau'), 'Changement impossible pour le moment, réessayez plus tard.'],
+    ])('affiche une erreur sur la ligne et garde l’ancien rôle (%s)', async (error, message) => {
+      vi.mocked(updateUserRole).mockRejectedValue(error)
+      renderPage()
+      await screen.findByText('Marc Dupont')
+
+      chooseRole('Marc Dupont', 'Admin')
+
+      const errorText = await screen.findByText(message)
+      expect(roleSelect('Marc Dupont').getAttribute('aria-describedby')).toBe(errorText.id)
+      expect(roleSelect('Marc Dupont').textContent).toBe('Client')
+      expect(roleSelect('Marc Dupont').getAttribute('aria-disabled')).toBeNull()
+    })
+
+    it("efface l'erreur quand un nouvel essai réussit", async () => {
+      vi.mocked(updateUserRole)
+        .mockRejectedValueOnce(new Error('réseau'))
+        .mockResolvedValueOnce({ ...ACCOUNTS[2], role: 'admin' })
+      renderPage()
+      await screen.findByText('Marc Dupont')
+
+      chooseRole('Marc Dupont', 'Admin')
+      await screen.findByText('Changement impossible pour le moment, réessayez plus tard.')
+      chooseRole('Marc Dupont', 'Admin')
+
+      await vi.waitFor(() => expect(roleSelect('Marc Dupont').textContent).toBe('Admin'))
+      expect(screen.queryByText('Changement impossible pour le moment, réessayez plus tard.')).toBeNull()
+    })
+
+    it("empêche l'admin connecté de changer son propre rôle", async () => {
+      const { birth_date: _, ...jane } = ACCOUNTS[0]
+      renderPage(jane) // connecté en tant que Jane Doe, admin de la liste
+      await screen.findByText('Jane Doe')
+
+      expect(roleSelect('Jane Doe').getAttribute('aria-disabled')).toBe('true')
+      expect(screen.getByText('(vous)')).toBeTruthy()
+      fireEvent.click(roleSelect('Jane Doe'))
+      expect(screen.queryByRole('listbox')).toBeNull()
+      expect(updateUserRole).not.toHaveBeenCalled()
     })
   })
 })
