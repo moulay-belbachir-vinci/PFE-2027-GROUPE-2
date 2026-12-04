@@ -31,7 +31,7 @@ Content-Type: application/json
     client.global.set("clientId", claims.sub);
 %}
 
-### Préparation : token étudiant
+### Préparation : token étudiant (+ son id, lu dans le JWT)
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
@@ -40,7 +40,11 @@ Content-Type: application/json
 > {%
     client.test("Login student OK (SEED_DEMO_USERS=true ?)", () =>
         client.assert(response.status === 200, "status = " + response.status));
-    client.global.set("studentToken", response.body.token);
+    const token = response.body.token;
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(Window.atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+    client.global.set("studentToken", token);
+    client.global.set("studentId", claims.sub);
 %}
 
 ### GET /users sans token -> 401
@@ -177,20 +181,21 @@ Authorization: Bearer {{adminToken}}
 %}
 
 # ---------- PATCH /users/:id/role (issue #9) ----------
-# Le compte client de démo est promu puis remis en client : il retrouve son rôle à la fin.
+# Seul le PERSONNEL change de rôle (étudiant <-> admin) ; un client reste client.
+# L'étudiant de démo est promu admin puis remis étudiant : il retrouve son rôle à la fin.
 
 ### PATCH rôle sans token -> 401
-PATCH {{baseUrl}}/users/{{clientId}}/role
+PATCH {{baseUrl}}/users/{{studentId}}/role
 Content-Type: application/json
 
-{ "role": "student" }
+{ "role": "admin" }
 
 > {%
     client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
 %}
 
 ### PATCH rôle en tant que client -> 403
-PATCH {{baseUrl}}/users/{{clientId}}/role
+PATCH {{baseUrl}}/users/{{studentId}}/role
 Authorization: Bearer {{clientToken}}
 Content-Type: application/json
 
@@ -201,8 +206,8 @@ Content-Type: application/json
     client.test("code = forbidden", () => client.assert(response.body.code === "forbidden", "code = " + response.body.code));
 %}
 
-### PATCH rôle en tant qu'étudiant -> 403
-PATCH {{baseUrl}}/users/{{clientId}}/role
+### PATCH rôle en tant qu'étudiant (sur lui-même) -> 403
+PATCH {{baseUrl}}/users/{{studentId}}/role
 Authorization: Bearer {{studentToken}}
 Content-Type: application/json
 
@@ -217,19 +222,39 @@ PATCH {{baseUrl}}/users/{{adminId}}/role
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
-{ "role": "client" }
+{ "role": "student" }
 
 > {%
     client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
     client.test("code = forbidden", () => client.assert(response.body.code === "forbidden", "code = " + response.body.code));
 %}
 
-### PATCH avec un rôle inconnu -> 422
+### PATCH un client vers étudiant -> 404 (un client n'est pas dans le personnel)
 PATCH {{baseUrl}}/users/{{clientId}}/role
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
-{ "role": "user" }
+{ "role": "student" }
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+    client.test("code = not_found", () => client.assert(response.body.code === "not_found", "code = " + response.body.code));
+%}
+
+### Le client est resté client
+GET {{baseUrl}}/users/{{clientId}}
+Authorization: Bearer {{adminToken}}
+
+> {%
+    client.test("Rôle client inchangé", () => client.assert(response.body.role === "client", "role = " + response.body.role));
+%}
+
+### PATCH vers le rôle client -> 422 (on ne devient jamais client)
+PATCH {{baseUrl}}/users/{{studentId}}/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "role": "client" }
 
 > {%
     client.test("422 Unprocessable Entity", () => client.assert(response.status === 422, "status = " + response.status));
@@ -237,8 +262,19 @@ Content-Type: application/json
         client.assert(response.body.code === "validation_error", "code = " + response.body.code));
 %}
 
+### PATCH avec un rôle inconnu -> 422
+PATCH {{baseUrl}}/users/{{studentId}}/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "role": "user" }
+
+> {%
+    client.test("422 Unprocessable Entity", () => client.assert(response.status === 422, "status = " + response.status));
+%}
+
 ### PATCH sans le champ role -> 422
-PATCH {{baseUrl}}/users/{{clientId}}/role
+PATCH {{baseUrl}}/users/{{studentId}}/role
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
@@ -257,7 +293,6 @@ Content-Type: application/json
 
 > {%
     client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
-    client.test("code = not_found", () => client.assert(response.body.code === "not_found", "code = " + response.body.code));
 %}
 
 ### PATCH avec un id invalide -> 400
@@ -271,8 +306,16 @@ Content-Type: application/json
     client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
 %}
 
-### L'admin promeut le client en admin -> 200
-PATCH {{baseUrl}}/users/{{clientId}}/role
+### Avant : l'étudiant n'a pas accès à GET /users -> 403
+GET {{baseUrl}}/users
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+%}
+
+### L'admin promeut l'étudiant en admin -> 200
+PATCH {{baseUrl}}/users/{{studentId}}/role
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
@@ -280,47 +323,47 @@ Content-Type: application/json
 
 > {%
     client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
-    client.test("Utilisateur à jour", () => {
-        client.assert(response.body.id === client.global.get("clientId"), "id = " + response.body.id);
+    client.test("Compte à jour", () => {
+        client.assert(response.body.id === client.global.get("studentId"), "id = " + response.body.id);
         client.assert(response.body.role === "admin", "role = " + response.body.role);
         client.assert(response.body.password_hash === undefined, "password_hash exposé !");
     });
 %}
 
-### Promu : son ANCIEN token (rôle client) donne déjà accès à GET /users -> 200
+### Promu : son ANCIEN token (rôle student) donne déjà accès à GET /users -> 200
 GET {{baseUrl}}/users
-Authorization: Bearer {{clientToken}}
+Authorization: Bearer {{studentToken}}
 
 > {%
     client.test("200 OK : le rôle est relu en base, pas dans le token",
         () => client.assert(response.status === 200, "status = " + response.status));
 %}
 
-### L'admin le remet en client -> 200
-PATCH {{baseUrl}}/users/{{clientId}}/role
+### L'admin le remet étudiant -> 200
+PATCH {{baseUrl}}/users/{{studentId}}/role
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
-{ "role": "client" }
+{ "role": "student" }
 
 > {%
     client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
-    client.test("Rôle client", () => client.assert(response.body.role === "client", "role = " + response.body.role));
+    client.test("Rôle student", () => client.assert(response.body.role === "student", "role = " + response.body.role));
 %}
 
 ### Rétrogradé : même token, accès retiré immédiatement -> 403
 GET {{baseUrl}}/users
-Authorization: Bearer {{clientToken}}
+Authorization: Bearer {{studentToken}}
 
 > {%
     client.test("403 Forbidden : plus de droits admin sans attendre l'expiration du token",
         () => client.assert(response.status === 403, "status = " + response.status));
 %}
 
-### /auth/me reflète le rôle remis à client
+### /auth/me reflète le rôle remis à student
 GET {{baseUrl}}/auth/me
-Authorization: Bearer {{clientToken}}
+Authorization: Bearer {{studentToken}}
 
 > {%
-    client.test("Rôle client", () => client.assert(response.body.role === "client", "role = " + response.body.role));
+    client.test("Rôle student", () => client.assert(response.body.role === "student", "role = " + response.body.role));
 %}

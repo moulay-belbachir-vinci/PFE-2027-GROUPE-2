@@ -3,7 +3,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::dtos::user_response::UserResponse;
-use crate::models::role::Role;
+use crate::models::role::{Role, StaffRole};
 
 #[cfg(test)]
 use mockall::automock;
@@ -28,8 +28,9 @@ pub trait UserRepository: Send + Sync {
     ) -> Result<Option<UserCredentials>, sqlx::Error>;
     /// Le rôle actuel d'un utilisateur (None s'il n'existe plus). Relu à chaque requête authentifiée.
     async fn find_role_by_id(&self, id: Uuid) -> Result<Option<String>, sqlx::Error>;
-    /// Change le rôle d'un utilisateur et renvoie l'utilisateur à jour (None s'il n'existe pas).
-    async fn update_role(&self, id: Uuid, role: Role) -> Result<Option<UserResponse>, sqlx::Error>;
+    /// Change le rôle d'un membre du personnel et renvoie le compte à jour.
+    /// None si l'id n'existe pas OU si c'est un client (un client ne change jamais de rôle).
+    async fn update_staff_role(&self, id: Uuid, role: StaffRole) -> Result<Option<UserResponse>, sqlx::Error>;
 }
 
 pub struct PgUserRepository {
@@ -91,19 +92,20 @@ impl UserRepository for PgUserRepository {
             .await
     }
 
-    async fn update_role(&self, id: Uuid, role: Role) -> Result<Option<UserResponse>, sqlx::Error> {
+    async fn update_staff_role(&self, id: Uuid, role: StaffRole) -> Result<Option<UserResponse>, sqlx::Error> {
         // RETURNING renvoie la ligne modifiée : pas besoin d'un SELECT en plus.
-        // Aucune ligne modifiée (id inconnu) -> fetch_optional donne None.
+        // `role <> 'client'` : un client n'est jamais modifié, même par erreur.
+        // Aucune ligne modifiée (id inconnu ou client) -> fetch_optional donne None.
         sqlx::query_as!(
             UserResponse,
             r#"
             UPDATE users
             SET role = $2, updated_at = now()
-            WHERE id = $1
+            WHERE id = $1 AND role <> 'client'
             RETURNING id, first_name, last_name, email, birth_date, role
             "#,
             id,
-            role.as_str()
+            Role::from(role).as_str()
         )
         .fetch_optional(&self.db)
         .await

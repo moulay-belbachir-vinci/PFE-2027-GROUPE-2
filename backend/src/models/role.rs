@@ -33,6 +33,27 @@ impl fmt::Display for Role {
     }
 }
 
+/// Rôles du PERSONNEL (comptes créés par un admin). Un client n'en fait jamais partie :
+/// un client reste client, et un membre du personnel qui veut un abonnement crée un compte client à part.
+///
+/// Utilisé dans les body JSON : `{ "role": "client" }` est refusé à la lecture (422).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StaffRole {
+    Student,
+    Admin,
+}
+
+/// Un `StaffRole` est toujours un `Role` valide : `Role::from(StaffRole::Admin)` ou `staff_role.into()`.
+impl From<StaffRole> for Role {
+    fn from(role: StaffRole) -> Self {
+        match role {
+            StaffRole::Student => Role::Student,
+            StaffRole::Admin => Role::Admin,
+        }
+    }
+}
+
 /// Permet `"admin".parse::<Role>()`.
 impl FromStr for Role {
     type Err = anyhow::Error;
@@ -70,6 +91,16 @@ mod tests {
     fn parse_rejects_unknown_role() {
         assert!("user".parse::<Role>().is_err());
         assert!("Admin".parse::<Role>().is_err());
+    }
+
+    #[test]
+    fn staff_role_excludes_client() {
+        use super::StaffRole;
+        assert_eq!(serde_json::from_str::<StaffRole>("\"student\"").unwrap(), StaffRole::Student);
+        assert_eq!(serde_json::from_str::<StaffRole>("\"admin\"").unwrap(), StaffRole::Admin);
+        assert!(serde_json::from_str::<StaffRole>("\"client\"").is_err());
+        assert_eq!(Role::from(StaffRole::Student), Role::Student);
+        assert_eq!(Role::from(StaffRole::Admin), Role::Admin);
     }
 
     #[test]

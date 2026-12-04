@@ -44,13 +44,14 @@ async fn get_user(
     Ok(Json(user))
 }
 
-/// Change le rôle d'un utilisateur : admin uniquement, et jamais sur son propre compte
-/// (sinon le dernier admin pourrait se rétrograder et plus personne n'administrerait le site).
+/// Fait passer un membre du personnel d'étudiant à admin ou inversement : admin uniquement.
+/// - un client ne change jamais de rôle (404 : il n'est pas dans le personnel) ;
+/// - jamais sur son propre compte (sinon le dernier admin pourrait se rétrograder).
 async fn update_user_role(
     State(state): State<AppState>,
     auth: AuthUser,
     AppPath(id): AppPath<Uuid>,
-    AppJson(payload): AppJson<UpdateRoleRequest>, // body en DERNIER ; rôle inconnu -> 422
+    AppJson(payload): AppJson<UpdateRoleRequest>, // body en DERNIER ; rôle inconnu ou "client" -> 422
 ) -> Result<Json<UserResponse>, AppError> {
     auth.require_min_role(Role::Admin)?;
     if auth.id == id {
@@ -59,9 +60,9 @@ async fn update_user_role(
 
     let user = state
         .users
-        .update_role(id, payload.role)
+        .update_staff_role(id, payload.role)
         .await?
-        .ok_or_else(|| AppError::NotFound("Utilisateur introuvable".into()))?;
+        .ok_or_else(|| AppError::NotFound("Membre du personnel introuvable".into()))?;
 
     Ok(Json(user))
 }
@@ -74,7 +75,7 @@ mod tests {
     use uuid::Uuid;
 
     use crate::dtos::user_response::UserResponse;
-    use crate::models::role::Role;
+    use crate::models::role::{Role, StaffRole};
     use crate::repositories::health_repository::MockHealthRepository;
     use crate::repositories::user_repository::MockUserRepository;
     use crate::test_utils::{get, get_as, patch_json_as, send, test_app, token_for, users_with_role};
@@ -290,12 +291,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn admin_can_change_the_role_of_another_user() {
+    async fn admin_can_change_the_role_of_a_staff_member() {
         let id = Uuid::now_v7();
         let mut users = users_with_role(Role::Admin);
         users
-            .expect_update_role()
-            .with(eq(id), eq(Role::Student))
+            .expect_update_staff_role()
+            .with(eq(id), eq(StaffRole::Student))
             .times(1)
             .returning(|id, _| Ok(Some(with_role(user(id, "jane@kineline.be"), "student"))));
 
@@ -312,37 +313,38 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn admin_can_give_every_role() {
-        for role in [Role::Client, Role::Student, Role::Admin] {
+    async fn admin_can_give_both_staff_roles() {
+        for role in [StaffRole::Student, StaffRole::Admin] {
+            let role_name = Role::from(role).as_str();
             let mut users = users_with_role(Role::Admin);
             users
-                .expect_update_role()
+                .expect_update_staff_role()
                 .with(mockall::predicate::always(), eq(role))
                 .times(1)
-                .returning(move |id, _| Ok(Some(with_role(user(id, "jane@kineline.be"), role.as_str()))));
+                .returning(move |id, _| Ok(Some(with_role(user(id, "jane@kineline.be"), role_name))));
 
             let (status, body) = send(
                 test_app(users, MockHealthRepository::new()),
                 patch_json_as(
                     &format!("/api/users/{}/role", Uuid::now_v7()),
-                    role_body(role.as_str()),
+                    role_body(role_name),
                     &admin_token(),
                 ),
             )
             .await;
 
-            assert_eq!(status, StatusCode::OK, "role {role}");
-            assert_eq!(body["role"], role.as_str());
+            assert_eq!(status, StatusCode::OK, "role {role_name}");
+            assert_eq!(body["role"], role_name);
         }
     }
 
     #[tokio::test]
     async fn admin_cannot_change_his_own_role() {
-        // pas d'expect_update_role : le test échoue si la base est modifiée
+        // pas d'expect_update_staff_role : le test échoue si la base est modifiée
         let id = Uuid::now_v7();
         let (status, body) = send(
             test_app(users_with_role(Role::Admin), MockHealthRepository::new()),
-            patch_json_as(&format!("/api/users/{id}/role"), role_body("client"), &token_for(id, Role::Admin)),
+            patch_json_as(&format!("/api/users/{id}/role"), role_body("student"), &token_for(id, Role::Admin)),
         )
         .await;
 
@@ -383,9 +385,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn update_role_returns_404_when_missing() {
+    async fn update_role_returns_404_for_unknown_user_or_client() {
+        // le repository renvoie None dans les deux cas (id inconnu, ou compte client : `role <> 'client'`)
         let mut users = users_with_role(Role::Admin);
-        users.expect_update_role().returning(|_, _| Ok(None));
+        users.expect_update_staff_role().returning(|_, _| Ok(None));
 
         let (status, body) = send(
             test_app(users, MockHealthRepository::new()),
@@ -395,11 +398,13 @@ mod tests {
 
         assert_eq!(status, StatusCode::NOT_FOUND);
         assert_eq!(body["code"], "not_found");
+        assert_eq!(body["message"], "Membre du personnel introuvable");
     }
 
     #[tokio::test]
-    async fn update_role_returns_422_on_unknown_role() {
-        for body in [role_body("user"), role_body("Admin"), serde_json::json!({})] {
+    async fn update_role_returns_422_on_client_or_unknown_role() {
+        // pas d'expect_update_staff_role : on ne peut jamais rendre quelqu'un client
+        for body in [role_body("client"), role_body("user"), role_body("Admin"), serde_json::json!({})] {
             let (status, response) = send(
                 test_app(users_with_role(Role::Admin), MockHealthRepository::new()),
                 patch_json_as(&format!("/api/users/{}/role", Uuid::now_v7()), body.clone(), &admin_token()),
@@ -426,7 +431,7 @@ mod tests {
     #[tokio::test]
     async fn update_role_returns_500_on_db_error() {
         let mut users = users_with_role(Role::Admin);
-        users.expect_update_role().returning(|_, _| Err(sqlx::Error::PoolTimedOut));
+        users.expect_update_staff_role().returning(|_, _| Err(sqlx::Error::PoolTimedOut));
 
         let (status, body) = send(
             test_app(users, MockHealthRepository::new()),
@@ -492,9 +497,9 @@ mod tests {
 
     #[tokio::test]
     async fn demoted_admin_loses_access_immediately() {
-        // le token dit encore admin, mais la base dit client (rôle retiré entre-temps)
+        // le token dit encore admin, mais la base dit étudiant (repassé étudiant entre-temps)
         let (status, body) = send(
-            test_app(users_with_role(Role::Client), MockHealthRepository::new()),
+            test_app(users_with_role(Role::Student), MockHealthRepository::new()),
             get_as("/api/users", &admin_token()),
         )
         .await;
@@ -510,7 +515,7 @@ mod tests {
 
         let (status, _) = send(
             test_app(users, MockHealthRepository::new()),
-            get_as("/api/users", &token_for(Uuid::now_v7(), Role::Client)),
+            get_as("/api/users", &token_for(Uuid::now_v7(), Role::Student)),
         )
         .await;
 
