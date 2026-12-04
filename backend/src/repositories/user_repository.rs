@@ -26,6 +26,8 @@ pub trait UserRepository: Send + Sync {
         &self,
         email: &str,
     ) -> Result<Option<UserCredentials>, sqlx::Error>;
+    /// Le rôle actuel d'un utilisateur (None s'il n'existe plus). Relu à chaque requête authentifiée.
+    async fn find_role_by_id(&self, id: Uuid) -> Result<Option<String>, sqlx::Error>;
     /// Change le rôle d'un utilisateur et renvoie l'utilisateur à jour (None s'il n'existe pas).
     async fn update_role(&self, id: Uuid, role: Role) -> Result<Option<UserResponse>, sqlx::Error>;
 }
@@ -80,6 +82,13 @@ impl UserRepository for PgUserRepository {
         )
         .fetch_optional(&self.db)
         .await
+    }
+
+    async fn find_role_by_id(&self, id: Uuid) -> Result<Option<String>, sqlx::Error> {
+        // query_scalar! : une seule colonne -> directement un String, sans struct
+        sqlx::query_scalar!("SELECT role FROM users WHERE id = $1", id)
+            .fetch_optional(&self.db)
+            .await
     }
 
     async fn update_role(&self, id: Uuid, role: Role) -> Result<Option<UserResponse>, sqlx::Error> {

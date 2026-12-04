@@ -20,6 +20,7 @@ use crate::utils::jwt::verify_token;
 /// }
 /// ```
 /// Sans token valide, le handler n'est même pas appelé : Axum renvoie directement 401.
+/// Le rôle est relu en base à chaque requête (celui du token est ignoré).
 #[derive(Debug, Clone)]
 pub struct AuthUser {
     pub id: Uuid,
@@ -65,7 +66,18 @@ impl FromRequestParts<AppState> for AuthUser {
         let claims = verify_token(token.trim(), &state.config)
             .map_err(|_| AppError::Unauthorized("Token invalide ou expiré".into()))?;
 
-        Ok(AuthUser { id: claims.sub, role: claims.role })
+        // Le rôle vient de la BASE, pas du token : un token reste valide tant qu'il n'expire pas,
+        // donc un admin rétrogradé garderait ses droits jusqu'à sa reconnexion si on lisait le token.
+        // Coût : une petite requête par appel protégé.
+        let role = state
+            .users
+            .find_role_by_id(claims.sub)
+            .await?
+            // token valide mais compte supprimé entre-temps -> traité comme non authentifié
+            .ok_or_else(|| AppError::Unauthorized("Utilisateur introuvable".into()))?
+            .parse::<Role>()?; // la base garantit (CHECK) un rôle valide ; sinon erreur interne
+
+        Ok(AuthUser { id: claims.sub, role })
     }
 }
 

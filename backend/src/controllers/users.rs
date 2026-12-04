@@ -77,7 +77,7 @@ mod tests {
     use crate::models::role::Role;
     use crate::repositories::health_repository::MockHealthRepository;
     use crate::repositories::user_repository::MockUserRepository;
-    use crate::test_utils::{get, get_as, patch_json_as, send, test_app, token_for};
+    use crate::test_utils::{get, get_as, patch_json_as, send, test_app, token_for, users_with_role};
 
     fn user(id: Uuid, email: &str) -> UserResponse {
         UserResponse {
@@ -99,7 +99,7 @@ mod tests {
     #[tokio::test]
     async fn get_users_returns_all_users_for_admin() {
         let (id1, id2) = (Uuid::now_v7(), Uuid::now_v7());
-        let mut users = MockUserRepository::new();
+        let mut users = users_with_role(Role::Admin);
         users
             .expect_find_all()
             .times(1)
@@ -121,7 +121,7 @@ mod tests {
 
     #[tokio::test]
     async fn get_users_returns_empty_list() {
-        let mut users = MockUserRepository::new();
+        let mut users = users_with_role(Role::Admin);
         users.expect_find_all().returning(|| Ok(vec![]));
 
         let (status, body) =
@@ -133,7 +133,7 @@ mod tests {
 
     #[tokio::test]
     async fn get_users_returns_500_on_db_error() {
-        let mut users = MockUserRepository::new();
+        let mut users = users_with_role(Role::Admin);
         users.expect_find_all().returning(|| Err(sqlx::Error::PoolTimedOut));
 
         let (status, body) =
@@ -158,7 +158,7 @@ mod tests {
         for role in [Role::Client, Role::Student] {
             let token = token_for(Uuid::now_v7(), role);
             let (status, body) = send(
-                test_app(MockUserRepository::new(), MockHealthRepository::new()),
+                test_app(users_with_role(role), MockHealthRepository::new()),
                 get_as("/api/users", &token),
             )
             .await;
@@ -173,7 +173,7 @@ mod tests {
     #[tokio::test]
     async fn admin_can_get_any_user() {
         let id = Uuid::now_v7();
-        let mut users = MockUserRepository::new();
+        let mut users = users_with_role(Role::Admin);
         users
             .expect_find_by_id()
             .with(eq(id))
@@ -194,7 +194,7 @@ mod tests {
     #[tokio::test]
     async fn client_can_get_himself() {
         let id = Uuid::now_v7();
-        let mut users = MockUserRepository::new();
+        let mut users = users_with_role(Role::Client);
         users
             .expect_find_by_id()
             .with(eq(id))
@@ -216,7 +216,7 @@ mod tests {
         for role in [Role::Client, Role::Student] {
             let token = token_for(Uuid::now_v7(), role);
             let (status, body) = send(
-                test_app(MockUserRepository::new(), MockHealthRepository::new()),
+                test_app(users_with_role(role), MockHealthRepository::new()),
                 get_as(&format!("/api/users/{}", Uuid::now_v7()), &token),
             )
             .await;
@@ -239,7 +239,7 @@ mod tests {
 
     #[tokio::test]
     async fn get_user_returns_404_when_missing() {
-        let mut users = MockUserRepository::new();
+        let mut users = users_with_role(Role::Admin);
         users.expect_find_by_id().returning(|_| Ok(None));
 
         let (status, body) = send(
@@ -255,7 +255,7 @@ mod tests {
     #[tokio::test]
     async fn get_user_returns_400_on_invalid_uuid() {
         let (status, body) = send(
-            test_app(MockUserRepository::new(), MockHealthRepository::new()),
+            test_app(users_with_role(Role::Admin), MockHealthRepository::new()),
             get_as("/api/users/not-a-uuid", &admin_token()),
         )
         .await;
@@ -266,7 +266,7 @@ mod tests {
 
     #[tokio::test]
     async fn get_user_returns_500_on_db_error() {
-        let mut users = MockUserRepository::new();
+        let mut users = users_with_role(Role::Admin);
         users.expect_find_by_id().returning(|_| Err(sqlx::Error::PoolTimedOut));
 
         let (status, _) = send(
@@ -292,7 +292,7 @@ mod tests {
     #[tokio::test]
     async fn admin_can_change_the_role_of_another_user() {
         let id = Uuid::now_v7();
-        let mut users = MockUserRepository::new();
+        let mut users = users_with_role(Role::Admin);
         users
             .expect_update_role()
             .with(eq(id), eq(Role::Student))
@@ -314,7 +314,7 @@ mod tests {
     #[tokio::test]
     async fn admin_can_give_every_role() {
         for role in [Role::Client, Role::Student, Role::Admin] {
-            let mut users = MockUserRepository::new();
+            let mut users = users_with_role(Role::Admin);
             users
                 .expect_update_role()
                 .with(mockall::predicate::always(), eq(role))
@@ -338,10 +338,10 @@ mod tests {
 
     #[tokio::test]
     async fn admin_cannot_change_his_own_role() {
-        // mock sans expect_... : la base ne doit pas être modifiée
+        // pas d'expect_update_role : le test échoue si la base est modifiée
         let id = Uuid::now_v7();
         let (status, body) = send(
-            test_app(MockUserRepository::new(), MockHealthRepository::new()),
+            test_app(users_with_role(Role::Admin), MockHealthRepository::new()),
             patch_json_as(&format!("/api/users/{id}/role"), role_body("client"), &token_for(id, Role::Admin)),
         )
         .await;
@@ -354,7 +354,7 @@ mod tests {
     async fn client_and_student_cannot_change_a_role() {
         for role in [Role::Client, Role::Student] {
             let (status, body) = send(
-                test_app(MockUserRepository::new(), MockHealthRepository::new()),
+                test_app(users_with_role(role), MockHealthRepository::new()),
                 patch_json_as(
                     &format!("/api/users/{}/role", Uuid::now_v7()),
                     role_body("admin"),
@@ -384,7 +384,7 @@ mod tests {
 
     #[tokio::test]
     async fn update_role_returns_404_when_missing() {
-        let mut users = MockUserRepository::new();
+        let mut users = users_with_role(Role::Admin);
         users.expect_update_role().returning(|_, _| Ok(None));
 
         let (status, body) = send(
@@ -401,7 +401,7 @@ mod tests {
     async fn update_role_returns_422_on_unknown_role() {
         for body in [role_body("user"), role_body("Admin"), serde_json::json!({})] {
             let (status, response) = send(
-                test_app(MockUserRepository::new(), MockHealthRepository::new()),
+                test_app(users_with_role(Role::Admin), MockHealthRepository::new()),
                 patch_json_as(&format!("/api/users/{}/role", Uuid::now_v7()), body.clone(), &admin_token()),
             )
             .await;
@@ -414,7 +414,7 @@ mod tests {
     #[tokio::test]
     async fn update_role_returns_400_on_invalid_uuid() {
         let (status, body) = send(
-            test_app(MockUserRepository::new(), MockHealthRepository::new()),
+            test_app(users_with_role(Role::Admin), MockHealthRepository::new()),
             patch_json_as("/api/users/not-a-uuid/role", role_body("student"), &admin_token()),
         )
         .await;
@@ -425,7 +425,7 @@ mod tests {
 
     #[tokio::test]
     async fn update_role_returns_500_on_db_error() {
-        let mut users = MockUserRepository::new();
+        let mut users = users_with_role(Role::Admin);
         users.expect_update_role().returning(|_, _| Err(sqlx::Error::PoolTimedOut));
 
         let (status, body) = send(
@@ -486,5 +486,79 @@ mod tests {
 
         let (status, _) = status_with_auth_header(&format!("Bearer {token}")).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    // ---------- Le rôle vient de la base, pas du token (AuthUser) ----------
+
+    #[tokio::test]
+    async fn demoted_admin_loses_access_immediately() {
+        // le token dit encore admin, mais la base dit client (rôle retiré entre-temps)
+        let (status, body) = send(
+            test_app(users_with_role(Role::Client), MockHealthRepository::new()),
+            get_as("/api/users", &admin_token()),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        assert_eq!(body["code"], "forbidden");
+    }
+
+    #[tokio::test]
+    async fn promoted_user_gets_access_without_reconnecting() {
+        let mut users = users_with_role(Role::Admin);
+        users.expect_find_all().returning(|| Ok(vec![]));
+
+        let (status, _) = send(
+            test_app(users, MockHealthRepository::new()),
+            get_as("/api/users", &token_for(Uuid::now_v7(), Role::Client)),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn role_is_read_for_the_user_of_the_token() {
+        let id = Uuid::now_v7();
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_role_by_id()
+            .with(eq(id))
+            .times(1)
+            .returning(|_| Ok(Some("admin".into())));
+        users.expect_find_all().returning(|| Ok(vec![]));
+
+        let (status, _) =
+            send(test_app(users, MockHealthRepository::new()), get_as("/api/users", &token_for(id, Role::Admin))).await;
+
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn deleted_user_gets_401() {
+        let mut users = MockUserRepository::new();
+        users.expect_find_role_by_id().returning(|_| Ok(None));
+
+        let (status, body) =
+            send(test_app(users, MockHealthRepository::new()), get_as("/api/users", &admin_token())).await;
+
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(body["code"], "unauthorized");
+    }
+
+    #[tokio::test]
+    async fn role_lookup_errors_give_500() {
+        let mut db_error = MockUserRepository::new();
+        db_error.expect_find_role_by_id().returning(|_| Err(sqlx::Error::PoolTimedOut));
+        let mut unknown_role = MockUserRepository::new();
+        unknown_role.expect_find_role_by_id().returning(|_| Ok(Some("superuser".into())));
+
+        for users in [db_error, unknown_role] {
+            let (status, body) =
+                send(test_app(users, MockHealthRepository::new()), get_as("/api/users", &admin_token())).await;
+
+            assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+            assert_eq!(body["code"], "internal_error");
+        }
     }
 }

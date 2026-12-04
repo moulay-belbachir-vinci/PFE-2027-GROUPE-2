@@ -62,6 +62,16 @@ pub fn post_json(uri: &str, body: Value) -> Request<Body> {
         .unwrap()
 }
 
+/// Mock où l'utilisateur du token existe avec ce rôle.
+/// Nécessaire pour toute requête authentifiée : `AuthUser` relit le rôle en base à chaque fois.
+pub fn users_with_role(role: Role) -> MockUserRepository {
+    let mut users = MockUserRepository::new();
+    users
+        .expect_find_role_by_id()
+        .returning(move |_| Ok(Some(role.as_str().to_owned())));
+    users
+}
+
 /// Token JWT valide (signé avec le secret de test) pour un utilisateur donné.
 pub fn token_for(id: Uuid, role: Role) -> String {
     create_token(id, role, &test_config()).expect("token")

@@ -52,15 +52,12 @@ async fn me(State(state): State<AppState>, auth: AuthUser) -> Result<Json<MeResp
         .await?
         .ok_or_else(|| AppError::Unauthorized("Utilisateur introuvable".into()))?;
 
-    // le rôle vient de la base (pas du token) : un changement de rôle est visible tout de suite
-    let role: Role = user.role.parse()?;
-
     Ok(Json(MeResponse {
         id: user.id,
         first_name: user.first_name,
         last_name: user.last_name,
         email: user.email,
-        role,
+        role: auth.role, // déjà relu en base par AuthUser
     }))
 }
 
@@ -79,7 +76,7 @@ mod tests {
     use crate::repositories::health_repository::MockHealthRepository;
     use crate::repositories::user_repository::{MockUserRepository, UserCredentials};
     use crate::dtos::user_response::UserResponse;
-    use crate::test_utils::{get, get_as, post_json, send, test_app, test_config, token_for};
+    use crate::test_utils::{get, get_as, post_json, send, test_app, test_config, token_for, users_with_role};
     use crate::utils::{jwt::verify_token, password::hash_password};
 
     const EMAIL: &str = "admin@kineline.be";
@@ -256,7 +253,7 @@ mod tests {
     #[tokio::test]
     async fn me_returns_connected_user() {
         let id = Uuid::now_v7();
-        let mut users = MockUserRepository::new();
+        let mut users = users_with_role(Role::Student);
         users
             .expect_find_by_id()
             .with(eq(id))
@@ -285,7 +282,8 @@ mod tests {
     #[tokio::test]
     async fn me_returns_role_from_database_not_token() {
         let id = Uuid::now_v7();
-        let mut users = MockUserRepository::new();
+        // le token dit client, la base dit admin (AuthUser relit le rôle en base)
+        let mut users = users_with_role(Role::Admin);
         users.expect_find_by_id().returning(|id| Ok(Some(db_user(id, "admin"))));
 
         let (_, body) = send(
@@ -309,8 +307,9 @@ mod tests {
 
     #[tokio::test]
     async fn me_returns_401_when_user_no_longer_exists() {
+        // compte supprimé : AuthUser ne trouve plus son rôle -> 401 avant même le handler
         let mut users = MockUserRepository::new();
-        users.expect_find_by_id().returning(|_| Ok(None));
+        users.expect_find_role_by_id().returning(|_| Ok(None));
 
         let (status, body) = send(
             test_app(users, MockHealthRepository::new()),
@@ -324,7 +323,7 @@ mod tests {
 
     #[tokio::test]
     async fn me_returns_500_on_db_error() {
-        let mut users = MockUserRepository::new();
+        let mut users = users_with_role(Role::Client);
         users.expect_find_by_id().returning(|_| Err(sqlx::Error::PoolTimedOut));
 
         let (status, _) = send(
