@@ -1,7 +1,7 @@
 import Navbar from './components/NavBar';
 import { getAllActivitiesWithSchedules } from './services/activities'
 import type { Context } from './types/context';
-import type { ActivitySchedule, Schedule} from "./types/scheduleType";
+import type { ActivitySchedule } from "./types/scheduleType";
 import { useEffect, useState } from "react";
 
 import { Outlet } from "react-router-dom";

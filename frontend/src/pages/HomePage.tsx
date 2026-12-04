@@ -1,7 +1,23 @@
-import { useHealth } from '../hooks/useHealth'
+import { useEffect, useState } from 'react'
+import type { HealthStatus } from '../models/HealthStatus'
+import { fetchHealth } from '../services/health'
 
 const HomePage = () => {
-  const { health, error } = useHealth()
+  const [health, setHealth] = useState<HealthStatus | null>(null)
+  const [error, setError] = useState('')
+
+  const initHealth = async () => {
+    try {
+      const health = await fetchHealth()
+      setHealth(health)
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'API injoignable')
+    }
+  }
+
+  useEffect(() => {
+    initHealth()
+  }, [])
 
   return (
     <>
