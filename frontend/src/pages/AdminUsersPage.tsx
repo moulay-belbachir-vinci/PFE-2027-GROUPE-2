@@ -1,15 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 
-import { Button, SelectField, Table, TextField, type TableColumn } from '../components/kineline'
+import { Button, MultiSelectField, SelectField, Table, TextField, type TableColumn } from '../components/kineline'
 import { ApiError } from '../services/apiClient'
 import { getUsers, updateStaffRole } from '../services/users'
-import { ROLES, ROLE_LABELS, type StaffRole, type UserAccount } from '../types/auth'
+import { ROLES, ROLE_LABELS, STAFF_ROLES, isStaffRole, type Role, type StaffRole, type UserAccount } from '../types/auth'
 import type { Context } from '../types/context'
 import { matchesSearch } from '../utils/search'
 
-/** Les choix du select, dans l'ordre de la hiérarchie. */
-const ROLE_OPTIONS = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
+/** Les choix du filtre : tous les rôles, dans l'ordre de la hiérarchie. */
+const FILTER_OPTIONS = ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
+
+/** Les choix du select de rôle : le personnel seulement (un client reste client). */
+const STAFF_OPTIONS = STAFF_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))
+
+/** Filtre par défaut : le personnel. Les clients ont leur propre page, mais l'admin peut les afficher ici. */
+const DEFAULT_ROLES: Role[] = [...STAFF_ROLES]
 
 const fullName = (user: UserAccount) => `${user.first_name} ${user.last_name}`
 
@@ -27,24 +33,41 @@ const AdminUsersPage = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [roles, setRoles] = useState<Role[]>(DEFAULT_ROLES) // rôles cochés dans le filtre
   const [savingIds, setSavingIds] = useState<string[]>([]) // comptes dont le rôle est en cours d'envoi
   const [roleErrors, setRoleErrors] = useState<Record<string, string>>({}) // id -> message d'erreur
   const [status, setStatus] = useState('') // confirmation du dernier changement
 
-  const initUsers = async () => {
-    try {
-      const users = await getUsers()
-      setUsers(users)
-    } catch {
-      setError('Impossible de charger les comptes pour le moment, réessayez plus tard.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
+  // recharge la liste à chaque changement du filtre (le backend filtre : GET /users?roles=…)
   useEffect(() => {
+    if (roles.length === 0) return // rien de coché : pas besoin de demander une liste vide au backend
+
+    // Si le filtre change avant la réponse, l'ancienne réponse est ignorée :
+    // sans ça, une réponse lente pourrait arriver après la nouvelle et l'écraser.
+    let ignore = false
+    const initUsers = async () => {
+      try {
+        const users = await getUsers(roles)
+        if (!ignore) setUsers(users)
+      } catch {
+        if (!ignore) setError('Impossible de charger les comptes pour le moment, réessayez plus tard.')
+      } finally {
+        if (!ignore) setLoading(false)
+      }
+    }
     initUsers()
-  }, [])
+    return () => {
+      ignore = true
+    }
+  }, [roles])
+
+  const changeRolesFilter = (values: string[]) => {
+    const next = values as Role[] // les valeurs viennent de FILTER_OPTIONS : ce sont des rôles
+    setRoles(next)
+    setError(null)
+    setStatus('')
+    setLoading(next.length > 0)
+  }
 
   const changeRole = async (account: UserAccount, role: StaffRole) => {
     setStatus('')
@@ -66,7 +89,9 @@ const AdminUsersPage = () => {
   }
 
   // calculé à chaque rendu : pas besoin d'un state en plus pour la liste filtrée
-  const filteredUsers = users.filter((user) => matchesSearch([user.first_name, user.last_name, user.email], search))
+  const filteredUsers =
+    roles.length === 0 ? [] : users.filter((user) => matchesSearch([user.first_name, user.last_name, user.email], search))
+  const total = roles.length === 0 ? 0 : users.length
 
   const columns: TableColumn<UserAccount>[] = [
     {
@@ -84,19 +109,23 @@ const AdminUsersPage = () => {
       key: 'role',
       header: 'Rôle',
       className: 'w-36 sm:w-56',
-      render: (user) => (
-        <SelectField
-          label={`Rôle de ${fullName(user)}`}
-          hideLabel
-          compact
-          options={ROLE_OPTIONS}
-          value={user.role}
-          onChange={(role) => changeRole(user, role as StaffRole)}
-          // un admin ne peut pas changer son propre rôle (le backend refuse aussi : 403)
-          disabled={user.id === me?.id || savingIds.includes(user.id)}
-          error={roleErrors[user.id]}
-        />
-      ),
+      render: (user) =>
+        isStaffRole(user.role) ? (
+          <SelectField
+            label={`Rôle de ${fullName(user)}`}
+            hideLabel
+            compact
+            options={STAFF_OPTIONS}
+            value={user.role}
+            onChange={(role) => changeRole(user, role as StaffRole)}
+            // un admin ne peut pas changer son propre rôle (le backend refuse aussi : 403)
+            disabled={user.id === me?.id || savingIds.includes(user.id)}
+            error={roleErrors[user.id]}
+          />
+        ) : (
+          // un client reste client : son rôle est affiché, pas modifiable
+          <span className="px-3 text-sm">{ROLE_LABELS[user.role]}</span>
+        ),
     },
   ]
 
@@ -109,14 +138,25 @@ const AdminUsersPage = () => {
         </Button>
       </div>
 
-      <TextField
-        label="Rechercher"
-        type="search"
-        placeholder="Prénom, nom ou email"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        className="max-w-120"
-      />
+      <div className="flex flex-wrap items-start gap-4">
+        <TextField
+          label="Rechercher"
+          type="search"
+          placeholder="Prénom, nom ou email"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="w-full max-w-120"
+        />
+        <MultiSelectField
+          label="Rôles"
+          options={FILTER_OPTIONS}
+          value={roles}
+          onChange={changeRolesFilter}
+          allLabel="Tous les rôles"
+          placeholder="Aucun rôle"
+          className="w-full max-w-72"
+        />
+      </div>
 
       {loading && <p className="m-0">Chargement des comptes…</p>}
 
@@ -136,8 +176,8 @@ const AdminUsersPage = () => {
           {/* aria-live : un lecteur d'écran annonce le nouveau nombre quand la recherche change */}
           <p className="m-0 text-sm" aria-live="polite">
             {search.trim()
-              ? `${filteredUsers.length} compte${filteredUsers.length > 1 ? 's' : ''} sur ${users.length}`
-              : `${users.length} compte${users.length > 1 ? 's' : ''}`}
+              ? `${filteredUsers.length} compte${filteredUsers.length > 1 ? 's' : ''} sur ${total}`
+              : `${total} compte${total > 1 ? 's' : ''}`}
           </p>
 
           <Table
@@ -145,7 +185,13 @@ const AdminUsersPage = () => {
             rows={filteredUsers}
             rowKey={(user) => user.id}
             caption="Comptes"
-            emptyMessage={search.trim() ? `Aucun compte ne correspond à « ${search.trim()} ».` : 'Aucun compte.'}
+            emptyMessage={
+              roles.length === 0
+                ? 'Cochez au moins un rôle pour afficher des comptes.'
+                : search.trim()
+                  ? `Aucun compte ne correspond à « ${search.trim()} ».`
+                  : 'Aucun compte.'
+            }
           />
         </>
       )}
