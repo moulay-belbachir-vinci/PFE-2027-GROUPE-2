@@ -1,7 +1,10 @@
 import type { HealthStatus } from '../models/HealthStatus'
+import { apiFetch } from './apiClient'
 
 export const fetchHealth = async (): Promise<HealthStatus> => {
-  const res = await fetch('/api/health')
-  if (!res.ok) throw new Error('API injoignable')
-  return res.json()
+  try {
+    return await apiFetch<HealthStatus>('/health')
+  } catch {
+    throw new Error('API injoignable')
+  }
 }
