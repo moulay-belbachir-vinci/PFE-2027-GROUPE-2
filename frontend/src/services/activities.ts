@@ -2,7 +2,7 @@ import type { ActivitySchedule } from '../types/scheduleType'
 
 async function getAllActivitiesWithSchedules(): Promise<ActivitySchedule[]> {
     try {
-        const response = await fetch("/api/activity");
+        const response = await fetch("/api/activity/schedules");
         if(!response.ok) throw new Error(`error`);
 
         const schedules = await response.json();
