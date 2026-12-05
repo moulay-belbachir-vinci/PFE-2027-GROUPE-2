@@ -1,3 +1,4 @@
+use chrono::NaiveDate;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -180,6 +181,45 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
             end_time
         ) DO NOTHING
         "#
+    )
+        .execute(&mut *tx)
+        .await?;
+
+    // Insert demo sessions for February 2027
+    let start_date = NaiveDate::from_ymd_opt(2027, 2, 1).unwrap();
+    let end_date = NaiveDate::from_ymd_opt(2027, 2, 28).unwrap();
+
+    sqlx::query!(
+        r#"
+        INSERT INTO session (
+            schedule_id,
+            start_datetime,
+            end_datetime,
+            capacity
+        )
+        SELECT
+            s.id,
+            d.session_date::date + s.start_time,
+            d.session_date::date + s.end_time,
+            16
+        FROM schedule s
+        CROSS JOIN generate_series(
+            $1::date,
+            $2::date,
+            INTERVAL '1 day'
+        ) AS d(session_date)
+        WHERE s.active = TRUE
+          AND EXTRACT(ISODOW FROM d.session_date)::smallint = s.day_of_week
+          AND NOT EXISTS (
+              SELECT 1
+              FROM closure c
+              WHERE d.session_date::date
+                    BETWEEN c.start_date AND c.end_date
+          )
+        ON CONFLICT (schedule_id, start_datetime) DO NOTHING
+        "#,
+        start_date,
+        end_date
     )
         .execute(&mut *tx)
         .await?;

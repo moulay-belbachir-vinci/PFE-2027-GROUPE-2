@@ -5,3 +5,4 @@ pub mod session;
 pub mod closure;
 pub mod subscription;
 pub mod payment;
+pub mod reservation;
