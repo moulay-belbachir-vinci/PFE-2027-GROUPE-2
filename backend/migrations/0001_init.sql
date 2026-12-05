@@ -18,52 +18,52 @@ CREATE TABLE users (
        CONSTRAINT users_role_check CHECK (role IN ('user', 'student', 'admin'))
 );
 
--- ACTIVITE
-CREATE TABLE IF NOT EXISTS activite (
-        id SERIAL PRIMARY KEY,
-        nom VARCHAR(100) NOT NULL
+-- ACTIVITY
+CREATE TABLE IF NOT EXISTS activity (
+                                        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                                        name VARCHAR(100) NOT NULL
 );
 
--- HORAIRE
-CREATE TABLE IF NOT EXISTS horaire (
-       id SERIAL PRIMARY KEY,
-       activite_id INTEGER NOT NULL REFERENCES activite(id),
+-- SCHEDULE
+CREATE TABLE IF NOT EXISTS schedule (
+                                        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                                        activity_id UUID NOT NULL REFERENCES activity(id),
 
-       jour_semaine SMALLINT NOT NULL,
-       heure_debut TIME NOT NULL,
-       heure_fin TIME NOT NULL,
+                                        day_of_week SMALLINT NOT NULL,
+                                        start_time TIME NOT NULL,
+                                        end_time TIME NOT NULL,
 
-       active BOOLEAN NOT NULL DEFAULT TRUE,
+                                        active BOOLEAN NOT NULL DEFAULT TRUE,
 
-       CHECK (jour_semaine BETWEEN 1 AND 7),
-       CHECK (heure_fin > heure_debut),
+                                        CHECK (day_of_week BETWEEN 1 AND 7),
+                                        CHECK (end_time > start_time),
 
-       UNIQUE (activite_id, jour_semaine, heure_debut, heure_fin)
+                                        UNIQUE (activity_id, day_of_week, start_time, end_time)
 );
 
--- FERMETURE
-CREATE TABLE IF NOT EXISTS fermeture (
-         id SERIAL PRIMARY KEY,
-         date_debut DATE NOT NULL,
-         date_fin DATE NOT NULL,
-         motif VARCHAR(150),
+-- CLOSURE
+CREATE TABLE IF NOT EXISTS closure (
+                                       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                                       start_date DATE NOT NULL,
+                                       end_date DATE NOT NULL,
+                                       reason VARCHAR(150),
 
-         CHECK (date_fin >= date_debut)
+                                       CHECK (end_date >= start_date)
 );
 
--- SEANCE
-CREATE TABLE IF NOT EXISTS seance (
-          id SERIAL PRIMARY KEY,
-          horaire_id INTEGER NOT NULL REFERENCES horaire(id),
+-- SESSION
+CREATE TABLE IF NOT EXISTS session (
+                                       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                                       schedule_id UUID NOT NULL REFERENCES schedule(id),
 
-          date_heure_debut TIMESTAMP NOT NULL,
-          date_heure_fin TIMESTAMP NOT NULL,
+                                       start_datetime TIMESTAMP NOT NULL,
+                                       end_datetime TIMESTAMP NOT NULL,
 
-          capacite INTEGER NOT NULL,
-          statut VARCHAR(20) NOT NULL DEFAULT 'PREVUE',
+                                       capacity INTEGER NOT NULL,
+                                       status VARCHAR(20) NOT NULL DEFAULT 'PLANNED',
 
-          CHECK (date_heure_fin > date_heure_debut),
-          CHECK (capacite > 0),
+                                       CHECK (end_datetime > start_datetime),
+                                       CHECK (capacity > 0),
 
-          UNIQUE (horaire_id, date_heure_debut)
+                                       UNIQUE (schedule_id, start_datetime)
 );

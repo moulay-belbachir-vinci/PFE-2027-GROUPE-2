@@ -1,8 +1,8 @@
-@baseUrl = http://localhost:8080/api
-@adminEmail = admin@kineline.be
-@adminPassword = admin
+# Tests d'intégration — authentification
+# Prérequis : backend + base lancés, admin créé par le seed (ADMIN_EMAIL / ADMIN_PASSWORD).
+# Environnement : "dev" (http-client.env.json)
 
-### Login
+### Login admin -> 200 + JWT
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
@@ -11,12 +11,175 @@ Content-Type: application/json
   "password": "{{adminPassword}}"
 }
 
+> {%
+    client.test("200 OK", () => {
+        client.assert(response.status === 200, "status = " + response.status);
+    });
+    client.test("Token JWT présent", () => {
+        const token = response.body.token;
+        client.assert(typeof token === "string", "token absent");
+        client.assert(token.split(".").length === 3, "le token n'est pas un JWT");
+    });
+    client.test("Claims : rôle admin", () => {
+        const payload = response.body.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        const claims = JSON.parse(Window.atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+        client.assert(claims.role === "admin", "role = " + claims.role);
+        client.assert(typeof claims.sub === "string", "sub absent");
+        client.assert(typeof claims.iat === "number", "iat absent");
+    });
+    client.global.set("authToken", response.body.token);
+%}
 
-### Register a new user
-POST {{baseUrl}}/auth/register
+### Login : email entouré d'espaces -> 200 (normalisé)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "  {{adminEmail}}  ",
+  "password": "{{adminPassword}}"
+}
+
+> {%
+    client.test("200 OK", () => {
+        client.assert(response.status === 200, "status = " + response.status);
+    });
+%}
+
+### Login : mauvais mot de passe -> 401
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
   "email": "{{adminEmail}}",
-  "password": "{{adminPassword}}"
+  "password": "wrong-password"
 }
+
+> {%
+    client.test("401 Unauthorized", () => {
+        client.assert(response.status === 401, "status = " + response.status);
+    });
+    client.test("Format d'erreur JSON", () => {
+        client.assert(response.body.code === "unauthorized", "code = " + response.body.code);
+        client.assert(typeof response.body.message === "string", "message absent");
+    });
+%}
+
+### Login : email inconnu -> 401
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "nobody-{{$random.uuid}}@kineline.be",
+  "password": "whatever"
+}
+
+> {%
+    client.test("401 Unauthorized", () => {
+        client.assert(response.status === 401, "status = " + response.status);
+    });
+%}
+
+### Login : champ manquant -> 422
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}"
+}
+
+> {%
+    client.test("422 Unprocessable Entity", () => {
+        client.assert(response.status === 422, "status = " + response.status);
+    });
+    client.test("code = validation_error", () => client.assert(response.body.code === "validation_error", "code = " + response.body.code));
+%}
+
+### Login : JSON invalide -> 400
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ not json
+
+> {%
+    client.test("400 Bad Request", () => {
+        client.assert(response.status === 400, "status = " + response.status);
+    });
+    client.test("code = bad_request", () => client.assert(response.body.code === "bad_request", "code = " + response.body.code));
+%}
+
+### Login : sans Content-Type JSON -> 415
+POST {{baseUrl}}/auth/login
+Content-Type: text/plain
+
+{"email": "{{adminEmail}}", "password": "{{adminPassword}}"}
+
+> {%
+    client.test("415 Unsupported Media Type", () => {
+        client.assert(response.status === 415, "status = " + response.status);
+    });
+    client.test("code = unsupported_media_type", () => client.assert(response.body.code === "unsupported_media_type", "code = " + response.body.code));
+%}
+
+### Login client de démo -> rôle "client" dans le JWT (SEED_DEMO_USERS=true)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{clientEmail}}",
+  "password": "{{clientPassword}}"
+}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("Rôle client", () => {
+        const payload = response.body.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        const claims = JSON.parse(Window.atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+        client.assert(claims.role === "client", "role = " + claims.role);
+    });
+%}
+
+### Register (pas encore implémenté : simple vérification que la route répond)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "new-{{$random.uuid}}@kineline.be",
+  "password": "password"
+}
+
+> {%
+    client.test("Route disponible", () => {
+        client.assert(response.status === 200, "status = " + response.status);
+    });
+%}
+
+### Me : utilisateur connecté (token du login admin ci-dessus) -> 200
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{authToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("Utilisateur admin", () => {
+        client.assert(response.body.role === "admin", "role = " + response.body.role);
+        client.assert(typeof response.body.id === "string", "id absent");
+        client.assert(typeof response.body.first_name === "string", "first_name absent");
+        client.assert(typeof response.body.last_name === "string", "last_name absent");
+        client.assert(response.body.password_hash === undefined, "le hash ne doit pas être exposé");
+    });
+%}
+
+### Me : sans token -> 401
+GET {{baseUrl}}/auth/me
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+    client.test("code = unauthorized", () => client.assert(response.body.code === "unauthorized", "code = " + response.body.code));
+%}
+
+### Me : token invalide -> 401
+GET {{baseUrl}}/auth/me
+Authorization: Bearer not.a.jwt
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}

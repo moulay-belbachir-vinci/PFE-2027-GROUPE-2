@@ -1,94 +1,97 @@
-import { useEffect, useState } from 'react'
+import Navbar from './components/NavBar';
+import { getAllActivitiesWithSchedules } from './services/activities'
+import { setOnUnauthorized } from './services/apiClient';
+import { getMe, login as loginRequest } from './services/auth';
+import { clearToken, getToken, setToken } from './services/tokenStorage';
+import type { User } from './types/auth';
+import type { Context } from './types/context';
+import type { ActivitySchedule } from "./types/scheduleType";
+import { useEffect, useState } from "react";
 
-interface Horaire {
-  id: number
-  activite_id: number
-  jour_semaine: number
-  heure_debut: string
-  heure_fin: string
-  active: boolean
-}
+import { Outlet, useNavigate } from "react-router-dom";
 
-function App() {
-  const [status, setStatus] = useState('Connexion à l’API…')
-  const [horaires, setHoraires] = useState<Horaire[]>([])
-  const [error, setError] = useState('')
+// Un seul <BrowserRouter> dans toute l'application : toutes les routes sont déclarées ici
+const App = () => {
+    const [activities, setActivities] = useState<ActivitySchedule[]>([]);
+    const InitActivities = async() => {
+    try {
+      const activities = await getAllActivitiesWithSchedules();
+      setActivities(activities);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+   useEffect(() => {
+        InitActivities();
+    }, []);
+
+  // ---------- Session ----------
+  const navigate = useNavigate();
+  const [user, setUser] = useState<User | null>(null);
+  // s'il y a un token, on ne sait pas encore qui est connecté tant que /auth/me n'a pas répondu
+  const [authLoading, setAuthLoading] = useState(() => getToken() !== null);
+
+  const logout = () => {
+    clearToken();
+    setUser(null);
+  }
+
+  const login = async (email: string, password: string): Promise<User> => {
+    const token = await loginRequest(email, password);
+    setToken(token);
+    try {
+      const me = await getMe();
+      setUser(me);
+      return me;
+    } catch (error) {
+      clearToken();
+      throw error;
+    }
+  }
+
+  // Au démarrage : recharge la session à partir du token gardé dans le localStorage
+  const initSession = async () => {
+    if (!getToken()) return;
+    try {
+      const me = await getMe();
+      setUser(me);
+    } catch {
+      clearToken();
+    } finally {
+      setAuthLoading(false);
+    }
+  }
 
   useEffect(() => {
-    // Vérifier la connexion à l'API et à PostgreSQL
-    fetch('/api/health')
-      .then((res) => {
-        if (!res.ok) throw new Error('Erreur API')
-        return res.json()
-      })
-      .then((data) => {
-        setStatus(`API : ${data.api} · Base de données : ${data.db}`)
-      })
-      .catch(() => setStatus('API injoignable'))
+    initSession();
+  }, []);
 
-    // Récupérer les horaires depuis PostgreSQL
-    fetch('/api/horaires')
-      .then((res) => {
-        if (!res.ok) throw new Error('Impossible de récupérer les horaires')
-        return res.json()
-      })
-      .then((data: Horaire[]) => {
-        setHoraires(data)
-      })
-      .catch((err: Error) => setError(err.message))
-  }, [])
+  useEffect(() => {
+    // token expiré ou invalide sur n'importe quelle requête : déconnexion + page de connexion
+    setOnUnauthorized(() => {
+      clearToken();
+      setUser(null);
+      navigate('/login');
+    });
+    return () => setOnUnauthorized(null);
+  }, [navigate]);
 
-  const jours = [
-    '',
-    'Lundi',
-    'Mardi',
-    'Mercredi',
-    'Jeudi',
-    'Vendredi',
-    'Samedi',
-    'Dimanche',
-  ]
+  const context:Context = {
+    activities,
+    user,
+    authLoading,
+    login,
+    logout,
+  }
 
-  return (
-    <main style={{ padding: 32 }}>
-      <h1>KineLine</h1>
-
-      <h2>État de la connexion</h2>
-      <p>{status}</p>
-
-      <h2>Horaires disponibles</h2>
-
-      {error && <p>{error}</p>}
-
-      {horaires.length === 0 && !error ? (
-        <p>Chargement des horaires…</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Activité ID</th>
-              <th>Jour</th>
-              <th>Début</th>
-              <th>Fin</th>
-              <th>Statut</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {horaires.map((horaire) => (
-              <tr key={horaire.id}>
-                <td>{horaire.activite_id}</td>
-                <td>{jours[horaire.jour_semaine]}</td>
-                <td>{horaire.heure_debut.slice(0, 5)}</td>
-                <td>{horaire.heure_fin.slice(0, 5)}</td>
-                <td>{horaire.active ? 'Actif' : 'Inactif'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </main>
+  return(
+    <div>
+      <Navbar user={user} onLogout={logout} />
+      <Outlet context={context}/>
+    </div>
   )
 }
+
 
 export default App

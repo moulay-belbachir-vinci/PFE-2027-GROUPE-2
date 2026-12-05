@@ -3,8 +3,63 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 
-createRoot(document.getElementById('root')!).render(
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import ActivitiesPages from './pages/ActivitiesPage.tsx';
+import LoginPage from './pages/LoginPage.tsx';
+import DesignPage from './pages/DesignPage.tsx';
+import ProtectedRoute from './components/ProtectedRoute.tsx';
+import ClientSpacePage from './pages/ClientSpacePage.tsx';
+import StudentSpacePage from './pages/StudentSpacePage.tsx';
+import AdminDashboardPage from './pages/AdminDashboardPage.tsx';
+import AdminUsersPage from './pages/AdminUsersPage.tsx';
+import ClientsPage from './pages/ClientsPage.tsx';
+
+const router = createBrowserRouter([
+  {
+    path: "/",
+    element: <App />,
+    children: [
+
+      {
+        path: "activities",
+        element: <ActivitiesPages />,
+      },
+      {
+        path: "login",
+        element: <LoginPage />,
+      },
+      {
+        path: "design",
+        element: <DesignPage />
+      },
+      // Espaces protégés : connexion obligatoire, puis rôle.
+      // L'espace client est réservé aux clients ; le personnel suit la hiérarchie student < admin.
+      {
+        path: "espace",
+        element: <ProtectedRoute roles={['client']}><ClientSpacePage /></ProtectedRoute>,
+      },
+      {
+        path: "etudiant",
+        element: <ProtectedRoute minRole="student"><StudentSpacePage /></ProtectedRoute>,
+      },
+      {
+        path: "clients",
+        element: <ProtectedRoute minRole="student"><ClientsPage /></ProtectedRoute>,
+      },
+      {
+        path: "admin",
+        element: <ProtectedRoute minRole="admin"><AdminDashboardPage /></ProtectedRoute>,
+      },
+      {
+        path: "admin/utilisateurs",
+        element: <ProtectedRoute minRole="admin"><AdminUsersPage /></ProtectedRoute>,
+      }
+    ],
+  },
+]);
+
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <RouterProvider router={router} />
   </StrictMode>,
-)
+);

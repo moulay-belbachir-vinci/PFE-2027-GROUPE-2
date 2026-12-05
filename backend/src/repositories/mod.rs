@@ -1,1 +1,3 @@
-pub mod horaire_repository;
+pub mod health_repository;
+pub mod schedule_repository;
+pub mod user_repository;

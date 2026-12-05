@@ -1,3 +1,4 @@
+mod app;
 mod db;
 mod controllers;
 mod state;
@@ -7,13 +8,14 @@ mod seed;
 mod utils;
 mod dtos;
 mod config;
+mod errors;
+mod extractors;
+#[cfg(test)]
+mod test_utils;
 
-use controllers::{health, horaire, users, auth};
 use crate::state::AppState;
-use seed::create_admin_if_missing;
+use seed::{create_admin_if_missing, create_demo_users_if_enabled, seed_activity_and_planning};
 
-use axum::{Router};
-use tower_http::cors::CorsLayer;
 use crate::config::Config;
 
 #[tokio::main]
@@ -26,18 +28,10 @@ async fn main() -> anyhow::Result<()> {
 
     let db = db::connect().await?;
     create_admin_if_missing(&db).await?;
+    create_demo_users_if_enabled(&db).await?;
+    seed_activity_and_planning(&db).await?;
 
-    // Ajoutez vos routes ou routers ici
-    let api = Router::new()
-        .merge(health::router())
-        .merge(users::router())
-        .merge(auth::router())
-        .route("/horaires", axum::routing::get(horaire::get_all));;
-
-    let app = Router::new()
-        .nest("/api", api)
-        .with_state(AppState { db, config })
-        .layer(CorsLayer::permissive()); // dev uniquement
+    let app = app::build_router(AppState::new(db, config));
 
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;
     tracing::info!("API sur http://localhost:{port}/api");

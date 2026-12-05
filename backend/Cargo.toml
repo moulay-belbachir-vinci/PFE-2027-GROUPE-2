@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-axum = "0.7"
+axum = { version = "0.7", features = ["macros"] }
 tokio = { version = "1", features = ["full"] }
 tower-http = { version = "0.5", features = ["cors"] }
 sqlx = { version = "0.8", default-features = false, features = [
@@ -26,3 +26,15 @@ argon2 = "0.5"
 serde = { version = "1.0.229", features = ["derive"] }
 chrono = { version = "0.4.45", features = ["serde"] }
 jsonwebtoken = { version = "12", features = ["rust_crypto"] }
+async-trait = "0.1"
+
+[dev-dependencies]
+mockall = "0.13"
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+# Argon2 est très lent sans optimisation : on l'optimise même en debug/test
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
