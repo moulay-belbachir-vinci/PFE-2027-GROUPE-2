@@ -8,22 +8,31 @@ import type { Context } from '../types/context'
 interface Props {
   /** Rôle minimum pour voir la page (`client` par défaut : il suffit d'être connecté) */
   minRole?: Role
+  /**
+   * Liste exacte des rôles acceptés, à la place de `minRole`.
+   * Pour une page réservée aux clients : le personnel n'est pas « au-dessus » d'un client,
+   * c'est un autre type de compte.
+   */
+  roles?: readonly Role[]
   children: ReactNode
 }
 
 /**
  * Protège une page selon le rôle :
- *   <ProtectedRoute minRole="admin"><AdminPage /></ProtectedRoute>
+ *   <ProtectedRoute minRole="admin"><AdminPage /></ProtectedRoute>       // admin seulement
+ *   <ProtectedRoute minRole="student"><StaffPage /></ProtectedRoute>     // étudiant ou admin
+ *   <ProtectedRoute roles={['client']}><ClientPage /></ProtectedRoute>   // client seulement
  * - session en cours de chargement -> rien (on ne sait pas encore qui est connecté)
  * - pas connecté                   -> redirection vers /login
- * - rôle insuffisant               -> page 403 (l'URL ne change pas)
+ * - rôle non accepté               -> page 403 (l'URL ne change pas)
  */
-const ProtectedRoute = ({ minRole = 'client', children }: Props) => {
+const ProtectedRoute = ({ minRole = 'client', roles, children }: Props) => {
   const { user, authLoading } = useOutletContext<Context>()
 
   if (authLoading) return null
   if (!user) return <Navigate to="/login" replace />
-  if (!hasMinRole(user.role, minRole)) return <ForbiddenPage />
+  const allowed = roles ? roles.includes(user.role) : hasMinRole(user.role, minRole)
+  if (!allowed) return <ForbiddenPage />
 
   return children
 }

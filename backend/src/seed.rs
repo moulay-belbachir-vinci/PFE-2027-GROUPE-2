@@ -110,6 +110,79 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
     )
         .execute(&mut *tx)
         .await?;
+    // Insert Aquagym schedules
+    sqlx::query!(
+        r#"
+        INSERT INTO schedule (
+            activity_id,
+            day_of_week,
+            start_time,
+            end_time
+        )
+        SELECT
+            a.id,
+            v.day_of_week,
+            v.start_time::time,
+            v.end_time::time
+        FROM activity a
+        CROSS JOIN (VALUES
+            (1, '13:00', '13:45'),
+            (1, '13:45', '14:30'),
+            (2, '09:45', '10:30'),
+            (2, '10:30', '11:15'),
+            (4, '10:00', '10:45'),
+            (4, '10:45', '11:30')
+        ) AS v(day_of_week, start_time, end_time)
+        WHERE a.name = 'Aquagym'
+        ON CONFLICT (
+            activity_id,
+            day_of_week,
+            start_time,
+            end_time
+        ) DO NOTHING
+        "#
+    )
+        .execute(&mut *tx)
+        .await?;
+    // Insert Aquabike schedules
+    sqlx::query!(
+        r#"
+        INSERT INTO schedule (
+            activity_id,
+            day_of_week,
+            start_time,
+            end_time
+        )
+        SELECT
+            a.id,
+            v.day_of_week,
+            v.start_time::time,
+            v.end_time::time
+        FROM activity a
+        CROSS JOIN (VALUES
+            (1, '18:30', '19:15'),
+            (1, '19:30', '20:15'),
+            (1, '20:15', '21:00'),
+            (3, '17:45', '18:30'),
+            (3, '18:30', '19:15'),
+            (3, '19:30', '20:15'),
+            (3, '20:15', '21:00'),
+            (5, '12:30', '13:15'),
+            (6, '09:00', '09:45'),
+            (6, '09:45', '10:30'),
+            (6, '10:30', '11:15')
+        ) AS v(day_of_week, start_time, end_time)
+        WHERE a.name = 'Aquabike'
+        ON CONFLICT (
+            activity_id,
+            day_of_week,
+            start_time,
+            end_time
+        ) DO NOTHING
+        "#
+    )
+        .execute(&mut *tx)
+        .await?;
 
     tx.commit().await?;
 
