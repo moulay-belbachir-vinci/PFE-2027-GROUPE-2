@@ -11,7 +11,7 @@ interface Props {
 
 /** Les liens du menu : l'espace client pour tout utilisateur connecté, + l'espace étudiant ou admin selon le rôle. */
 function menuItems(user: User | null): NavItem[] {
-    const items: NavItem[] = [{ label: "Activités", to: "/activities" }];
+    const items: NavItem[] = [{ label: "Activités", to: "/activities" },{label: "Planning", to: "/planning"}];
     if (!user) return items;
 
     items.push({ label: "Mon espace", to: "/espace" });

@@ -11,6 +11,7 @@ import ProtectedRoute from './components/ProtectedRoute.tsx';
 import ClientSpacePage from './pages/ClientSpacePage.tsx';
 import StudentSpacePage from './pages/StudentSpacePage.tsx';
 import AdminDashboardPage from './pages/AdminDashboardPage.tsx';
+import PlanningPages from './pages/PlanningPages.tsx';
 
 const router = createBrowserRouter([
   {
@@ -21,6 +22,10 @@ const router = createBrowserRouter([
       {
         path: "activities",
         element: <ActivitiesPages />,
+      },
+      {
+        path: "planning",
+        element: <PlanningPages />,
       },
       {
         path: "login",

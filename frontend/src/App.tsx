@@ -2,6 +2,7 @@ import Navbar from './components/NavBar';
 import { getAllActivitiesWithSchedules } from './services/activities'
 import { setOnUnauthorized } from './services/apiClient';
 import { getMe, login as loginRequest } from './services/auth';
+import { getAllSessions } from './services/sessions';
 import { clearToken, getToken, setToken } from './services/tokenStorage';
 import type { User } from './types/auth';
 import type { Context } from './types/context';
@@ -9,10 +10,21 @@ import type { ActivitySchedule } from "./types/scheduleType";
 import { useEffect, useState } from "react";
 
 import { Outlet, useNavigate } from "react-router-dom";
+import type { SessionPlanning } from './types/sessionType';
 
 // Un seul <BrowserRouter> dans toute l'application : toutes les routes sont déclarées ici
 const App = () => {
     const [activities, setActivities] = useState<ActivitySchedule[]>([]);
+    const [sessions, setSessions] = useState<SessionPlanning[]>([]);
+
+     const InitPlanningSessions = async() => {
+    try {
+      const sessions = await getAllSessions();
+      setSessions(sessions);
+    } catch (error) {
+      console.error(error);
+    }
+  }
     const InitActivities = async() => {
     try {
       const activities = await getAllActivitiesWithSchedules();
@@ -24,6 +36,7 @@ const App = () => {
 
    useEffect(() => {
         InitActivities();
+        InitPlanningSessions();
     }, []);
 
   // ---------- Session ----------
@@ -79,6 +92,7 @@ const App = () => {
 
   const context:Context = {
     activities,
+    sessions,
     user,
     authLoading,
     login,

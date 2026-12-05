@@ -1,14 +1,16 @@
-use axum::{
-    extract::State,
-    http::StatusCode,
-    Json,
-};
-
+use axum::{extract::State, http::StatusCode, Json, Router};
+use axum::routing::{get, post};
 use crate::{
     models::activity_schedule::ActivitySchedule,
     repositories::schedule_repository,
     state::AppState,
 };
+
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route("/activity/schedules", get(get_activities_with_schedules))
+}
+
 
 pub async fn get_activities_with_schedules(
     State(state): State<AppState>,

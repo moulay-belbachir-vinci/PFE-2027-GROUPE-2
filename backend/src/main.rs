@@ -13,6 +13,8 @@ mod extractors;
 #[cfg(test)]
 mod test_utils;
 
+mod services;
+
 use crate::state::AppState;
 use seed::{create_admin_if_missing, create_demo_users_if_enabled, seed_activity_and_planning};
 
