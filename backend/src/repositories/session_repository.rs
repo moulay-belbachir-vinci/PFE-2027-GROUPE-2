@@ -1,0 +1,66 @@
+use chrono::{NaiveDate, NaiveDateTime};
+use sqlx::PgPool;
+use uuid::Uuid;
+use crate::dtos::session_request::SessionRequest;
+use crate::models::schedule::Schedule;
+use crate::models::session::Session;
+
+pub async fn get_all_sessions(db: &PgPool) -> Result<Vec<Session>,sqlx::Error> {
+    let sessions = sqlx::query_as::<_, Session>(
+        "SELECT
+            s.id,
+            s.schedule_id,
+            sc.activity_id AS activity_id,
+            a.name AS activity_name,
+            s.start_datetime,
+            s.end_datetime,
+            s.capacity,
+            s.status
+        FROM session s
+        INNER JOIN schedule sc ON s.schedule_id = sc.id
+        INNER JOIN activity a ON sc.activity_id = a.id
+        ORDER BY s.start_datetime;"
+    )
+        .fetch_all(db)
+        .await?;
+
+    Ok(sessions)
+}
+pub async fn get_by_activity_id_sessions(db: &PgPool,id_activity: Uuid) -> Result<Vec<Session>,sqlx::Error> {
+    let sessions = sqlx::query_as::<_, Session>(
+        "SELECT
+            s.id,
+            s.schedule_id,
+            s.start_datetime,
+            s.end_datetime,
+            s.capacity,
+            s.status
+        FROM session s
+        JOIN schedule sc ON sc.id = s.schedule_id
+        WHERE sc.activity_id = $1
+        ORDER BY s.start_datetime"
+    )
+        .bind(id_activity)
+        .fetch_all(db)
+        .await?;
+
+    Ok(sessions)
+}
+pub async fn create_sessions(db: &PgPool, session_request: &SessionRequest,schedule_id: Uuid, current_date_start: NaiveDateTime, current_date_end: NaiveDateTime) -> Result<u64, sqlx::Error> {
+    let result = sqlx::query("INSERT INTO session (
+            schedule_id,
+            start_datetime,
+            end_datetime,
+            capacity
+        ) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (schedule_id, start_datetime) DO NOTHING"
+    ).bind(schedule_id)
+        .bind(current_date_start)
+        .bind(current_date_end)
+        .bind(session_request.capacity)
+        .execute(db)
+        .await?;
+    let rows = result.rows_affected();
+    Ok(rows)
+}
+

@@ -1,5 +1,3 @@
-
-
 import { useOutletContext } from 'react-router'
 import type { Context } from '../types/context';
 import ActivityList from '../components/ActivityList';
