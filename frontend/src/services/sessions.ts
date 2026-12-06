@@ -1,4 +1,4 @@
-import type { SessionPlanning } from "../types/sessionType";
+import type { NewSessionPlanning, SessionPlanning } from "../types/sessionType";
 
 async function getAllSessions(): Promise<SessionPlanning[]> {
     try {
@@ -19,4 +19,26 @@ async function getAllSessions(): Promise<SessionPlanning[]> {
     }
 }
 
-export {getAllSessions}
+async function onSessionCreate(session:NewSessionPlanning, token: string) {
+    try {
+        const options = {
+            method: "POST",
+            body: JSON.stringify(session),
+            headers: {
+                "Content-type": "application/json",
+                "Authorization": `Bearer ${token}`
+            }
+        }
+        const response = await fetch("/api/planning",options);
+        if(!response.ok){
+             const errorBody = await response.text();
+    console.error("Erreur API :", response.status, errorBody);
+    throw new Error(errorBody);
+        }
+    } catch (error) {
+        console.error(error);
+        throw error
+    }
+}
+
+export {getAllSessions, onSessionCreate}
