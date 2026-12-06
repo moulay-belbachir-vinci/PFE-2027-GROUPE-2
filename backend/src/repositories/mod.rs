@@ -4,3 +4,6 @@ pub mod user_repository;
 pub mod session_repository;
 pub mod closure_repository;
 pub mod reservation_repository;
+pub mod formula_repository;
+pub mod subscription_repository;
+pub mod payment_repository;

@@ -31,8 +31,12 @@ pub struct Payment {
     pub id: Uuid,
     pub user_id: Uuid,
 
-    /// The id will be none in the case of one shot session
+    // Exactly one of the two next ids is set: subscription_id for a subscription,
+    // reservation_id for a one-shot session.
+    /// None for a one-shot session.
     pub subscription_id: Option<Uuid>,
+    /// None for a subscription.
+    pub reservation_id: Option<Uuid>,
     pub amount_cents: i32,
     pub payment_type: PaymentType,
     pub status: PaymentStatus,
