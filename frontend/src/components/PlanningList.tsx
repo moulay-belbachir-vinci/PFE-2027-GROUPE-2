@@ -2,15 +2,19 @@ import { useState } from "react";
 import type { SessionPlanning } from "../types/sessionType";
 import SessionCard from "./SessionCard";
 import type { ActivitySchedule } from "../types/scheduleType";
+import { useNavigate } from "react-router";
+import type { User } from "../types/auth";
 
 interface Props {
     sessions: SessionPlanning[];
     activities: ActivitySchedule[];
+    user: User | null
 }
 
-const PlanningList = ({ sessions, activities }: Props) => {
+const PlanningList = ({ sessions, activities, user }: Props) => {
 
     const [selectedActivityId, setSelectedActivityId] = useState("");
+    const navigate = useNavigate()
 
     // Récupérer les activités disponibles
     const activitiesMap = Array.from(
@@ -23,6 +27,8 @@ const PlanningList = ({ sessions, activities }: Props) => {
         ([id, name]) => ({ id, name })
     );
 
+    console.log("User :", user);
+console.log("Role :", user?.role);
     // Filtrer les sessions selon l'activité sélectionnée
     const filteredSessions = selectedActivityId
         ? sessions.filter(session => session.activity_id === selectedActivityId)
@@ -69,6 +75,12 @@ const PlanningList = ({ sessions, activities }: Props) => {
                     ))}
                 </select>
             </div>
+            {user?.role == "admin" &&(
+                    <button onClick={() => navigate("/planning/generate")}>
+                        Génerer séance
+                    </button>
+            )}       
+            
 
             {/* Planning */}
             {dates.length === 0 ? (

@@ -3,9 +3,9 @@ import type { Context } from "../types/context";
 import PlanningList from "../components/PlanningList";
 
 const PlanningPages = () => {
-      const {sessions, activities}:Context = useOutletContext();
+      const {sessions, activities, user}:Context = useOutletContext();
   return (
-    <PlanningList sessions={sessions} activities={activities}/>
+    <PlanningList sessions={sessions} activities={activities} user={user}/>
   )
 }
 

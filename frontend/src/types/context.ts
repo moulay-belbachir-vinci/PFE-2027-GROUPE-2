@@ -1,10 +1,11 @@
 import type { ActivitySchedule } from "./scheduleType";
 import type { User } from "./auth";
-import type { SessionPlanning } from "./sessionType";
+import type { NewSessionPlanning, SessionPlanning } from "./sessionType";
 
 interface Context {
     activities: ActivitySchedule[];
     sessions: SessionPlanning[];
+    onPlanningSessionAdd: (session: NewSessionPlanning) => Promise<void>;
 
     /** L'utilisateur connecté, ou `null` si personne ne l'est. */
     user: User | null;
