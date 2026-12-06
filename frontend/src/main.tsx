@@ -14,6 +14,7 @@ import AdminDashboardPage from './pages/AdminDashboardPage.tsx';
 import PlanningPages from './pages/PlanningPages.tsx';
 import AdminUsersPage from './pages/AdminUsersPage.tsx';
 import ClientsPage from './pages/ClientsPage.tsx';
+import GeneratePage from './pages/GeneratePage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -58,6 +59,10 @@ const router = createBrowserRouter([
       {
         path: "admin/utilisateurs",
         element: <ProtectedRoute minRole="admin"><AdminUsersPage /></ProtectedRoute>,
+      },
+      {
+        path: "planning/generate",
+        element: <ProtectedRoute minRole="admin"><GeneratePage /></ProtectedRoute>,
       }
     ],
   },
