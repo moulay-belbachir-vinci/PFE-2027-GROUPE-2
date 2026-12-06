@@ -46,7 +46,9 @@ pub async fn get_by_activity_id_sessions(db: &PgPool,id_activity: Uuid) -> Resul
 
     Ok(sessions)
 }
-pub async fn create_sessions(db: &PgPool, session_request: &SessionRequest,schedule_id: Uuid, current_date_start: NaiveDateTime, current_date_end: NaiveDateTime) -> Result<u64, sqlx::Error> {
+pub async fn create_sessions(db: &PgPool, session_request: &SessionRequest,
+                             schedule_id: Uuid, current_date_start: NaiveDateTime,
+                             current_date_end: NaiveDateTime) -> Result<u64, sqlx::Error> {
     let result = sqlx::query("INSERT INTO session (
             schedule_id,
             start_datetime,
@@ -64,3 +66,21 @@ pub async fn create_sessions(db: &PgPool, session_request: &SessionRequest,sched
     Ok(rows)
 }
 
+pub async fn cancel_sessions_in_period(
+    db: &PgPool,
+    start_date: NaiveDate,
+    end_date: NaiveDate,
+) -> Result<u64, sqlx::Error> {
+    let result = sqlx::query(
+        "UPDATE session
+         SET status = 'CANCELED'
+         WHERE start_datetime::date BETWEEN $1 AND $2
+         AND status = 'PLANNED'"
+    )
+        .bind(start_date)
+        .bind(end_date)
+        .execute(db)
+        .await?;
+
+    Ok(result.rows_affected())
+}

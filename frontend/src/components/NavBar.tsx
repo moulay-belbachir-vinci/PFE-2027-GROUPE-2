@@ -11,7 +11,7 @@ interface Props {
 
 /** Les liens du menu : un seul espace par rôle (client, étudiant ou administration), + les clients pour le personnel. */
 function menuItems(user: User | null): NavItem[] {
-    const items: NavItem[] = [{ label: "Activités", to: "/activities" },{label: "Planning", to: "/planning"}];
+    const items: NavItem[] = [{ label: "Activités", to: "/activities" },{label: "Planning", to: "/planning"},{label: "Closure", to: "/closure"}];
     if (!user) return items;
 
     if (user.role === "client") items.push({ label: "Mon espace", to: "/espace" });

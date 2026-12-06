@@ -11,11 +11,14 @@ import { useEffect, useState } from "react";
 
 import { Outlet, useNavigate } from "react-router-dom";
 import type { NewSessionPlanning, SessionPlanning } from './types/sessionType';
+import type { Closure, NewClosure } from './types/closureType';
+import { getAllClosures, onClosureCreate } from './services/closure';
 
 // Un seul <BrowserRouter> dans toute l'application : toutes les routes sont déclarées ici
 const App = () => {
     const [activities, setActivities] = useState<ActivitySchedule[]>([]);
     const [sessions, setSessions] = useState<SessionPlanning[]>([]);
+    const [closures, setClosures] = useState<Closure[]>([]);
 
      const InitPlanningSessions = async() => {
     try {
@@ -29,6 +32,14 @@ const App = () => {
     try {
       const activities = await getAllActivitiesWithSchedules();
       setActivities(activities);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+  const InitClosures = async() => {
+    try {
+      const closures = await getAllClosures();
+      setClosures(closures);
     } catch (error) {
       console.error(error);
     }
@@ -77,6 +88,19 @@ const App = () => {
     }
   }
 
+  const onClosureAdd = async(closure:NewClosure) => {
+    try {
+      const token = getToken();
+      if(token == null) return;
+      await onClosureCreate(closure,token);
+      await InitPlanningSessions();
+      await InitClosures();
+      navigate("/closure")
+    } catch (error) {
+       console.error(error);
+    }
+  }
+
   // Au démarrage : recharge la session à partir du token gardé dans le localStorage
   const initSession = async () => {
     if (!getToken()) return;
@@ -92,6 +116,8 @@ const App = () => {
 
   useEffect(() => {
     initSession();
+    InitActivities();
+    InitClosures();
   }, []);
 
   useEffect(() => {
@@ -107,7 +133,9 @@ const App = () => {
   const context:Context = {
     activities,
     sessions,
+    closures,
     onPlanningSessionAdd,
+    onClosureAdd,
     user,
     authLoading,
     login,

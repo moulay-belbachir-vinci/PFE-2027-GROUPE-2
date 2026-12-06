@@ -1,11 +1,14 @@
 import type { ActivitySchedule } from "./scheduleType";
 import type { User } from "./auth";
 import type { NewSessionPlanning, SessionPlanning } from "./sessionType";
+import type { Closure, NewClosure } from "./closureType";
 
 interface Context {
     activities: ActivitySchedule[];
     sessions: SessionPlanning[];
+    closures: Closure[]
     onPlanningSessionAdd: (session: NewSessionPlanning) => Promise<void>;
+    onClosureAdd: (closure: NewClosure) => Promise<void>;
 
     /** L'utilisateur connecté, ou `null` si personne ne l'est. */
     user: User | null;

@@ -15,6 +15,8 @@ import PlanningPages from './pages/PlanningPages.tsx';
 import AdminUsersPage from './pages/AdminUsersPage.tsx';
 import ClientsPage from './pages/ClientsPage.tsx';
 import GeneratePage from './pages/GeneratePage.tsx';
+import ClosurePage from './pages/ClosurePage.tsx';
+import ClosureCreatePage from './pages/ClosureCreatePage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -63,6 +65,14 @@ const router = createBrowserRouter([
       {
         path: "planning/generate",
         element: <ProtectedRoute minRole="admin"><GeneratePage /></ProtectedRoute>,
+      },
+      {
+        path: "closure",
+        element: <ProtectedRoute minRole="admin"><ClosurePage /></ProtectedRoute>,
+      },
+      {
+        path: "closure/create",
+        element: <ProtectedRoute minRole="admin"><ClosureCreatePage /></ProtectedRoute>,
       }
     ],
   },

@@ -52,6 +52,7 @@ const GenerateSessions = ({ onPlanningSessionAdd, activities }: Props) => {
                         id="activity"
                         value={activity_id}
                         onChange={(e) => setSelectedActivityId(e.target.value)}
+                        required
                         className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     >
                         <option value="">Toutes les activités</option>
@@ -75,6 +76,7 @@ const GenerateSessions = ({ onPlanningSessionAdd, activities }: Props) => {
                             name="start"
                             id="start"
                             onChange={(e) => setStart(e.target.value)}
+                            required
                             className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         />
                     </div>
@@ -89,6 +91,7 @@ const GenerateSessions = ({ onPlanningSessionAdd, activities }: Props) => {
                             name="end"
                             id="end"
                             onChange={(e) => setEnd(e.target.value)}
+                            required
                             className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         />
                     </div>
@@ -104,6 +107,7 @@ const GenerateSessions = ({ onPlanningSessionAdd, activities }: Props) => {
                         name="capacity"
                         id="capacity"
                         onChange={(e) => setCapacity(parseInt(e.target.value))}
+                        required
                         className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
                     <p className="text-xs text-gray-500">
