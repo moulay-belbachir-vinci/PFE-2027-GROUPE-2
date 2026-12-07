@@ -1,15 +1,18 @@
-use axum::{extract::State, http::StatusCode, routing::post, Json, Router};
-
-use crate::dtos::subscription_dto::DeskSaleRequest;
+use axum::{extract::State, http::StatusCode, routing::{patch, post}, Json, Router};
+use uuid::Uuid;
+use crate::dtos::subscription_dto::{DeskSaleRequest, ExtendSubscriptionRequest};
 use crate::errors::AppError;
 use crate::extractors::{auth_user::AuthUser, json::AppJson};
+use crate::extractors::json::AppPath;
 use crate::models::role::Role;
 use crate::models::subscription::Subscription;
 use crate::services::subscription_service;
 use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
-    Router::new().route("/subscriptions/desk", post(sell_at_desk))
+    Router::new()
+        .route("/subscriptions/desk", post(sell_at_desk))
+        .route("/subscriptions/:id/extend", patch(extend))
 }
 
 async fn sell_at_desk(
@@ -24,4 +27,22 @@ async fn sell_at_desk(
     ).await?;
 
     Ok((StatusCode::CREATED, Json(subscription)))
+}
+
+async fn extend(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    AppPath(id): AppPath<Uuid>,
+    AppJson(payload): AppJson<ExtendSubscriptionRequest>,
+) -> Result<Json<Subscription>, AppError>  {
+    auth.require_min_role(Role::Admin)?;
+
+    if !payload.is_valid() {
+        return Err(AppError::Validation(
+            "Le nombre de jorus être compris entre 1 et 365".into(),
+        ))
+    }
+
+    let subscription = subscription_service::extend(&state, id, payload.days).await?;
+    Ok(Json(subscription))
 }

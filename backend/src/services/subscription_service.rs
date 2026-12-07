@@ -93,3 +93,19 @@ fn to_app_error(error: sqlx::Error) -> AppError {
     }
     AppError::from(error)
 }
+
+pub async fn extend(state: &AppState, id: Uuid, days: i32) -> Result<Subscription, AppError> {
+    let subscription = match subscription_repository::find_by_id(&state.db, id).await? {
+        Some(subscription) if subscription.can_be_extended() => subscription,
+        Some(_) => {
+            return Err(AppError::Conflict(
+                "Seul un abonnement encore actif peut être prolongé.".into(),
+            ))
+        }
+        None => return Err(AppError::NotFound("Abonnement introuvable".into()))
+    };
+
+    subscription_repository::extend_subscription(&state.db, subscription.id, days)
+        .await?
+        .ok_or_else(|| AppError::Conflict("Seul un abonnement encore actif peut être prolongé.".into()))
+}
