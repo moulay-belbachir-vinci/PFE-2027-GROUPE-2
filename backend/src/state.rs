@@ -4,7 +4,11 @@ use sqlx::PgPool;
 
 use crate::config::Config;
 use crate::repositories::health_repository::{HealthRepository, PgHealthRepository};
+use crate::repositories::notification_repository::{
+    NotificationRepository, PgNotificationRepository,
+};
 use crate::repositories::user_repository::{PgUserRepository, UserRepository};
+use crate::services::email_service::{EmailService, MailjetEmailService};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -12,14 +16,19 @@ pub struct AppState {
     pub config: Config,
     pub users: Arc<dyn UserRepository>,
     pub health: Arc<dyn HealthRepository>,
+    pub notifications: Arc<dyn NotificationRepository>,
+    pub email: Arc<dyn EmailService>,
 }
 
 impl AppState {
     /// État de production : les repositories parlent à PostgreSQL.
     pub fn new(db: PgPool, config: Config) -> Self {
+        let email = Arc::new(MailjetEmailService::new(config.mailjet.clone()));
         Self {
             users: Arc::new(PgUserRepository::new(db.clone())),
             health: Arc::new(PgHealthRepository::new(db.clone())),
+            notifications: Arc::new(PgNotificationRepository::new(db.clone())),
+            email,
             db,
             config,
         }
