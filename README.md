@@ -22,10 +22,10 @@ Remettre la base à zéro : `docker compose down -v`
 docker compose up db
 
 # 2. Backend
-cd backend && cp .env .env && cargo run
+cd backend && cp .env.example .env && cargo run
 
 # 3. Frontend (Vite, http://localhost:5173)
-cd frontend && cp .env .env
+cd frontend && cp .env.example .env
 npm install
 npm run dev
 ```
@@ -80,8 +80,6 @@ Les contrôleurs passent par des repositories (`UserRepository`, `HealthReposito
 Dans les tests, ils sont remplacés par des mocks générés par `mockall` (`MockUserRepository`, `MockHealthRepository`),
 et les routes sont appelées en mémoire (`tower::ServiceExt::oneshot`). Les tests sont à côté du code, dans un module
 `#[cfg(test)] mod tests` de chaque contrôleur ; les helpers communs sont dans `backend/src/test_utils.rs`.
-
-> La compilation a quand même besoin de la base (`DATABASE_URL`), car les macros `sqlx::query!` vérifient le SQL à la compilation.
 
 ### Tests d'intégration (`.http`) — contre l'API lancée
 
