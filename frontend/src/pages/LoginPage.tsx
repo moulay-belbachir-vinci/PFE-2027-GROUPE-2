@@ -1,27 +1,26 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useOutletContext } from 'react-router-dom'
+import { Navigate, useLocation, useOutletContext } from 'react-router-dom'
 
 import { Button, PasswordField, TextField } from '../components/kineline'
 import { ApiError } from '../services/apiClient'
-import type { Role } from '../types/auth'
 import type { Context } from '../types/context'
 
-// Page d'accueil de chaque rôle après la connexion
-const HOME_BY_ROLE: Record<Role, string> = {
-  client: '/espace',
-  student: '/etudiant',
-  admin: '/admin',
+/** `state` posé par <ProtectedRoute> quand il renvoie ici : la page demandée avant la connexion. */
+interface LoginState {
+  from?: string
 }
 
 const LoginPage = () => {
   const { user, authLoading, login } = useOutletContext<Context>()
+  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  // Déjà connecté (ou connexion réussie) : on part vers l'espace du rôle
-  if (user) return <Navigate to={HOME_BY_ROLE[user.role]} replace />
+  // Déjà connecté (ou connexion réussie) : retour à la page demandée, sinon à l'accueil vitrine.
+  // Pas de redirection vers l'espace du rôle : la plateforme est accessible via le bouton profil.
+  if (user) return <Navigate to={(location.state as LoginState | null)?.from ?? '/'} replace />
   if (authLoading) return null
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {

@@ -22,13 +22,14 @@ const userWithRole = (role: Role): User => ({
   role,
 })
 
-function renderLogin() {
+function renderLogin(from?: string) {
   const router = createMemoryRouter(
     [
       {
         path: '/',
         element: <App />,
         children: [
+          { index: true, element: <p>Accueil</p> },
           { path: 'login', element: <LoginPage /> },
           { path: 'espace', element: <p>Espace client</p> },
           { path: 'etudiant', element: <p>Espace étudiant</p> },
@@ -36,7 +37,7 @@ function renderLogin() {
         ],
       },
     ],
-    { initialEntries: ['/login'] },
+    { initialEntries: [{ pathname: '/login', state: from ? { from } : null }] },
   )
   render(<RouterProvider router={router} />)
   return router
@@ -78,22 +79,31 @@ describe('LoginPage', () => {
 
     fillAndSubmit('jane@kineline.be', 'secret')
 
-    await screen.findByText('Espace client')
+    await screen.findByText('Accueil')
     expect(login).toHaveBeenCalledWith('jane@kineline.be', 'secret')
   })
 
-  it.each([
-    ['client', '/espace'],
-    ['student', '/etudiant'],
-    ['admin', '/admin'],
-  ] as const)('redirige un %s vers %s après la connexion', async (role, path) => {
+  it.each(['client', 'student', 'admin'] as const)(
+    'ramène un %s à l’accueil vitrine après la connexion (pas vers son espace)',
+    async (role) => {
+      vi.mocked(login).mockResolvedValue('abc.def.ghi')
+      vi.mocked(getMe).mockResolvedValue(userWithRole(role))
+      const router = renderLogin()
+
+      fillAndSubmit()
+
+      await vi.waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    },
+  )
+
+  it('ramène à la page demandée avant la connexion', async () => {
     vi.mocked(login).mockResolvedValue('abc.def.ghi')
-    vi.mocked(getMe).mockResolvedValue(userWithRole(role))
-    const router = renderLogin()
+    vi.mocked(getMe).mockResolvedValue(userWithRole('client'))
+    const router = renderLogin('/espace')
 
     fillAndSubmit()
 
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe(path))
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/espace'))
   })
 
   it('affiche « Identifiants incorrects » sur un 401 et reste sur la page', async () => {
@@ -131,12 +141,12 @@ describe('LoginPage', () => {
     expect((emailInput() as HTMLInputElement).disabled).toBe(true)
   })
 
-  it("redirige directement si l'utilisateur est déjà connecté", async () => {
+  it("renvoie à l'accueil si l'utilisateur est déjà connecté", async () => {
     setToken('abc.def.ghi')
     vi.mocked(getMe).mockResolvedValue(userWithRole('admin'))
 
     renderLogin()
 
-    expect(await screen.findByText('Espace admin')).toBeTruthy()
+    expect(await screen.findByText('Accueil')).toBeTruthy()
   })
 })
