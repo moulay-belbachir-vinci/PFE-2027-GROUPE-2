@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Navigate, useOutletContext } from 'react-router-dom'
+import { Navigate, useLocation, useOutletContext } from 'react-router-dom'
 
 import ForbiddenPage from '../pages/ForbiddenPage'
 import { hasMinRole, type Role } from '../types/auth'
@@ -23,14 +23,15 @@ interface Props {
  *   <ProtectedRoute minRole="student"><StaffPage /></ProtectedRoute>     // étudiant ou admin
  *   <ProtectedRoute roles={['client']}><ClientPage /></ProtectedRoute>   // client seulement
  * - session en cours de chargement -> rien (on ne sait pas encore qui est connecté)
- * - pas connecté                   -> redirection vers /login
+ * - pas connecté                   -> redirection vers /login (qui ramène ici après la connexion)
  * - rôle non accepté               -> page 403 (l'URL ne change pas)
  */
 const ProtectedRoute = ({ minRole = 'client', roles, children }: Props) => {
   const { user, authLoading } = useOutletContext<Context>()
+  const location = useLocation()
 
   if (authLoading) return null
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   const allowed = roles ? roles.includes(user.role) : hasMinRole(user.role, minRole)
   if (!allowed) return <ForbiddenPage />
 
