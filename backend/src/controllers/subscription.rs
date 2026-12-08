@@ -1,4 +1,4 @@
-use axum::{extract::State, http::StatusCode, routing::{patch, post}, Json, Router};
+use axum::{extract::State, http::StatusCode, routing::{get, patch, post}, Json, Router};
 use uuid::Uuid;
 use crate::dtos::subscription_dto::{DeskSaleRequest, ExtendSubscriptionRequest};
 use crate::errors::AppError;
@@ -8,11 +8,13 @@ use crate::models::role::Role;
 use crate::models::subscription::Subscription;
 use crate::services::subscription_service;
 use crate::state::AppState;
+use crate::repositories::subscription_repository;
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/subscriptions/desk", post(sell_at_desk))
         .route("/subscriptions/:id/extend", patch(extend))
+        .route("/subscriptions/me", get(get_mine))
 }
 
 async fn sell_at_desk(
@@ -45,4 +47,12 @@ async fn extend(
 
     let subscription = subscription_service::extend(&state, id, payload.days).await?;
     Ok(Json(subscription))
+}
+
+async fn get_mine(
+    State(state): State<AppState>,
+    auth: AuthUser,
+) -> Result<Json<Vec<Subscription>>, AppError> {
+    let subscriptions = subscription_repository::find_by_user(&state.db, auth.id).await?;
+    Ok(Json(subscriptions))
 }

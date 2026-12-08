@@ -1,4 +1,4 @@
-# Tests d'intégration — abonnements (couche D : formules, UC15 vente en espèces, UC22 prolongation)
+# Tests d'intégration — abonnements (couche D : formules, UC15 vente en espèces, UC22 prolongation, mes abonnements)
 # Prérequis : backend + base lancés, avec SEED_DEMO_USERS=true (comptes client et student de démo).
 # Environnement : "dev" (http-client.env.json). Exécuter le fichier EN ENTIER : l'ordre compte.
 #
@@ -306,4 +306,44 @@ GET {{baseUrl}}/activities/pas-un-uuid/formulas
 
 > {%
     client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+%}
+
+# ---------------------------------------------------------------------------
+# Mes abonnements (utilisateur connecté)
+# ---------------------------------------------------------------------------
+
+### GET /subscriptions/me sans token -> 401
+GET {{baseUrl}}/subscriptions/me
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### GET /subscriptions/me en tant que client -> ses 2 abonnements, le plus récent d'abord
+GET {{baseUrl}}/subscriptions/me
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("uniquement les siens", () =>
+        client.assert(response.body.every(s => s.user_id === client.global.get("clientId")), "abonnement d'un autre"));
+    client.test("contient l'abonnement actif", () =>
+        client.assert(response.body.some(s => s.id === client.global.get("activeSubscriptionId")), "actif absent"));
+    client.test("contient le crédit anticipé", () =>
+        client.assert(response.body.some(s => s.id === client.global.get("pendingSubscriptionId")), "en attente absent"));
+    client.test("le plus récent d'abord", () => {
+        const dates = response.body.map(s => s.created_at);
+        const sorted = [...dates].sort().reverse();
+        client.assert(JSON.stringify(dates) === JSON.stringify(sorted), "ordre = " + dates.join(", "));
+    });
+%}
+
+### GET /subscriptions/me en tant qu'étudiant -> 200, ne voit pas ceux du client
+GET {{baseUrl}}/subscriptions/me
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("aucun abonnement du client", () =>
+        client.assert(!response.body.some(s => s.user_id === client.global.get("clientId")), "voit ceux du client"));
 %}
