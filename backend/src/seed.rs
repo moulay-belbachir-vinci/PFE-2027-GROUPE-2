@@ -228,3 +228,31 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
 
     Ok(())
 }
+
+pub async fn seed_formulas(pool: &PgPool) -> anyhow::Result<()> {
+    sqlx::query!(
+        r#"
+        INSERT INTO formula (activity_id, description, session_count, price_cents, validity)
+        SELECT a.id, v.description, v.session_count, v.price_cents, v.validity::interval
+        FROM (VALUES
+            ('Aquagym',   '10 séances (12 semaines)', 10,   10500, '12 weeks'),
+            ('Aquagym',   '20 séances (20 semaines)', 20,   20000, '20 weeks'),
+            ('Aquagym',   '40 séances (12 mois)',     40,   38000, '12 months'),
+            ('Aquapower', '10 séances (6 semaines)',  10,   10500, '6 weeks'),
+            ('Aquapower', '10 séances (15 semaines)', 10,   12000, '15 weeks'),
+            ('Aquapower', '20 séances (25 semaines)', 20,   23000, '25 weeks'),
+            ('Aquapower', '40 séances (1 an)',        40,   43000, '1 year'),
+            ('Aquabike',  '10 séances (5 semaines)',  10,   11000, '5 weeks'),
+            ('Aquabike',  '10 séances (14 semaines)', 10,   14000, '14 weeks'),
+            ('Aquabike',  '10 séances (5 mois)',      10,   25000, '5 months'),
+            ('Aquabike',  'Abonnement annuel',        NULL, 42000, '1 year')
+        ) AS v(activity_name, description, session_count, price_cents, validity)
+        JOIN activity a ON a.name = v.activity_name
+        WHERE NOT EXISTS (SELECT 1 FROM formula)
+        "#
+    )
+        .execute(pool)
+        .await?;
+
+    Ok(())
+}

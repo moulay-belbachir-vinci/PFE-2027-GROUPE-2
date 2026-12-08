@@ -25,7 +25,10 @@ pub struct NewPayment {
 
 /// Creates a payment. Takes a connection so it can run in the same transaction
 /// as the creation of the subscription.
-pub async fn create_payment(conn: &mut PgConnection, payment: NewPayment) -> Result<Payment, sqlx::Error> {
+pub async fn create_payment(
+    conn: &mut PgConnection,
+    payment: NewPayment,
+) -> Result<Payment, sqlx::Error> {
     let sql = format!(
         "INSERT INTO payment (id, user_id, subscription_id, reservation_id, amount_cents,
                               payment_type, status, stripe_session_id, recorded_by, paid_at)
@@ -46,4 +49,16 @@ pub async fn create_payment(conn: &mut PgConnection, payment: NewPayment) -> Res
         .bind(payment.paid_at)
         .fetch_one(conn)
         .await
+}
+
+pub async fn exists_by_stripe_session_id(
+    db: &PgPool,
+    stripe_session_id: &str,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS (SELECT 1 FROM payment WHERE stripe_session_id = $1)",
+    )
+    .bind(stripe_session_id)
+    .fetch_one(db)
+    .await
 }
