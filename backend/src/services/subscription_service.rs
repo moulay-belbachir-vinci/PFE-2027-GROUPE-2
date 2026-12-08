@@ -144,6 +144,23 @@ pub async fn extend(state: &AppState, id: Uuid, days: i32) -> Result<Subscriptio
         })
 }
 
+/// Method who used the repository method consume_session
+/// if it's ok return ok and the subscription_id
+/// if not then we use activate_pending_for_session to find a subscription to activate
+/// if there is one we redo consume_session if not we send none
+pub async fn consume_session(state: &AppState, user_id: Uuid, session_id: Uuid) -> Result<Option<Uuid>, AppError> {
+    if let Some(subscription_id) = subscription_repository::consume_session(&state.db, user_id, session_id).await? {
+        return Ok(Some(subscription_id));
+    }
+
+    let today = reservation_repository::now_in_belgium(&state.db).await?.date();
+    if !subscription_repository::activate_pending_for_session(&state.db, user_id, session_id, today).await? {
+        return Ok(None);
+    }
+
+    Ok(subscription_repository::consume_session(&state.db, user_id, session_id).await?)
+}
+
 pub async fn start_checkout(
     state: &AppState,
     user_id: Uuid,
