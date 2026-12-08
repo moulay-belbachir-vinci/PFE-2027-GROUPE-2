@@ -347,3 +347,76 @@ Authorization: Bearer {{studentToken}}
     client.test("aucun abonnement du client", () =>
         client.assert(!response.body.some(s => s.user_id === client.global.get("clientId")), "voit ceux du client"));
 %}
+
+### POST /subscriptions/checkout sans token -> 401
+POST {{baseUrl}}/subscriptions/checkout
+Content-Type: application/json
+
+{ "formula_id": "{{formulaId}}" }
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### POST /subscriptions/checkout : champ manquant -> 422
+POST {{baseUrl}}/subscriptions/checkout
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{}
+
+> {%
+    client.test("422", () => client.assert(response.status === 422, "status = " + response.status));
+%}
+
+### POST /subscriptions/checkout : formule inexistante -> 404 (Stripe n'est pas appelé)
+POST {{baseUrl}}/subscriptions/checkout
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "formula_id": "00000000-0000-0000-0000-000000000000" }
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+%}
+
+### POST /subscriptions/checkout : le client a déjà un crédit en attente pour l'Aquagym (ventes au guichet ci-dessus) -> 409, pas de page Stripe
+POST {{baseUrl}}/subscriptions/checkout
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "formula_id": "{{formulaId}}" }
+
+> {%
+    client.test("409 Conflict", () => client.assert(response.status === 409, "status = " + response.status));
+%}
+
+### Préparation : une formule de l'Aquabike (activité où le client n'a pas de crédit en attente)
+GET {{baseUrl}}/activity/schedules
+
+> {%
+    const aquabike = response.body.find(a => a.activity_name === "Aquabike");
+    client.test("activité Aquabike trouvée", () => client.assert(aquabike !== undefined, "Aquabike absente"));
+    client.global.set("aquabikeId", aquabike.activity_id);
+%}
+
+### Préparation : id de la première formule de l'Aquabike
+GET {{baseUrl}}/activities/{{aquabikeId}}/formulas
+
+> {%
+    client.test("au moins une formule", () => client.assert(response.body.length > 0, "liste vide"));
+    client.global.set("aquabikeFormulaId", response.body[0].id);
+%}
+
+### POST /subscriptions/checkout : client connecté -> 200 + URL de la page Stripe (ouvrir l'URL, NE PAS payer)
+POST {{baseUrl}}/subscriptions/checkout
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "formula_id": "{{aquabikeFormulaId}}" }
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("URL Stripe", () =>
+        client.assert(response.body.url.startsWith("https://checkout.stripe.com/"), "url = " + response.body.url));
+%}

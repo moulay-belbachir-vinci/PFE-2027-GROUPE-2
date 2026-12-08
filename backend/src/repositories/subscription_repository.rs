@@ -99,3 +99,18 @@ pub async fn find_by_user(db: &PgPool, user_id: Uuid) -> Result<Vec<Subscription
         .fetch_all(db)
         .await
 }
+
+pub async fn has_pending_by_user_and_activity(
+    db: &PgPool,
+    user_id: Uuid,
+    activity_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS (SELECT 1 FROM subscription
+         WHERE user_id = $1 AND activity_id = $2 AND status = 'pending_activation')",
+    )
+        .bind(user_id)
+        .bind(activity_id)
+        .fetch_one(db)
+        .await
+}

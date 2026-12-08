@@ -12,6 +12,13 @@ use crate::repositories::subscription_repository::{self, NewSubscription};
 use crate::state::AppState;
 use crate::utils::stripe;
 
+/// How the subscription was paid: The only differences are the stripe session and recorded by
+struct PaidWith {
+    payment_type: PaymentType,
+    stripe_session_id: Option<String>,
+    recorded_by: Option<Uuid>,
+}
+
 /// The formula, if it exists and is still on sale.
 async fn find_formula_on_sale(state: &AppState, formula_id: Uuid) -> Result<Formula, AppError> {
     match formula_repository::find_by_id(&state.db, formula_id).await? {
@@ -23,14 +30,13 @@ async fn find_formula_on_sale(state: &AppState, formula_id: Uuid) -> Result<Form
     }
 }
 
-pub async fn sell_cash(
+/// Creates the subscription and its succeeded payment in one transaction.
+async fn create_paid_subscription(
     state: &AppState,
-    staff_id: Uuid,
     user_id: Uuid,
-    formula_id: Uuid,
+    formula: &Formula,
+    paid_with: PaidWith,
 ) -> Result<Subscription, AppError> {
-    let formula = find_formula_on_sale(state, formula_id).await?;
-
     let today = reservation_repository::now_in_belgium(&state.db)
         .await?
         .date();
@@ -54,7 +60,7 @@ pub async fn sell_cash(
         NewSubscription {
             id: Uuid::now_v7(),
             user_id,
-            formula_id,
+            formula_id: formula.id,
             status,
             start_date,
         },
@@ -71,10 +77,10 @@ pub async fn sell_cash(
             subscription_id: Some(subscription.id),
             reservation_id: None,
             amount_cents: subscription.price_paid_cents,
-            payment_type: PaymentType::Cash,
+            payment_type: paid_with.payment_type,
             status: PaymentStatus::Succeeded,
-            stripe_session_id: None,
-            recorded_by: Some(staff_id),
+            stripe_session_id: paid_with.stripe_session_id,
+            recorded_by: paid_with.recorded_by,
             paid_at: Some(Utc::now()),
         },
     )
@@ -83,6 +89,27 @@ pub async fn sell_cash(
     tx.commit().await?;
 
     Ok(subscription)
+}
+
+pub async fn sell_cash(
+    state: &AppState,
+    staff_id: Uuid,
+    user_id: Uuid,
+    formula_id: Uuid,
+) -> Result<Subscription, AppError> {
+    let formula = find_formula_on_sale(state, formula_id).await?;
+
+    create_paid_subscription(
+        state,
+        user_id,
+        &formula,
+        PaidWith {
+            payment_type: PaymentType::Cash,
+            stripe_session_id: None,
+            recorded_by: Some(staff_id),
+        },
+    )
+    .await
 }
 
 fn to_app_error(error: sqlx::Error) -> AppError {
@@ -130,6 +157,12 @@ pub async fn start_checkout(
 
     let formula = find_formula_on_sale(state, formula_id).await?;
 
+    if subscription_repository::has_pending_by_user_and_activity(&state.db, user_id, formula.activity_id).await? {
+        return Err(AppError::Conflict(
+            "Vous avez déjà un abonnement en attente pour cette activité".into(),
+        ));
+    }
+
     let session = stripe::create_checkout_session(
         secret_key,
         formula.price_cents,
@@ -144,4 +177,47 @@ pub async fn start_checkout(
     .await?;
 
     Ok(session.url)
+}
+
+/// Online purchase, step 2: called by the Stripe webhook once the payment is confirmed.
+/// Stripe may send the same event several times: a session already recorded is ignored.
+pub async fn complete_checkout(
+    state: &AppState,
+    event: stripe::WebhookEvent,
+) -> Result<(), AppError> {
+    if event.event_type != "checkout.session.completed" {
+        return Ok(());
+    }
+
+    let session = event.data.object;
+
+    if payment_repository::exists_by_stripe_session_id(&state.db, &session.id).await? {
+        return Ok(());
+    }
+
+    let user_id = metadata_uuid(&session, "user_id")?;
+    let formula_id = metadata_uuid(&session, "formula_id")?;
+    let formula = find_formula_on_sale(state, formula_id).await?;
+
+    create_paid_subscription(
+        state,
+        user_id,
+        &formula,
+        PaidWith {
+            payment_type: PaymentType::Online,
+            stripe_session_id: Some(session.id),
+            recorded_by: None,
+        },
+    )
+    .await?;
+    Ok(())
+}
+
+/// Reads a UUID that we put in the session metadata when creating it.
+fn metadata_uuid(session: &stripe::CompletedCheckoutSession, key: &str) -> Result<Uuid, AppError> {
+    session
+        .metadata
+        .get(key)
+        .and_then(|value| Uuid::parse_str(value).ok())
+        .ok_or_else(|| AppError::BadRequest(format!("Métadonnée Stripe manquante : {key}")))
 }

@@ -1,11 +1,32 @@
 use serde::Deserialize;
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
+use std::collections::HashMap;
 
 #[derive(Debug, Deserialize)]
 pub struct CheckoutSession {
     pub id: String,
     pub url: String,
+}
+
+/// A Stripe webhook event (only the fields we use).
+#[derive(Debug, Deserialize)]
+pub struct WebhookEvent {
+    #[serde(rename = "type")]
+    pub event_type: String,
+    pub data: WebhookEventData,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct WebhookEventData {
+    pub object: CompletedCheckoutSession,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CompletedCheckoutSession {
+    pub id: String,
+    #[serde(default)]
+    pub metadata: HashMap<String, String>,
 }
 
 pub async fn create_checkout_session(
@@ -78,3 +99,4 @@ pub fn verify_webhook_signature(payload: &[u8], signature_header: &str, secret: 
         mac.verify_slice(&expected).is_ok()
     })
 }
+
