@@ -27,6 +27,11 @@ serde = { version = "1.0.229", features = ["derive"] }
 chrono = { version = "0.4.45", features = ["serde"] }
 jsonwebtoken = { version = "12", features = ["rust_crypto"] }
 async-trait = "0.1"
+# What is necessary for stripe request
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
 
 [dev-dependencies]
 mockall = "0.13"
@@ -38,3 +43,4 @@ http-body-util = "0.1"
 opt-level = 3
 [profile.dev.package.blake2]
 opt-level = 3
+

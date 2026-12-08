@@ -1,5 +1,5 @@
 use chrono::NaiveDate;
-use sqlx::{PgConnection, PgPool};
+use sqlx::{query_as, PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::models::subscription::{Subscription, SubscriptionStatus};
@@ -84,5 +84,33 @@ pub async fn extend_subscription(db: &PgPool, id: Uuid, days: i32) -> Result<Opt
         .bind(id)
         .bind(days)
         .fetch_optional(db)
+        .await
+}
+
+pub async fn find_by_user(db: &PgPool, user_id: Uuid) -> Result<Vec<Subscription>, sqlx::Error> {
+    let sql = format!(
+        "SELECT {SUBSCRIPTION_COLUMNS} FROM subscription \
+         WHERE user_id = $1 \
+         ORDER BY created_at DESC"
+    );
+
+    sqlx::query_as::<_, Subscription>(&sql)
+        .bind(user_id)
+        .fetch_all(db)
+        .await
+}
+
+pub async fn has_pending_by_user_and_activity(
+    db: &PgPool,
+    user_id: Uuid,
+    activity_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS (SELECT 1 FROM subscription
+         WHERE user_id = $1 AND activity_id = $2 AND status = 'pending_activation')",
+    )
+        .bind(user_id)
+        .bind(activity_id)
+        .fetch_one(db)
         .await
 }

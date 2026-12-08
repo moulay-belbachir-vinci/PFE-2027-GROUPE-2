@@ -15,6 +15,13 @@ pub struct ExtendSubscriptionRequest {
     pub days: i32,
 }
 
+/// Body of POST /subscriptions/desk (UC15): a student or an admin sells a subscription paid in cash.
+#[derive(Debug, Deserialize)]
+pub struct DeskSaleRequest {
+    pub user_id: Uuid,
+    pub formula_id: Uuid,
+}
+
 impl ExtendSubscriptionRequest {
 
     /// This method is used to valid if you can extend
