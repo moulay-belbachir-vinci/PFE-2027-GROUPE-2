@@ -12,9 +12,10 @@ use crate::dtos::admin_reservation_request::AdminReservationRequest;
 use crate::dtos::reservation_request::ReservationRequest;
 use crate::errors::AppError;
 use crate::extractors::{auth_user::AuthUser, json::{AppJson, AppPath}};
-use crate::models::reservation::{Reservation, STATUS_CONFIRMED};
+use crate::models::reservation::{Participant, Reservation, STATUS_CONFIRMED};
 use crate::models::role::Role;
-use crate::repositories::reservation_repository;
+use crate::repositories::{reservation_repository, subscription_repository};
+use crate::services::subscription_service;
 use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
@@ -23,7 +24,10 @@ pub fn router() -> Router<AppState> {
         .route("/reservations/me", get(get_my_reservations))
         .route("/reservations/admin", post(create_reservation_as_admin))
         .route("/reservations/:id", delete(cancel_reservation))
-        .route("/reservations/session/:session_id", delete(cancel_session))
+        .route(
+            "/reservations/session/:session_id",
+            get(get_session_participants).delete(cancel_session),
+        )
 }
 
 /// UC04 / UC06 — le client connecté réserve une séance pour lui-même.
@@ -69,6 +73,23 @@ async fn get_my_reservations(
     Ok(Json(reservations))
 }
 
+/// Les inscrits d'une séance : l'admin en a besoin pour retirer un client (UC19).
+async fn get_session_participants(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    AppPath(session_id): AppPath<Uuid>,
+) -> Result<Json<Vec<Participant>>, AppError> {
+    auth.require_min_role(Role::Admin)?;
+
+    let session = reservation_repository::find_session(&state.db, session_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Séance introuvable".into()))?;
+
+    let participants = reservation_repository::find_participants(&state.db, session.id).await?;
+
+    Ok(Json(participants))
+}
+
 /// UC08 — le client annule sa réservation (en respectant le délai).
 /// UC19 — l'admin retire un client d'une séance (pas de délai, le client est notifié).
 async fn cancel_reservation(
@@ -99,8 +120,9 @@ async fn cancel_reservation(
 
     reservation_repository::cancel(&state.db, id).await?;
 
-    if reservation.with_subscription {
-        refund_credit(reservation.user_id).await;
+    // la séance avait été payée avec un abonnement : on lui rend son crédit
+    if let Some(subscription_id) = reservation.subscription_id {
+        subscription_repository::refund_session(&state.db, subscription_id).await?;
     }
 
     if !is_owner {
@@ -140,8 +162,8 @@ async fn cancel_session(
     let mut user_ids: Vec<Uuid> = Vec::new();
 
     for reservation in &reservations {
-        if reservation.with_subscription {
-            refund_credit(reservation.user_id).await;
+        if let Some(subscription_id) = reservation.subscription_id {
+            subscription_repository::refund_session(&state.db, subscription_id).await?;
         }
         user_ids.push(reservation.user_id);
     }
@@ -188,12 +210,31 @@ async fn book(
         return Err(AppError::BadRequest("Une réservation existe déjà pour cette séance".into()));
     }
 
-    // le crédit est décompté en dernier : toutes les autres vérifications sont passées
-    if with_subscription && !consume_credit(user_id, session.start_datetime).await {
-        return Err(AppError::BadRequest("Aucun abonnement valable pour cette séance".into()));
-    }
+    // le crédit est décompté en dernier : toutes les autres vérifications sont passées.
+    // La couche D (abonnements) cherche l'abonnement du client valable pour cette séance,
+    // lui retire un crédit et renvoie son id ; None = aucun abonnement utilisable.
+    let subscription_id = if with_subscription {
+        let id = subscription_service::consume_session(state, user_id, session.id)
+            .await?
+            .ok_or_else(|| AppError::BadRequest("Aucun abonnement valable pour cette séance".into()))?;
+        Some(id)
+    } else {
+        None
+    };
 
-    let id = reservation_repository::create(&state.db, user_id, session.id, with_subscription).await?;
+    let created =
+        reservation_repository::create(&state.db, user_id, session.id, with_subscription, subscription_id).await;
+
+    let id = match created {
+        Ok(id) => id,
+        Err(error) => {
+            // la réservation n'a pas pu être créée : on rend le crédit qu'on vient de décompter
+            if let Some(subscription_id) = subscription_id {
+                subscription_repository::refund_session(&state.db, subscription_id).await?;
+            }
+            return Err(error.into());
+        }
+    };
 
     let reservation = reservation_repository::find_by_id(&state.db, id)
         .await?
@@ -217,18 +258,7 @@ fn cancel_deadline(session_start: NaiveDateTime) -> NaiveDateTime {
     }
 }
 
-// ---------- BOUCHONS (à remplacer par le vrai code des autres couches) ----------
-
-/// TODO couche D (Achats) : décompter un crédit de l'abonnement du client.
-/// Doit renvoyer false si le client n'a pas d'abonnement valable à la date de la séance.
-async fn consume_credit(_user_id: Uuid, _session_start: NaiveDateTime) -> bool {
-    true
-}
-
-/// TODO couche D (Achats) : rendre un crédit au client après une annulation.
-async fn refund_credit(user_id: Uuid) {
-    tracing::info!("[bouchon] crédit rendu à l'utilisateur {user_id}");
-}
+// ---------- BOUCHON (à remplacer par le vrai code de la couche E) ----------
 
 /// TODO couche E (Notifications) : enregistrer une notification pour ces utilisateurs.
 async fn notify(user_ids: &[Uuid], title: &str, message: &str) {
@@ -246,7 +276,7 @@ mod tests {
     use crate::models::role::Role;
     use crate::repositories::health_repository::MockHealthRepository;
     use crate::repositories::user_repository::MockUserRepository;
-    use crate::test_utils::{get, post_json, send, test_app, token_for, users_with_role};
+    use crate::test_utils::{get, get_as, post_json, send, test_app, token_for, users_with_role};
 
     fn datetime(day: u32, hour: u32, minute: u32) -> NaiveDateTime {
         NaiveDate::from_ymd_opt(2026, 12, day)
@@ -319,6 +349,12 @@ mod tests {
                     .to_string(),
                 ))
                 .unwrap();
+            let (status, _) =
+                send(test_app(users_with_role(role), MockHealthRepository::new()), request).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "role {role}");
+
+            // GET /reservations/session/:session_id
+            let request = get_as(&format!("/api/reservations/session/{}", Uuid::now_v7()), &token);
             let (status, _) =
                 send(test_app(users_with_role(role), MockHealthRepository::new()), request).await;
             assert_eq!(status, StatusCode::FORBIDDEN, "role {role}");
