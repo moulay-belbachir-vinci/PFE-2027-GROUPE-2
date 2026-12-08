@@ -2,6 +2,7 @@ use chrono::Utc;
 use uuid::Uuid;
 
 use crate::errors::AppError;
+use crate::models::formula::Formula;
 use crate::models::payment::{PaymentStatus, PaymentType};
 use crate::models::subscription::{Subscription, SubscriptionStatus};
 use crate::repositories::formula_repository;
@@ -9,6 +10,18 @@ use crate::repositories::payment_repository::{self, NewPayment};
 use crate::repositories::reservation_repository;
 use crate::repositories::subscription_repository::{self, NewSubscription};
 use crate::state::AppState;
+use crate::utils::stripe;
+
+/// The formula, if it exists and is still on sale.
+async fn find_formula_on_sale(state: &AppState, formula_id: Uuid) -> Result<Formula, AppError> {
+    match formula_repository::find_by_id(&state.db, formula_id).await? {
+        Some(formula) if formula.active => Ok(formula),
+        Some(_) => Err(AppError::NotFound(
+            "Cette formule n'est plus disponible".into(),
+        )),
+        None => Err(AppError::NotFound("Formule introuvable".into())),
+    }
+}
 
 pub async fn sell_cash(
     state: &AppState,
@@ -16,15 +29,7 @@ pub async fn sell_cash(
     user_id: Uuid,
     formula_id: Uuid,
 ) -> Result<Subscription, AppError> {
-    let formula = match formula_repository::find_by_id(&state.db, formula_id).await? {
-        Some(formula) if formula.active => formula,
-        Some(_) => {
-            return Err(AppError::NotFound(
-                "Cette formule n'est plus disponible".into(),
-            ))
-        }
-        None => return Err(AppError::NotFound("Formule introuvable".into())),
-    };
+    let formula = find_formula_on_sale(state, formula_id).await?;
 
     let today = reservation_repository::now_in_belgium(&state.db)
         .await?
@@ -102,10 +107,41 @@ pub async fn extend(state: &AppState, id: Uuid, days: i32) -> Result<Subscriptio
                 "Seul un abonnement encore actif peut être prolongé.".into(),
             ))
         }
-        None => return Err(AppError::NotFound("Abonnement introuvable".into()))
+        None => return Err(AppError::NotFound("Abonnement introuvable".into())),
     };
 
     subscription_repository::extend_subscription(&state.db, subscription.id, days)
         .await?
-        .ok_or_else(|| AppError::Conflict("Seul un abonnement encore actif peut être prolongé.".into()))
+        .ok_or_else(|| {
+            AppError::Conflict("Seul un abonnement encore actif peut être prolongé.".into())
+        })
+}
+
+pub async fn start_checkout(
+    state: &AppState,
+    user_id: Uuid,
+    formula_id: Uuid,
+) -> Result<String, AppError> {
+    let secret_key = state
+        .config
+        .stripe_secret_key
+        .as_deref()
+        .ok_or_else(|| AppError::Internal(anyhow::anyhow!("STRIPE_SECRET_KEY is not set")))?;
+
+    let formula = find_formula_on_sale(state, formula_id).await?;
+
+    let session = stripe::create_checkout_session(
+        secret_key,
+        formula.price_cents,
+        &formula.description,
+        &format!("{}/payment/success", state.config.frontend_url),
+        &format!("{}/payment/cancel", state.config.frontend_url),
+        &[
+            ("user_id", user_id.to_string()),
+            ("formula_id", formula_id.to_string()),
+        ],
+    )
+    .await?;
+
+    Ok(session.url)
 }

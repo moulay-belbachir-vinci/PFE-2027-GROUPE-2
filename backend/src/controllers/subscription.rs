@@ -1,6 +1,6 @@
 use axum::{extract::State, http::StatusCode, routing::{get, patch, post}, Json, Router};
 use uuid::Uuid;
-use crate::dtos::subscription_dto::{DeskSaleRequest, ExtendSubscriptionRequest};
+use crate::dtos::subscription_dto::{DeskSaleRequest, ExtendSubscriptionRequest, PurchaseSubscriptionRequest};
 use crate::errors::AppError;
 use crate::extractors::{auth_user::AuthUser, json::AppJson};
 use crate::extractors::json::AppPath;
@@ -9,12 +9,14 @@ use crate::models::subscription::Subscription;
 use crate::services::subscription_service;
 use crate::state::AppState;
 use crate::repositories::subscription_repository;
+use serde_json::{json, Value};
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/subscriptions/desk", post(sell_at_desk))
         .route("/subscriptions/:id/extend", patch(extend))
         .route("/subscriptions/me", get(get_mine))
+        .route("/subscriptions/checkout", post(checkout))
 }
 
 async fn sell_at_desk(
@@ -41,7 +43,7 @@ async fn extend(
 
     if !payload.is_valid() {
         return Err(AppError::Validation(
-            "Le nombre de jorus être compris entre 1 et 365".into(),
+            "Le nombre de jours être compris entre 1 et 365".into(),
         ))
     }
 
@@ -55,4 +57,17 @@ async fn get_mine(
 ) -> Result<Json<Vec<Subscription>>, AppError> {
     let subscriptions = subscription_repository::find_by_user(&state.db, auth.id).await?;
     Ok(Json(subscriptions))
+}
+
+async fn checkout(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    AppJson(payload): AppJson<PurchaseSubscriptionRequest>,
+) -> Result<Json<Value>, AppError> {
+    let url = subscription_service::start_checkout(
+        &state,
+        auth.id,
+        payload.formula_id,
+    ).await?;
+    Ok(Json(json!({ "url": url })))
 }
