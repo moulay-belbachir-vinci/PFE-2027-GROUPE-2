@@ -72,7 +72,11 @@ pub async fn create_subscription(
 }
 
 /// This method will update the subscription with the extended period
-pub async fn extend_subscription(db: &PgPool, id: Uuid, days: i32) -> Result<Option<Subscription>, sqlx::Error> {
+pub async fn extend_subscription(
+    db: &PgPool,
+    id: Uuid,
+    days: i32,
+) -> Result<Option<Subscription>, sqlx::Error> {
     let sql = format!(
         "UPDATE subscription
          SET end_date = end_date + $2
@@ -109,8 +113,47 @@ pub async fn has_pending_by_user_and_activity(
         "SELECT EXISTS (SELECT 1 FROM subscription
          WHERE user_id = $1 AND activity_id = $2 AND status = 'pending_activation')",
     )
-        .bind(user_id)
-        .bind(activity_id)
-        .fetch_one(db)
-        .await
+    .bind(user_id)
+    .bind(activity_id)
+    .fetch_one(db)
+    .await
+}
+
+/// Uses one session of the client's subscription valid  for this session (right activity, right dates).
+pub async fn consume_session(
+    db: &PgPool,
+    user_id: Uuid,
+    session_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar::<_, Uuid>(
+        "UPDATE subscription s
+         SET remaining_sessions = s.remaining_sessions - 1
+         WHERE s.id = (
+             SELECT sub.id
+             FROM subscription sub
+             JOIN schedule sc ON sc.activity_id = sub.activity_id
+             JOIN session se ON se.schedule_id = sc.id
+             WHERE se.id = $2
+               AND sub.user_id = $1
+               AND sub.status = 'active'
+               AND se.start_datetime::date BETWEEN sub.start_date AND sub.end_date
+               AND (sub.remaining_sessions IS NULL OR sub.remaining_sessions > 0)
+             LIMIT 1
+         )
+         AND (s.remaining_sessions IS NULL OR s.remaining_sessions > 0)
+         RETURNING s.id",
+    )
+    .bind(user_id)
+    .bind(session_id)
+    .fetch_optional(db)
+    .await
+}
+
+/// Gives back one session to a subscription (after a cancellation).
+pub async fn refund_session(db: &PgPool, subscription_id: Uuid) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE subscription SET remaining_sessions = remaining_sessions + 1 WHERE id = $1")
+        .bind(subscription_id)
+        .execute(db)
+        .await?;
+    Ok(())
 }
