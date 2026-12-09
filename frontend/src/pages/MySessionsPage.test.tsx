@@ -111,6 +111,44 @@ describe('MySessionsPage', () => {
     const upcoming = await screen.findByRole('table', { name: 'Séances à venir' })
 
     expect(within(upcoming).getByText('Délai dépassé')).toBeTruthy()
-    expect(within(upcoming).queryByRole('button')).toBeNull()
+    expect(within(upcoming).queryByRole('button', { name: /^Annuler la séance/ })).toBeNull()
+    // seul un certificat médical permet encore d'annuler
+    expect(within(upcoming).getByRole('button', { name: /^Envoyer un certificat médical/ })).toBeTruthy()
+  })
+
+  // ---------- Certificat médical ----------
+
+  it('propose un certificat quand le délai d’annulation est dépassé et annule la séance à l’envoi', async () => {
+    // séance du soir, il est 13h : délai dépassé
+    vi.spyOn(Date, 'now').mockReturnValue(new Date('2099-01-10T13:00:00').getTime())
+    const booked = reservation({ activity_name: 'Aquabike', with_subscription: true })
+    const fetchMock = mockFetch(200, [booked])
+    renderPage()
+    const upcoming = await screen.findByRole('table', { name: 'Séances à venir' })
+    expect(within(upcoming).getByText('Délai dépassé')).toBeTruthy()
+
+    fireEvent.click(within(upcoming).getByRole('button', { name: /^Envoyer un certificat médical pour la séance Aquabike/ }))
+    fireEvent.change(screen.getByLabelText(/^Certificat/), {
+      target: { files: [new File(['%PDF-1.4'], 'certif.pdf', { type: 'application/pdf' })] },
+    })
+    nextResponse(fetchMock, 201, { id: 'c1', status: 'PENDING' })
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer le certificat' }))
+
+    expect(await screen.findByText(/^Certificat envoyé : votre séance Aquabike du .* est annulée et rendue à votre abonnement\.$/)).toBeTruthy()
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/certificates')
+    expect(within(upcoming).queryByText('Aquabike')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Justifier mon absence' })).toBeNull()
+  })
+
+  it('propose un certificat pour une séance passée encore confirmée', async () => {
+    mockFetch(200, [
+      reservation({ activity_name: 'Aquagym', start_datetime: '2020-01-10T18:00:00', end_datetime: '2020-01-10T19:00:00' }),
+      reservation({ activity_name: 'Natation', status: 'CANCELED', start_datetime: '2020-01-11T18:00:00' }),
+    ])
+    renderPage()
+    const history = await screen.findByRole('table', { name: 'Séances passées ou annulées' })
+
+    expect(within(history).getAllByRole('button', { name: /^Envoyer un certificat médical/ })).toHaveLength(1)
+    expect(within(history).getByRole('button', { name: /Aquagym/ })).toBeTruthy()
   })
 })

@@ -21,6 +21,7 @@ import MySessionsPage from './pages/MySessionsPage.tsx';
 import BookSessionPage from './pages/BookSessionPage.tsx';
 import AdminSessionPage from './pages/AdminSessionPage.tsx';
 import NotFoundPage from './pages/NotFoundPage.tsx';
+import AdminCertificatesPage from './pages/AdminCertificatesPage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -85,6 +86,10 @@ const router = createBrowserRouter([
       {
         path: "admin/seances/:sessionId",
         element: <ProtectedRoute minRole="admin"><AdminSessionPage /></ProtectedRoute>,
+      },
+      {
+        path: "admin/certificats",
+        element: <ProtectedRoute minRole="admin"><AdminCertificatesPage /></ProtectedRoute>,
       },
       {
         path: "planning/generate",
