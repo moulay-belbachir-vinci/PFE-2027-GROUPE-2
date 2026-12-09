@@ -5,7 +5,6 @@ use std::collections::HashMap;
 
 #[derive(Debug, Deserialize)]
 pub struct CheckoutSession {
-    pub id: String,
     pub url: String,
 }
 
@@ -22,11 +21,15 @@ pub struct WebhookEventData {
     pub object: CompletedCheckoutSession,
 }
 
+/// this method was updated the 9 December 2026 at 00:09
+/// to let strip know the total amount for a single session 
 #[derive(Debug, Deserialize)]
 pub struct CompletedCheckoutSession {
     pub id: String,
     #[serde(default)]
     pub metadata: HashMap<String, String>,
+    #[serde(default)]
+    pub amount_total: Option<i64>,
 }
 
 pub async fn create_checkout_session(
