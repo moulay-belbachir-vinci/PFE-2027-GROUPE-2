@@ -7,6 +7,9 @@ use crate::repositories::health_repository::{HealthRepository, PgHealthRepositor
 use crate::repositories::notification_repository::{
     NotificationRepository, PgNotificationRepository,
 };
+use crate::repositories::password_reset_repository::{
+    PasswordResetRepository, PgPasswordResetRepository,
+};
 use crate::repositories::user_repository::{PgUserRepository, UserRepository};
 use crate::services::email_service::{EmailService, MailjetEmailService};
 
@@ -17,6 +20,7 @@ pub struct AppState {
     pub users: Arc<dyn UserRepository>,
     pub health: Arc<dyn HealthRepository>,
     pub notifications: Arc<dyn NotificationRepository>,
+    pub password_resets: Arc<dyn PasswordResetRepository>,
     pub email: Arc<dyn EmailService>,
 }
 
@@ -28,6 +32,7 @@ impl AppState {
             users: Arc::new(PgUserRepository::new(db.clone())),
             health: Arc::new(PgHealthRepository::new(db.clone())),
             notifications: Arc::new(PgNotificationRepository::new(db.clone())),
+            password_resets: Arc::new(PgPasswordResetRepository::new(db.clone())),
             email,
             db,
             config,

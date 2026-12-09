@@ -39,6 +39,7 @@ pub async fn create_demo_users_if_enabled(pool: &PgPool) -> anyhow::Result<()> {
     let demo_users = [
         ("client@kineline.be", "client", "Client", Role::Client),
         ("student@kineline.be", "student", "Etudiant", Role::Student),
+        ("jawadtemsa@gmail.com", "client", "Jawad", Role::Client),
     ];
 
     for (email, password, first_name, role) in demo_users {

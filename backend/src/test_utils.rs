@@ -14,6 +14,7 @@ use crate::config::Config;
 use crate::models::role::Role;
 use crate::repositories::health_repository::MockHealthRepository;
 use crate::repositories::notification_repository::MockNotificationRepository;
+use crate::repositories::password_reset_repository::MockPasswordResetRepository;
 use crate::repositories::user_repository::MockUserRepository;
 use crate::services::email_service::MockEmailService;
 use crate::state::AppState;
@@ -50,6 +51,22 @@ pub fn test_app_with_services(
     notifications: MockNotificationRepository,
     email: MockEmailService,
 ) -> Router {
+    test_app_with_all_services(
+        users,
+        health,
+        notifications,
+        MockPasswordResetRepository::new(),
+        email,
+    )
+}
+
+pub fn test_app_with_all_services(
+    users: MockUserRepository,
+    health: MockHealthRepository,
+    notifications: MockNotificationRepository,
+    password_resets: MockPasswordResetRepository,
+    email: MockEmailService,
+) -> Router {
     let db = PgPoolOptions::new()
         .connect_lazy("postgres://test:test@localhost:1/test")
         .expect("lazy pool");
@@ -60,6 +77,7 @@ pub fn test_app_with_services(
         users: Arc::new(users),
         health: Arc::new(health),
         notifications: Arc::new(notifications),
+        password_resets: Arc::new(password_resets),
         email: Arc::new(email),
     })
 }

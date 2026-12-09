@@ -36,6 +36,9 @@ pub trait UserRepository: Send + Sync {
     /// Les comptes qui ont l'un de ces rôles, triés par nom puis prénom (liste vide -> aucun compte).
     async fn find_by_roles(&self, roles: Vec<Role>) -> Result<Vec<UserResponse>, sqlx::Error>;
     async fn find_by_id(&self, id: Uuid) -> Result<Option<UserResponse>, sqlx::Error>;
+    async fn find_by_email(&self, email: &str) -> Result<Option<UserResponse>, sqlx::Error>;
+    async fn find_password_hash_by_id(&self, id: Uuid) -> Result<Option<String>, sqlx::Error>;
+    async fn update_password(&self, id: Uuid, password_hash: &str) -> Result<bool, sqlx::Error>;
     async fn find_credentials_by_email(
         &self,
         email: &str,
@@ -88,6 +91,42 @@ impl UserRepository for PgUserRepository {
         .bind(id)
         .fetch_optional(&self.db)
         .await
+    }
+
+    async fn find_by_email(&self, email: &str) -> Result<Option<UserResponse>, sqlx::Error> {
+        sqlx::query_as::<_, UserResponse>(
+            r#"
+            SELECT id, first_name, last_name, email, birth_date, role
+            FROM users
+            WHERE email = $1
+            "#,
+        )
+        .bind(email)
+        .fetch_optional(&self.db)
+        .await
+    }
+
+    async fn find_password_hash_by_id(&self, id: Uuid) -> Result<Option<String>, sqlx::Error> {
+        sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1")
+            .bind(id)
+            .fetch_optional(&self.db)
+            .await
+    }
+
+    async fn update_password(&self, id: Uuid, password_hash: &str) -> Result<bool, sqlx::Error> {
+        let result = sqlx::query(
+            r#"
+            UPDATE users
+            SET password_hash = $2, updated_at = now()
+            WHERE id = $1
+            "#,
+        )
+        .bind(id)
+        .bind(password_hash)
+        .execute(&self.db)
+        .await?;
+
+        Ok(result.rows_affected() > 0)
     }
 
     async fn find_credentials_by_email(

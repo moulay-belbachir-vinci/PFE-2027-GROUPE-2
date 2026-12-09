@@ -20,6 +20,98 @@ fn escape_html(value: &str) -> String {
         .replace('\'', "&#39;")
 }
 
+fn detail_row(label: &str, value: &str, highlight: bool) -> String {
+    let value_cell = if highlight {
+        format!(
+            "<span style=\"display:inline-block;background:#e0fe08;color:#005258;padding:3px 10px;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:0.4px;\">{}</span>",
+            escape_html(value)
+        )
+    } else {
+        format!(
+            "<span style=\"color:#1e1e1e;font-weight:700;font-size:14px;\">{}</span>",
+            escape_html(value)
+        )
+    };
+
+    format!(
+        "<tr>\
+          <td style=\"padding:10px 14px;border-bottom:1px solid #e8e8e8;color:#666666;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;width:34%;\">{}</td>\
+          <td style=\"padding:10px 14px;border-bottom:1px solid #e8e8e8;\">{value_cell}</td>\
+        </tr>",
+        escape_html(label)
+    )
+}
+
+fn render_kineline_email_shell(
+    heading: &str,
+    first_name: &str,
+    intro: &str,
+    body_block: &str,
+    cta_label: &str,
+    cta_url: &str,
+    footer_note: &str,
+) -> String {
+    format!(
+        r#"<!DOCTYPE html>
+<html lang="fr">
+<body style="margin:0;padding:24px 12px;background-color:#f4f4f4;font-family:'Poppins',Helvetica,Arial,sans-serif;color:#666666;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background-color:#ffffff;border-top:4px solid #e0fe08;">
+    <tr>
+      <td style="background-color:#043a3f;padding:22px 28px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+          <tr>
+            <td style="line-height:0;">
+              <img src="cid:kineline-logo" alt="Kineline" height="34" style="display:block;height:34px;width:auto;border:0;color:#ffffff;font-size:22px;font-weight:800;letter-spacing:1px;" />
+            </td>
+            <td align="right" style="font-size:11px;font-weight:700;letter-spacing:1px;color:#e4ded4;text-transform:uppercase;">
+              Espace Client
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px;">
+        <h2 style="margin:0 0 14px;color:#005258;font-size:20px;font-weight:800;line-height:1.2;text-transform:uppercase;letter-spacing:0.4px;">
+          {heading}
+        </h2>
+        <p style="margin:0 0 10px;color:#1e1e1e;font-size:15px;font-weight:600;">
+          Bonjour {name},
+        </p>
+        <p style="margin:0 0 20px;color:#666666;font-size:15px;line-height:1.6;">
+          {intro}
+        </p>
+        {body_block}
+        <table role="presentation" cellspacing="0" cellpadding="0">
+          <tr>
+            <td style="background-color:#e0fe08;">
+              <a href="{cta_url}" style="display:inline-block;padding:12px 22px;color:#005258;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;text-decoration:none;">
+                {cta_label}
+              </a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="background-color:#022a2e;padding:16px 28px;color:#e4ded4;font-size:12px;line-height:1.5;">
+        <strong style="color:#ffffff;">KineLine</strong> · Chaussée de Bruxelles, Waterloo<br />
+        {footer_note}
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"#,
+        heading = escape_html(heading),
+        name = escape_html(first_name),
+        intro = escape_html(intro),
+        body_block = body_block,
+        cta_label = escape_html(cta_label),
+        cta_url = escape_html(cta_url),
+        footer_note = escape_html(footer_note),
+    )
+}
+
 fn build_recap_html(
     first_name: &str,
     heading: &str,
@@ -28,41 +120,86 @@ fn build_recap_html(
     date: &str,
     start: &str,
     end: &str,
+    frontend_url: &str,
     details: &[(&str, &str)],
 ) -> String {
-    let rows: String = details
-        .iter()
-        .map(|(label, val)| {
-            format!(
-                "<tr><td style=\"padding:6px 12px;color:#555;\">{}</td><td style=\"padding:6px 12px;font-weight:600;\">{}</td></tr>",
-                escape_html(label),
-                escape_html(val)
-            )
-        })
-        .collect();
+    let mut rows = String::new();
+    rows.push_str(&detail_row("Cours", activity, false));
+    rows.push_str(&detail_row("Date", date, false));
+    rows.push_str(&detail_row("Horaire", &format!("{start} - {end}"), false));
+    for (label, val) in details {
+        rows.push_str(&detail_row(label, val, *label == "Statut"));
+    }
 
-    format!(
-        r#"<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1f2937;">
-  <h2 style="color:#0f5c5c;">{heading}</h2>
-  <p>Bonjour {name},</p>
-  <p>{intro}</p>
-  <table style="width:100%;border-collapse:collapse;background:#f9fafb;border:1px solid #e5e7eb;margin:16px 0;">
-    <tr><td style="padding:6px 12px;color:#555;">Cours</td><td style="padding:6px 12px;font-weight:600;">{activity}</td></tr>
-    <tr><td style="padding:6px 12px;color:#555;">Date</td><td style="padding:6px 12px;font-weight:600;">{date}</td></tr>
-    <tr><td style="padding:6px 12px;color:#555;">Horaire</td><td style="padding:6px 12px;font-weight:600;">{start} - {end}</td></tr>
-    {rows}
-  </table>
-  <p style="font-size:13px;color:#6b7280;">L'équipe KineLine</p>
-</div>"#,
-        heading = escape_html(heading),
-        name = escape_html(first_name),
-        intro = escape_html(intro),
-        activity = escape_html(activity),
-        date = escape_html(date),
-        start = escape_html(start),
-        end = escape_html(end),
-        rows = rows,
+    let body_block = format!(
+        r#"<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f4f4;border-left:4px solid #005258;margin:0 0 24px;">
+          {rows}
+        </table>"#
+    );
+    let cta_url = format!("{}/mes-seances", frontend_url.trim_end_matches('/'));
+
+    render_kineline_email_shell(
+        heading,
+        first_name,
+        intro,
+        &body_block,
+        "Voir mes séances »",
+        &cta_url,
+        "Cet e-mail a été envoyé automatiquement suite à une mise à jour de votre planning.",
     )
+}
+
+/// Envoie le code temporaire de réinitialisation de mot de passe par e-mail (charte Kineline).
+pub async fn send_password_reset_code_email(
+    state: &AppState,
+    to_email: &str,
+    first_name: &str,
+    last_name: &str,
+    code: &str,
+) -> anyhow::Result<()> {
+    let subject = "Code de réinitialisation de votre mot de passe — KineLine";
+    let intro = "Vous avez demandé la réinitialisation de votre mot de passe. Saisissez le code ci-dessous dans l'application (valable 15 minutes) :";
+    let text_body = format!(
+        "Bonjour {first_name},\n\n{intro}\n\nCode de vérification : {code}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail.\n\nL'équipe KineLine"
+    );
+
+    let body_block = format!(
+        r#"<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f4f4;border-left:4px solid #005258;margin:0 0 24px;">
+          <tr>
+            <td style="padding:20px;text-align:center;">
+              <div style="font-size:11px;font-weight:700;letter-spacing:1px;color:#666666;text-transform:uppercase;margin-bottom:8px;">
+                Votre code de vérification
+              </div>
+              <div style="display:inline-block;background-color:#e0fe08;color:#005258;padding:10px 24px;font-size:28px;font-weight:800;letter-spacing:6px;">
+                {code}
+              </div>
+              <div style="font-size:12px;color:#666666;margin-top:10px;">
+                Valable pendant 15 minutes · usage unique
+              </div>
+            </td>
+          </tr>
+        </table>"#,
+        code = escape_html(code),
+    );
+    let cta_url = format!(
+        "{}/mot-de-passe-oublie",
+        state.config.frontend_url.trim_end_matches('/')
+    );
+    let html_body = render_kineline_email_shell(
+        "Réinitialisation du mot de passe",
+        first_name,
+        intro,
+        &body_block,
+        "Saisir mon code »",
+        &cta_url,
+        "Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail.",
+    );
+    let full_name = format!("{first_name} {last_name}");
+
+    state
+        .email
+        .send_email(to_email, &full_name, subject, &text_body, &html_body)
+        .await
 }
 
 async fn persist_and_email(
@@ -121,6 +258,7 @@ async fn persist_and_email(
         &date,
         &start,
         &end,
+        &state.config.frontend_url,
         extra_details,
     );
     let full_name = format!("{} {}", user.first_name, user.last_name);
@@ -287,6 +425,7 @@ pub async fn notify_session_canceled(state: &AppState, reservations: &[Reservati
             &date,
             &start,
             &end,
+            &state.config.frontend_url,
             &[("Statut", "Séance annulée"), ("Crédit", refund_label)],
         );
         let full_name = format!("{} {}", user.first_name, user.last_name);
@@ -314,6 +453,7 @@ mod tests {
     use crate::dtos::user_response::UserResponse;
     use crate::repositories::health_repository::MockHealthRepository;
     use crate::repositories::notification_repository::MockNotificationRepository;
+    use crate::repositories::password_reset_repository::MockPasswordResetRepository;
     use crate::repositories::user_repository::MockUserRepository;
     use crate::services::email_service::MockEmailService;
     use crate::test_utils::test_config;
@@ -332,6 +472,7 @@ mod tests {
             users: Arc::new(users),
             health: Arc::new(MockHealthRepository::new()),
             notifications: Arc::new(notifications),
+            password_resets: Arc::new(MockPasswordResetRepository::new()),
             email: Arc::new(email),
         }
     }
@@ -400,6 +541,10 @@ mod tests {
                     && text.contains("Aquabike")
                     && text.contains("10/02/2027")
                     && html.contains("18:30 - 19:15")
+                    && html.contains("cid:kineline-logo")
+                    && html.contains("#005258")
+                    && html.contains("#e0fe08")
+                    && html.contains("#043a3f")
             })
             .returning(|_, _, _, _, _| Ok(()));
 

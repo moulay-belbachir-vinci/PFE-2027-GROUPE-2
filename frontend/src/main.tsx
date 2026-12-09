@@ -6,6 +6,7 @@ import App from './App.tsx'
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import ActivitiesPages from './pages/ActivitiesPage.tsx';
 import LoginPage from './pages/LoginPage.tsx';
+import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx';
 import DesignPage from './pages/DesignPage.tsx';
 import ProtectedRoute from './components/ProtectedRoute.tsx';
 import ClientSpacePage from './pages/ClientSpacePage.tsx';
@@ -41,6 +42,10 @@ const router = createBrowserRouter([
       {
         path: "login",
         element: <LoginPage />,
+      },
+      {
+        path: "mot-de-passe-oublie",
+        element: <ForgotPasswordPage />,
       },
       {
         path: "design",

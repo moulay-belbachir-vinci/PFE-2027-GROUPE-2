@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use base64::{engine::general_purpose::STANDARD as BASE64_STANDARD, Engine as _};
 use reqwest::Client;
 use serde_json::json;
 
@@ -8,6 +9,7 @@ use crate::config::MailjetConfig;
 use mockall::automock;
 
 const MAILJET_SEND_URL: &str = "https://api.mailjet.com/v3.1/send";
+const KINELINE_LOGO_PNG: &[u8] = include_bytes!("../../assets/kineline-logo-white.png");
 
 /// Service d'envoi d'e-mails, mockable dans les tests unitaires.
 #[cfg_attr(test, automock)]
@@ -70,6 +72,14 @@ impl EmailService for MailjetEmailService {
                     "Subject": subject,
                     "TextPart": text_body,
                     "HTMLPart": html_body,
+                    "InlinedAttachments": [
+                        {
+                            "ContentType": "image/png",
+                            "Filename": "kineline-logo.png",
+                            "ContentID": "kineline-logo",
+                            "Base64Content": BASE64_STANDARD.encode(KINELINE_LOGO_PNG),
+                        }
+                    ],
                 }
             ]
         });
