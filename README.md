@@ -1,7 +1,6 @@
-# Kineline — starter
+# Kineline
 
-Squelette minimal : **Rust** (Axum + SQLx) · **React + Vite** (TypeScript) · **PostgreSQL**, branchés ensemble.
-Pas de logique métier : seulement une route `/api/health` qui prouve que Frontend → Backend → DB communiquent.
+Plateforme de réservation de séances (aquagym, aquabike…) : **Rust** (Axum + SQLx) · **React + Vite** (TypeScript) · **PostgreSQL** · **MinIO** (stockage de fichiers compatible S3).
 
 ## Lancer tout (Docker)
 
@@ -9,17 +8,18 @@ Pas de logique métier : seulement une route `/api/health` qui prouve que Fronte
 docker compose up --build
 ```
 
-- App web : http://localhost:3000 → doit afficher « API : ok · Base de données : ok »
+- App web : http://localhost:3000
 - API : http://localhost:8080/api/health
 - PostgreSQL : `localhost:5432` (user / mot de passe / base : `kineline`)
+- MinIO : API S3 http://localhost:9000, console http://localhost:9001 (`kineline` / `kineline-secret`)
 
-Remettre la base à zéro : `docker compose down -v`
+Remettre la base et les fichiers à zéro : `docker compose down -v`
 
 ## Développer en local
 
 ```bash
-# 1. Base de données
-docker compose up db
+# 1. Base de données + stockage de fichiers
+docker compose up db minio
 
 # 2. Backend
 cd backend && cp .env.example .env && cargo run
@@ -44,6 +44,11 @@ Chaque composant a son propre `.env.example`. Copiez-le en `.env` pour personnal
 | `POSTGRES_USER`     | `kineline`  | Utilisateur de la base                |
 | `POSTGRES_PASSWORD` | `kineline`  | Mot de passe de la base               |
 | `POSTGRES_DB`       | `kineline`  | Nom de la base                        |
+| `DB_PORT`           | `5432`      | Port de PostgreSQL sur la machine hôte |
+| `S3_ACCESS_KEY`     | `kineline`  | Identifiant MinIO (et du backend en Docker) |
+| `S3_SECRET_KEY`     | `kineline-secret` | Mot de passe MinIO (8 caractères minimum) |
+| `S3_BUCKET`         | `kineline`  | Bucket des fichiers (créé par le backend au démarrage) |
+| `MINIO_PORT` / `MINIO_CONSOLE_PORT` | `9000` / `9001` | Ports de MinIO sur la machine hôte |
 
 ### Backend (`backend/.env.example`) — lancement local `cargo run`
 
@@ -57,6 +62,14 @@ Chaque composant a son propre `.env.example`. Copiez-le en `.env` pour personnal
 | `ADMIN_EMAIL`             | `admin@kineline.be`                                        | Email de l'utilisateur admin créé au démarrage (seed)                |
 | `ADMIN_PASSWORD`          | `admin`                                                    | Mot de passe de cet admin. **À changer** hors développement          |
 | `SEED_DEMO_USERS`         | `true` (absent = désactivé)                                | Crée `client@kineline.be` / `client` et `student@kineline.be` / `student`. **Dev uniquement** |
+| `FRONTEND_URL`            | `http://localhost:5173`                                    | Adresse du frontend (liens dans les emails, retour après paiement Stripe) |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | *(absentes)*                           | Paiement en ligne Stripe. Sans elles, le paiement en ligne est indisponible |
+| `MAILJET_API_KEY` / `MAILJET_API_SECRET` | *(commentées)*                              | Envoi des emails. Absentes = les emails sont seulement écrits dans les logs |
+| `MAILJET_SENDER_EMAIL` / `MAILJET_SENDER_NAME` | `noreply@kineline.be` / `KineLine`    | Expéditeur des emails                                                |
+| `S3_ENDPOINT`             | `http://localhost:9000`                                    | Adresse de MinIO / S3 (`http://minio:9000` en Docker)                |
+| `S3_REGION`               | `us-east-1`                                                | Région S3 (indifférente pour MinIO)                                  |
+| `S3_BUCKET`               | `kineline`                                                 | Bucket des fichiers, créé au démarrage s'il n'existe pas             |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | `kineline` / `kineline-secret`                     | Identifiants MinIO / S3                                              |
 
 Générer un secret JWT, par exemple : `openssl rand -base64 48`.
 
@@ -83,9 +96,9 @@ et les routes sont appelées en mémoire (`tower::ServiceExt::oneshot`). Les tes
 
 ### Tests d'intégration (`.http`) — contre l'API lancée
 
-Fichiers `backend/tests/{health,auth,users}.http`, au format du client HTTP JetBrains (RustRover / IntelliJ) avec assertions.
+Fichiers `backend/tests/*.http` (`health`, `auth`, `users`, `reservations`, `subscriptions`, `payments`, `certificates`), au format du client HTTP JetBrains (RustRover / IntelliJ) avec assertions.
 
-1. Lancer la base et le backend (`docker compose up db` puis `cargo run`).
+1. Lancer la base, MinIO et le backend (`docker compose up db minio` puis `cargo run`).
 2. Ouvrir un fichier `.http`, choisir l'environnement **dev** (défini dans `backend/tests/http-client.env.json`).
 3. *Run all requests in file* : chaque requête affiche ses tests ✅/❌.
 
@@ -153,22 +166,40 @@ Les handlers renvoient `Result<..., AppError>`. Toutes les erreurs ont le même 
 - `?` convertit automatiquement les erreurs `sqlx` et `anyhow` en 500.
 - Renvoyer une erreur métier : `return Err(AppError::NotFound("Séance introuvable".into()));`
 
+## Stockage de fichiers (MinIO / S3)
+
+Les fichiers envoyés par les utilisateurs (certificats médicaux) ne sont pas dans PostgreSQL : ils sont dans le bucket MinIO, et la base ne garde que leur clé (ex. `medical-certificates/<id>.pdf`).
+
+- Le backend y accède via le trait `FileStorage` (`backend/src/services/storage_service.rs`) : `state.storage.put / get / delete`. En test, c'est `MockFileStorage`.
+- MinIO n'est jamais exposé au navigateur : les fichiers passent par l'API (ex. `GET /api/certificates/:id/file`, admin uniquement).
+- L'image `minio/minio` n'est plus publiée sur Docker Hub (projet archivé) : `docker-compose.yaml` utilise `cgr.dev/chainguard/minio`.
+- Passer sur un vrai S3 (AWS, OVH, Scaleway…) : changer seulement les variables `S3_*`.
+
 ## Structure
 
 ```
 backend/
-  src/main.rs              # serveur + connexion DB + route /api/health
-  migrations/0001_init.sql # schéma SQL (à définir en groupe)
+  src/main.rs              # démarrage : config, base, seed, stockage S3, serveur
+  src/app.rs               # toutes les routes /api
+  src/controllers/         # une route = un handler (+ ses tests unitaires)
+  src/services/            # logique métier, emails, stockage de fichiers
+  src/repositories/        # requêtes SQL
+  src/models/, src/dtos/   # types lus en base / reçus et renvoyés en JSON
+  migrations/              # schéma SQL, joué automatiquement au démarrage
+  tests/*.http             # tests d'intégration contre l'API lancée
 frontend/
-  src/App.tsx              # écran de test qui appelle /api/health
-  vite.config.ts           # proxy /api en dev
+  src/main.tsx             # routes de l'application
+  src/pages/               # une page = un écran
+  src/components/kineline/ # design system (boutons, champs, tableaux…)
+  src/services/            # appels à l'API (apiClient.ts ajoute le token)
+  vite.config.ts           # proxy /api en dev + config des tests
   nginx.conf               # serveur statique + proxy /api en Docker
-  Dockerfile               # build Vite → image nginx
-docker-compose.yaml        # db + backend + frontend
+docker-compose.yaml        # db + minio + backend + frontend
 ```
 
 ## Où ajouter quoi
 
-- **Tables** : nouveau fichier `backend/migrations/0003_xxx.sql` (joué automatiquement au démarrage). **Ne jamais modifier une migration déjà mergée** : SQLx refuse de démarrer si son contenu change ; créer une nouvelle migration à la place
+- **Tables** : nouveau fichier `backend/migrations/<numéro suivant>_xxx.sql` (joué automatiquement au démarrage). Vérifier sur `develop` le dernier numéro utilisé avant de merger : deux migrations avec le même numéro entrent en conflit. **Ne jamais modifier une migration déjà mergée** : SQLx refuse de démarrer sur toute base où elle a déjà été jouée (« migration N was previously applied but has been modified ») ; créer une nouvelle migration à la place
 - **Routes API** : un module dans `backend/src/controllers/`, branché dans `backend/src/app.rs`
-- **Écrans** : à partir de `frontend/src/App.tsx`
+- **Fichiers** : `state.storage` (voir « Stockage de fichiers »)
+- **Écrans** : une page dans `frontend/src/pages/`, déclarée dans `frontend/src/main.tsx`
