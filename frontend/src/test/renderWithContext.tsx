@@ -26,6 +26,7 @@ function renderWithContext(routes: RouteObject[], options: { context?: Partial<C
     activities: [],
     sessions: [],
     onPlanningSessionAdd: vi.fn(),
+    refreshSessions: vi.fn(),
     user: null,
     authLoading: false,
     login: vi.fn(),

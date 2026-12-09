@@ -17,6 +17,8 @@ import ClientsPage from './pages/ClientsPage.tsx';
 import GeneratePage from './pages/GeneratePage.tsx';
 import HomePage from './pages/HomePage.tsx';
 import MySessionsPage from './pages/MySessionsPage.tsx';
+import BookSessionPage from './pages/BookSessionPage.tsx';
+import AdminSessionPage from './pages/AdminSessionPage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -55,6 +57,10 @@ const router = createBrowserRouter([
         element: <ProtectedRoute roles={['client']}><MySessionsPage /></ProtectedRoute>,
       },
       {
+        path: "planning/:sessionId/reserver",
+        element: <ProtectedRoute roles={['client']}><BookSessionPage /></ProtectedRoute>,
+      },
+      {
         path: "etudiant",
         element: <ProtectedRoute minRole="student"><StudentSpacePage /></ProtectedRoute>,
       },
@@ -69,6 +75,10 @@ const router = createBrowserRouter([
       {
         path: "admin/utilisateurs",
         element: <ProtectedRoute minRole="admin"><AdminUsersPage /></ProtectedRoute>,
+      },
+      {
+        path: "admin/seances/:sessionId",
+        element: <ProtectedRoute minRole="admin"><AdminSessionPage /></ProtectedRoute>,
       },
       {
         path: "planning/generate",

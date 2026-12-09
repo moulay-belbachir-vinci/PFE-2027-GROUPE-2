@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 
 import { Button, Table, type TableColumn } from '../components/kineline'
-import { getMyReservations } from '../services/reservations'
+import { cancelReservation, getMyReservations } from '../services/reservations'
 import type { Context } from '../types/context'
 import type { Reservation } from '../types/reservation'
+import { canCancel, reservationErrorMessage } from '../utils/reservation'
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -40,6 +41,10 @@ const MySessionsPage = () => {
   const [reservations, setReservations] = useState<Reservation[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [confirmId, setConfirmId] = useState<string | null>(null) // réservation dont on demande de confirmer l'annulation
+  const [cancelingId, setCancelingId] = useState<string | null>(null) // réservation en cours d'annulation
+  const [cancelError, setCancelError] = useState('')
+  const [status, setStatus] = useState('') // confirmation de la dernière annulation
 
   useEffect(() => {
     let ignore = false
@@ -66,6 +71,60 @@ const MySessionsPage = () => {
     .sort(byStart)
   const history = reservations.filter((r) => !upcoming.includes(r)).sort((a, b) => byStart(b, a))
 
+  // UC08 : le client annule sa réservation (le backend vérifie le délai)
+  const cancel = async (reservation: Reservation) => {
+    setCancelError('')
+    setStatus('')
+    setCancelingId(reservation.id)
+    try {
+      // pas de mise à jour « optimiste » : la ligne change seulement quand le backend a accepté
+      const canceled = await cancelReservation(reservation.id)
+      setReservations((reservations) => reservations.map((r) => (r.id === canceled.id ? canceled : r)))
+      setStatus(`Votre séance ${canceled.activity_name} du ${formatDate(canceled.start_datetime)} est annulée.`)
+    } catch (error) {
+      setCancelError(reservationErrorMessage(error))
+    } finally {
+      setCancelingId(null)
+      setConfirmId(null)
+    }
+  }
+
+  // Séances à venir : toutes confirmées, donc la colonne « Statut » laisse sa place à l'annulation
+  const upcomingColumns: TableColumn<Reservation>[] = [
+    ...COLUMNS.filter((column) => column.key !== 'status'),
+    {
+      key: 'cancel',
+      header: 'Annulation',
+      className: 'w-40 sm:w-56',
+      render: (r) => {
+        // matin : jusqu'à la veille 20h ; après-midi et soir : jusqu'à 12h le jour même
+        if (!canCancel(r.start_datetime, now)) return <span className="text-sm">Délai dépassé</span>
+        if (confirmId !== r.id) {
+          return (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setConfirmId(r.id)}
+              aria-label={`Annuler la séance ${r.activity_name} du ${formatDate(r.start_datetime)}`}
+            >
+              Annuler
+            </Button>
+          )
+        }
+        return (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={() => cancel(r)} disabled={cancelingId === r.id}>
+              {cancelingId === r.id ? 'Annulation…' : 'Confirmer'}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setConfirmId(null)} disabled={cancelingId === r.id}>
+              Garder
+            </Button>
+          </div>
+        )
+      },
+    },
+  ]
+
   return (
     <main className="mx-auto flex max-w-kl flex-col gap-10 px-6 py-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -87,10 +146,21 @@ const MySessionsPage = () => {
 
       {!loading && !error && (
         <>
+          {cancelError && (
+            <p role="alert" className="m-0 border-l-6 border-red-700 bg-red-50 px-4 py-3 font-medium text-red-700">
+              {cancelError}
+            </p>
+          )}
+
+          {/* role="status" : la confirmation est annoncée par les lecteurs d'écran */}
+          <p role="status" className="m-0 font-medium text-kl-teal empty:hidden">
+            {status}
+          </p>
+
           <section className="flex flex-col gap-4">
             <h2 className="text-[23px]">À venir</h2>
             <Table
-              columns={COLUMNS}
+              columns={upcomingColumns}
               rows={upcoming}
               rowKey={(r) => r.id}
               caption="Séances à venir"

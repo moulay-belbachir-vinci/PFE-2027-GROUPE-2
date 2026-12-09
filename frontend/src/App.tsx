@@ -108,6 +108,7 @@ const App = () => {
     activities,
     sessions,
     onPlanningSessionAdd,
+    refreshSessions: InitPlanningSessions,
     user,
     authLoading,
     login,

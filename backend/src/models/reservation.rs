@@ -14,12 +14,26 @@ pub struct Reservation {
     pub user_id: Uuid,
     pub session_id: Uuid,
     pub with_subscription: bool,
+    /// L'abonnement qui a payé la séance (None si elle est réservée à l'unité) :
+    /// c'est à lui qu'on rend le crédit si la réservation est annulée.
+    pub subscription_id: Option<Uuid>,
     pub status: String,
     pub created_at: DateTime<Utc>,
     // --- infos de la séance (viennent des tables session / activity) ---
     pub activity_name: String,
     pub start_datetime: NaiveDateTime,
     pub end_datetime: NaiveDateTime,
+}
+
+/// Un inscrit à une séance : sa réservation + son nom (liste vue par l'admin, UC19).
+#[derive(Debug, Serialize, FromRow)]
+pub struct Participant {
+    pub reservation_id: Uuid,
+    pub user_id: Uuid,
+    pub first_name: String,
+    pub last_name: String,
+    pub email: String,
+    pub with_subscription: bool,
 }
 
 /// Ce que la couche réservation a besoin de savoir sur une séance.
