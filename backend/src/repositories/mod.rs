@@ -7,3 +7,5 @@ pub mod reservation_repository;
 pub mod formula_repository;
 pub mod subscription_repository;
 pub mod payment_repository;
+pub mod notification_repository;
+pub mod password_reset_repository;

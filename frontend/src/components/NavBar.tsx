@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom"
 
 import { Button, Header, ProfileMenu, type NavItem, type ProfileMenuItem } from "./kineline";
+import { NotificationBell } from "./NotificationBell";
 import { ROLE_LABELS, type User } from "../types/auth";
 
 interface Props {
@@ -49,12 +50,17 @@ const Navbar = ({ user, onLogout }: Props) => {
     }
 
     const action = user
-        ? <ProfileMenu
-            name={`${user.first_name} ${user.last_name}`}
-            subtitle={ROLE_LABELS[user.role]}
-            items={profileItems(user)}
-            onLogout={handleLogout}
-          />
+        ? (
+            <div className="flex items-center gap-3">
+                <NotificationBell userId={user.id} />
+                <ProfileMenu
+                    name={`${user.first_name} ${user.last_name}`}
+                    subtitle={ROLE_LABELS[user.role]}
+                    items={profileItems(user)}
+                    onLogout={handleLogout}
+                />
+            </div>
+        )
         : <Button size="sm" to="/login">Connexion</Button>;
 
     return <Header items={MENU_ITEMS} action={action} />;

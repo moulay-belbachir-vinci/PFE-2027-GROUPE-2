@@ -7,3 +7,4 @@ pub mod subscription;
 pub mod payment;
 pub mod formula;
 pub mod reservation;
+pub mod notification;

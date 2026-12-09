@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useOutletContext } from 'react-router-dom'
+import { Link, Navigate, useLocation, useOutletContext } from 'react-router-dom'
 
 import { Button, PasswordField, TextField } from '../components/kineline'
 import { ApiError } from '../services/apiClient'
 import type { Context } from '../types/context'
 
-/** `state` posé par <ProtectedRoute> quand il renvoie ici : la page demandée avant la connexion. */
+/** `state` posé par <ProtectedRoute> ou par la réinitialisation de mot de passe. */
 interface LoginState {
   from?: string
+  passwordResetSuccess?: boolean
 }
 
 const LoginPage = () => {
@@ -45,6 +46,11 @@ const LoginPage = () => {
       <h1 className="text-4xl">Connexion</h1>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        {(location.state as LoginState | null)?.passwordResetSuccess && !error && (
+          <p className="m-0 border-l-6 border-kl-teal bg-kl-grey-100 px-4 py-3 font-medium text-kl-teal">
+            Mot de passe modifié avec succès. Vous pouvez maintenant vous connecter.
+          </p>
+        )}
         {error && (
           <p role="alert" className="m-0 border-l-6 border-red-700 bg-red-50 px-4 py-3 font-medium text-red-700">
             {error}
@@ -72,6 +78,13 @@ const LoginPage = () => {
         <Button type="submit" fullWidth disabled={submitting || !email || !password}>
           {submitting ? 'Connexion…' : 'Se connecter'}
         </Button>
+
+        <Link
+          to="/mot-de-passe-oublie"
+          className="text-center text-sm font-semibold text-kl-teal underline hover:text-kl-teal-dark"
+        >
+          Mot de passe oublié ?
+        </Link>
       </form>
     </main>
   )

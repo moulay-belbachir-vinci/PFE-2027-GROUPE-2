@@ -9,3 +9,4 @@ pub mod update_role_request;
 pub mod create_staff_request;
 pub mod reservation_request;
 pub mod admin_reservation_request;
+pub mod password_request;

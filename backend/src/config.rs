@@ -1,13 +1,29 @@
 use anyhow::Context;
 
 #[derive(Clone)]
+pub struct MailjetConfig {
+    pub api_key: String,
+    pub api_secret: String,
+    pub sender_email: String,
+    pub sender_name: String,
+}
+
+#[derive(Clone)]
 pub struct Config {
     pub jwt_secret: String,
     pub jwt_expiration_seconds: Option<u64>, // None = pas d'expiration
     pub port: u16,
+    pub mailjet: Option<MailjetConfig>,
     pub stripe_secret_key: Option<String>,
     pub stripe_webhook_secret: Option<String>,
     pub frontend_url: String,
+}
+
+fn non_empty_env(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty())
 }
 
 impl Config {
@@ -30,6 +46,21 @@ impl Config {
             Err(_) => 8080,
         };
 
+        let mailjet = match (
+            non_empty_env("MAILJET_API_KEY"),
+            non_empty_env("MAILJET_API_SECRET"),
+            non_empty_env("MAILJET_SENDER_EMAIL"),
+        ) {
+            (Some(api_key), Some(api_secret), Some(sender_email)) => Some(MailjetConfig {
+                api_key,
+                api_secret,
+                sender_email,
+                sender_name: non_empty_env("MAILJET_SENDER_NAME")
+                    .unwrap_or_else(|| "KineLine".to_owned()),
+            }),
+            _ => None,
+        };
+
         let stripe_secret_key = std::env::var("STRIPE_SECRET_KEY")
             .ok()
             .map(|v| v.trim().to_string());
@@ -42,6 +73,7 @@ impl Config {
             jwt_secret,
             jwt_expiration_seconds,
             port,
+            mailjet,
             stripe_secret_key,
             stripe_webhook_secret,
             frontend_url,

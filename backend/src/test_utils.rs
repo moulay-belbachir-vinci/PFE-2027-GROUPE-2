@@ -13,7 +13,10 @@ use crate::app::build_router;
 use crate::config::Config;
 use crate::models::role::Role;
 use crate::repositories::health_repository::MockHealthRepository;
+use crate::repositories::notification_repository::MockNotificationRepository;
+use crate::repositories::password_reset_repository::MockPasswordResetRepository;
 use crate::repositories::user_repository::MockUserRepository;
+use crate::services::email_service::MockEmailService;
 use crate::state::AppState;
 use crate::utils::jwt::create_token;
 
@@ -24,6 +27,7 @@ pub fn test_config() -> Config {
         jwt_secret: TEST_JWT_SECRET.to_owned(),
         jwt_expiration_seconds: Some(3600),
         port: 0,
+        mailjet: None,
         stripe_secret_key: None,
         stripe_webhook_secret: None,
         frontend_url: "http://localhost:5173".to_owned(),
@@ -33,6 +37,36 @@ pub fn test_config() -> Config {
 /// Construit l'application avec des repositories mockés
 /// Le pool PostgreSQL est "lazy" : aucune connexion n'est ouverte tant qu'il n'est pas utilisé
 pub fn test_app(users: MockUserRepository, health: MockHealthRepository) -> Router {
+    test_app_with_services(
+        users,
+        health,
+        MockNotificationRepository::new(),
+        MockEmailService::new(),
+    )
+}
+
+pub fn test_app_with_services(
+    users: MockUserRepository,
+    health: MockHealthRepository,
+    notifications: MockNotificationRepository,
+    email: MockEmailService,
+) -> Router {
+    test_app_with_all_services(
+        users,
+        health,
+        notifications,
+        MockPasswordResetRepository::new(),
+        email,
+    )
+}
+
+pub fn test_app_with_all_services(
+    users: MockUserRepository,
+    health: MockHealthRepository,
+    notifications: MockNotificationRepository,
+    password_resets: MockPasswordResetRepository,
+    email: MockEmailService,
+) -> Router {
     let db = PgPoolOptions::new()
         .connect_lazy("postgres://test:test@localhost:1/test")
         .expect("lazy pool");
@@ -42,6 +76,9 @@ pub fn test_app(users: MockUserRepository, health: MockHealthRepository) -> Rout
         config: test_config(),
         users: Arc::new(users),
         health: Arc::new(health),
+        notifications: Arc::new(notifications),
+        password_resets: Arc::new(password_resets),
+        email: Arc::new(email),
     })
 }
 
