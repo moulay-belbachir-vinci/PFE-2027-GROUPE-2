@@ -126,7 +126,7 @@ const MySessionsPage = () => {
   ]
 
   return (
-    <main className="mx-auto flex max-w-kl flex-col gap-10 px-6 py-16">
+    <main className="flex flex-col gap-10 px-6 py-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
           <span className="text-sm font-bold tracking-[0.12em] text-kl-teal uppercase">Bonjour {user?.first_name}</span>
