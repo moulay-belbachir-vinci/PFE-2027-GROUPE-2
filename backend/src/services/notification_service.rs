@@ -342,6 +342,7 @@ mod tests {
             user_id,
             session_id: Uuid::now_v7(),
             with_subscription,
+            subscription_id: None,
             status: "CONFIRMED".into(),
             created_at: Utc::now(),
             activity_name: "Aquabike".into(),

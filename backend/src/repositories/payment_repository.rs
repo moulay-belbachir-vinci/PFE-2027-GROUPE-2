@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use sqlx::{PgConnection, PgPool};
+use sqlx::{FromRow, PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::models::payment::{Payment, PaymentStatus, PaymentType};
@@ -23,9 +23,21 @@ pub struct NewPayment {
     pub paid_at: Option<DateTime<Utc>>,
 }
 
+/// The struct needed to create a single session pay check
+#[derive(Debug, FromRow)]
+pub struct SingleSessionToPay {
+    pub user_id: Uuid,
+    pub status: String,
+    pub with_subscription: bool,
+    pub price_cents: Option<i32>,
+}
+
 /// Creates a payment. Takes a connection so it can run in the same transaction
 /// as the creation of the subscription.
-pub async fn create_payment(conn: &mut PgConnection, payment: NewPayment) -> Result<Payment, sqlx::Error> {
+pub async fn create_payment(
+    conn: &mut PgConnection,
+    payment: NewPayment,
+) -> Result<Payment, sqlx::Error> {
     let sql = format!(
         "INSERT INTO payment (id, user_id, subscription_id, reservation_id, amount_cents,
                               payment_type, status, stripe_session_id, recorded_by, paid_at)
@@ -44,6 +56,50 @@ pub async fn create_payment(conn: &mut PgConnection, payment: NewPayment) -> Res
         .bind(payment.stripe_session_id)
         .bind(payment.recorded_by)
         .bind(payment.paid_at)
+        .fetch_one(conn)
+        .await
+}
+
+/// Try to find if a payment exist by the stripe id (id from the current pay session)
+pub async fn exists_by_stripe_session_id(
+    db: &PgPool,
+    stripe_session_id: &str,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS (SELECT 1 FROM payment WHERE stripe_session_id = $1)",
+    )
+    .bind(stripe_session_id)
+    .fetch_one(db)
+    .await
+}
+
+/// Reads the reservation and the single-session price of its activity.
+/// FOR UPDATE locks the reservation until the end of the transaction:
+/// two clicks on "cash" at the same time can't both create a payment.
+pub async fn find_single_session_to_pay(
+    conn: &mut PgConnection,
+    reservation_id: Uuid,
+) -> Result<Option<SingleSessionToPay>, sqlx::Error> {
+    sqlx::query_as::<_, SingleSessionToPay>(
+        "SELECT r.user_id, r.status, r.with_subscription, a.single_session_price_cents AS price_cents
+         FROM reservation r
+         JOIN session se ON se.id = r.session_id
+         JOIN schedule sc ON sc.id = se.schedule_id
+         JOIN activity a ON a.id = sc.activity_id
+         WHERE r.id = $1
+         FOR UPDATE OF r",
+    )
+        .bind(reservation_id)
+        .fetch_optional(conn)
+        .await
+}
+
+/// True if this reservation has already been paid.
+pub async fn is_reservation_paid(conn: &mut PgConnection, reservation_id: Uuid) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS (SELECT 1 FROM payment WHERE reservation_id = $1 AND status = 'succeeded')",
+    )
+        .bind(reservation_id)
         .fetch_one(conn)
         .await
 }

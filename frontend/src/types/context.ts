@@ -6,6 +6,8 @@ interface Context {
     activities: ActivitySchedule[];
     sessions: SessionPlanning[];
     onPlanningSessionAdd: (session: NewSessionPlanning) => Promise<void>;
+    /** Recharge `sessions` depuis l'API (ex. après l'annulation d'une séance par l'admin). */
+    refreshSessions: () => Promise<void>;
 
     /** L'utilisateur connecté, ou `null` si personne ne l'est. */
     user: User | null;

@@ -2,7 +2,7 @@ use chrono::NaiveDateTime;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::models::reservation::{Reservation, SessionInfo, STATUS_CANCELED, STATUS_CONFIRMED};
+use crate::models::reservation::{Participant, Reservation, SessionInfo, STATUS_CANCELED, STATUS_CONFIRMED};
 
 /// SELECT commun à toutes les lectures de réservations (réservation + infos de sa séance).
 const SELECT_RESERVATION: &str = "SELECT
@@ -10,6 +10,7 @@ const SELECT_RESERVATION: &str = "SELECT
         r.user_id,
         r.session_id,
         r.with_subscription,
+        r.subscription_id,
         r.status,
         r.created_at,
         a.name AS activity_name,
@@ -81,6 +82,27 @@ pub async fn find_confirmed_by_session(
         .await
 }
 
+/// Les inscrits d'une séance (réservations confirmées), avec leur nom, par ordre alphabétique.
+pub async fn find_participants(db: &PgPool, session_id: Uuid) -> Result<Vec<Participant>, sqlx::Error> {
+    sqlx::query_as::<_, Participant>(
+        "SELECT
+            r.id AS reservation_id,
+            u.id AS user_id,
+            u.first_name,
+            u.last_name,
+            u.email,
+            r.with_subscription
+        FROM reservation r
+        JOIN users u ON u.id = r.user_id
+        WHERE r.session_id = $1 AND r.status = $2
+        ORDER BY u.last_name, u.first_name"
+    )
+        .bind(session_id)
+        .bind(STATUS_CONFIRMED)
+        .fetch_all(db)
+        .await
+}
+
 /// Vrai si l'utilisateur a déjà une réservation confirmée sur cette séance.
 pub async fn exists_confirmed(db: &PgPool, user_id: Uuid, session_id: Uuid) -> Result<bool, sqlx::Error> {
     sqlx::query_scalar::<_, bool>(
@@ -97,20 +119,23 @@ pub async fn exists_confirmed(db: &PgPool, user_id: Uuid, session_id: Uuid) -> R
 }
 
 /// Crée une réservation confirmée et renvoie son id.
+/// `subscription_id` = l'abonnement qui paie la séance (None pour une réservation à l'unité).
 pub async fn create(
     db: &PgPool,
     user_id: Uuid,
     session_id: Uuid,
     with_subscription: bool,
+    subscription_id: Option<Uuid>,
 ) -> Result<Uuid, sqlx::Error> {
     sqlx::query_scalar::<_, Uuid>(
-        "INSERT INTO reservation (user_id, session_id, with_subscription)
-        VALUES ($1, $2, $3)
+        "INSERT INTO reservation (user_id, session_id, with_subscription, subscription_id)
+        VALUES ($1, $2, $3, $4)
         RETURNING id"
     )
         .bind(user_id)
         .bind(session_id)
         .bind(with_subscription)
+        .bind(subscription_id)
         .fetch_one(db)
         .await
 }

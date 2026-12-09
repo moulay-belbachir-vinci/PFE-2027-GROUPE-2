@@ -14,11 +14,21 @@ function renderNavbar(user: User | null, onLogout = vi.fn()) {
   return { router, onLogout }
 }
 
-/** Les libellés des liens du menu, dans l'ordre. */
+/** Les libellés des liens de navigation, dans l'ordre (hors menu profil fermé). */
 const menuLinks = () =>
   within(screen.getByRole('navigation'))
     .getAllByRole('link')
     .map((link) => link.textContent)
+
+const profileButton = () => screen.getByRole('button', { name: 'Menu du profil de Jane Doe' })
+
+/** Ouvre le menu profil et renvoie les libellés de ses entrées. */
+function openProfileMenu() {
+  fireEvent.click(profileButton())
+  return within(screen.getByRole('menu'))
+    .getAllByRole('menuitem')
+    .map((item) => item.textContent)
+}
 
 describe('Navbar', () => {
   it('affiche le logo vers l’accueil', () => {
@@ -27,44 +37,55 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: 'Accueil Kineline' }).getAttribute('href')).toBe('/')
   })
 
-  it('affiche les activités et « Connexion » quand personne n’est connecté', () => {
+  it('affiche le menu vitrine et « Connexion » quand personne n’est connecté', () => {
     renderNavbar(null)
 
-    expect(menuLinks()).toEqual(['Activités', 'Connexion'])
-    expect(screen.queryByRole('button', { name: 'Déconnexion' })).toBeNull()
+    expect(menuLinks()).toEqual(['Activités', 'Planning', 'Connexion'])
+    expect(screen.queryByRole('button', { name: /Menu du profil/ })).toBeNull()
   })
 
-  it('affiche l’espace client et la déconnexion pour un client', () => {
+  it('remplace « Connexion » par le bouton profil (initiales) une fois connecté', () => {
     renderNavbar(userWithRole('client'))
 
-    expect(menuLinks()).toEqual(['Activités', 'Mon espace'])
-    expect(screen.getByRole('button', { name: 'Déconnexion' })).toBeTruthy()
-  })
-
-  it('affiche les clients et l’espace étudiant pour un étudiant', () => {
-    renderNavbar(userWithRole('student'))
-
-    expect(menuLinks()).toEqual(['Activités', 'Clients', 'Espace étudiant'])
-  })
-
-  it('affiche les clients et l’administration pour un admin', () => {
-    renderNavbar(userWithRole('admin'))
-
-    expect(menuLinks()).toEqual(['Activités', 'Clients', 'Administration'])
+    expect(menuLinks()).toEqual(['Activités', 'Planning'])
+    expect(profileButton().textContent).toContain('JD')
+    expect(profileButton().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 
   it.each([
-    ['Activités', 'client', '/activities'],
+    ['client', ['Mes séances', 'Mon espace', 'Déconnexion']],
+    ['student', ['Espace étudiant', 'Clients', 'Déconnexion']],
+    ['admin', ['Administration', 'Comptes', 'Clients', 'Générer le planning', 'Déconnexion']],
+  ] as const)('le menu profil d’un %s contient ses liens', (role, expected) => {
+    renderNavbar(userWithRole(role))
+
+    expect(openProfileMenu()).toEqual(expected)
+  })
+
+  it.each([
+    ['Mes séances', 'client', '/mes-seances'],
     ['Mon espace', 'client', '/espace'],
     ['Espace étudiant', 'student', '/etudiant'],
     ['Clients', 'student', '/clients'],
     ['Administration', 'admin', '/admin'],
-  ] as const)('« %s » mène à %s', (label, role, path) => {
+  ] as const)('« %s » (%s) mène à %s et ferme le menu', (label, role, path) => {
     const { router } = renderNavbar(userWithRole(role))
+    openProfileMenu()
 
-    fireEvent.click(screen.getByRole('link', { name: label }))
+    fireEvent.click(screen.getByRole('menuitem', { name: label }))
 
     expect(router.state.location.pathname).toBe(path)
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('ferme le menu profil sur Échap', () => {
+    renderNavbar(userWithRole('client'))
+    openProfileMenu()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 
   it('« Connexion » mène à /login', () => {
@@ -75,12 +96,13 @@ describe('Navbar', () => {
     expect(router.state.location.pathname).toBe('/login')
   })
 
-  it('« Déconnexion » déconnecte puis redirige vers /login', () => {
+  it('« Déconnexion » déconnecte puis ramène à l’accueil', () => {
     const { router, onLogout } = renderNavbar(userWithRole('client'))
+    openProfileMenu()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Déconnexion' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Déconnexion' }))
 
     expect(onLogout).toHaveBeenCalledOnce()
-    expect(router.state.location.pathname).toBe('/login')
+    expect(router.state.location.pathname).toBe('/')
   })
 })

@@ -6,18 +6,18 @@ use axum::{body::Body, http::Request, Router};
 use http_body_util::BodyExt;
 use serde_json::Value;
 use sqlx::postgres::PgPoolOptions;
-use uuid::Uuid;
 use tower::ServiceExt;
+use uuid::Uuid;
 
 use crate::app::build_router;
 use crate::config::Config;
 use crate::models::role::Role;
-use crate::utils::jwt::create_token;
 use crate::repositories::health_repository::MockHealthRepository;
 use crate::repositories::notification_repository::MockNotificationRepository;
 use crate::repositories::user_repository::MockUserRepository;
 use crate::services::email_service::MockEmailService;
 use crate::state::AppState;
+use crate::utils::jwt::create_token;
 
 pub const TEST_JWT_SECRET: &str = "test-secret";
 
@@ -27,6 +27,9 @@ pub fn test_config() -> Config {
         jwt_expiration_seconds: Some(3600),
         port: 0,
         mailjet: None,
+        stripe_secret_key: None,
+        stripe_webhook_secret: None,
+        frontend_url: "http://localhost:5173".to_owned(),
     }
 }
 
