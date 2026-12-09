@@ -1,4 +1,5 @@
 import type { NewSessionPlanning, SessionPlanning } from "../types/sessionType";
+import { apiFetch } from "./apiClient";
 
 async function getAllSessions(): Promise<SessionPlanning[]> {
     try {
@@ -41,4 +42,13 @@ async function onSessionCreate(session:NewSessionPlanning, token: string) {
     }
 }
 
-export {getAllSessions, onSessionCreate}
+/**
+ * POST /api/planning : génère les séances d'UNE activité sur une période (admin uniquement).
+ * Les séances déjà au planning et les jours de fermeture sont ignorés par le backend.
+ * Pas admin -> `ApiError` 403 ; activité ou date invalide -> 422.
+ */
+async function generateSessions(request: NewSessionPlanning): Promise<void> {
+    await apiFetch<null>("/planning", { method: "POST", body: JSON.stringify(request) });
+}
+
+export {getAllSessions, onSessionCreate, generateSessions}
