@@ -1,7 +1,7 @@
 use axum::{body::Bytes, extract::State, http::HeaderMap, routing::post, Router};
 
 use crate::errors::AppError;
-use crate::services::subscription_service;
+use crate::services::{stripe_service};
 use crate::state::AppState;
 use crate::utils::stripe;
 
@@ -32,5 +32,5 @@ async fn stripe_webhook(
     let event: stripe::WebhookEvent = serde_json::from_slice(&body)
         .map_err(|_| AppError::BadRequest("Événement Stripe illisible".into()))?;
 
-    subscription_service::complete_checkout(&state, event).await
+    stripe_service::handle_webhook_event(&state, event).await
 }

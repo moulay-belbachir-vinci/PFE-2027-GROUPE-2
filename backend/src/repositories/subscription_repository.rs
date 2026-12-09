@@ -1,5 +1,5 @@
 use chrono::NaiveDate;
-use sqlx::{query_as, PgConnection, PgPool};
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::models::subscription::{Subscription, SubscriptionStatus};

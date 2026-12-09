@@ -256,3 +256,18 @@ pub async fn seed_formulas(pool: &PgPool) -> anyhow::Result<()> {
 
     Ok(())
 }
+
+/// Single-session prices from the client's presentation (Aquabike 17 €, Aquagym 13 €, Aquapower 14 €).
+pub async fn seed_single_session_prices(pool: &PgPool) -> anyhow::Result<()> {
+    sqlx::query(
+        r#"
+        UPDATE activity a
+        SET single_session_price_cents = v.price_cents
+        FROM (VALUES ('Aquabike', 1700), ('Aquagym', 1300), ('Aquapower', 1400)) AS v(name, price_cents)
+        WHERE a.name = v.name AND a.single_session_price_cents IS NULL
+        "#,
+    )
+        .execute(pool)
+        .await?;
+    Ok(())
+}

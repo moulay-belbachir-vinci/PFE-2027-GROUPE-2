@@ -196,24 +196,13 @@ pub async fn start_checkout(
     Ok(session.url)
 }
 
-/// Online purchase, step 2: called by the Stripe webhook once the payment is confirmed.
-/// Stripe may send the same event several times: a session already recorded is ignored.
-pub async fn complete_checkout(
+/// Online purchase, step 2: the webhook confirmed the payment, the subscription is created.
+pub async fn complete_subscription_checkout(
     state: &AppState,
-    event: stripe::WebhookEvent,
+    stripe_session_id: String,
+    user_id: Uuid,
+    formula_id: Uuid,
 ) -> Result<(), AppError> {
-    if event.event_type != "checkout.session.completed" {
-        return Ok(());
-    }
-
-    let session = event.data.object;
-
-    if payment_repository::exists_by_stripe_session_id(&state.db, &session.id).await? {
-        return Ok(());
-    }
-
-    let user_id = metadata_uuid(&session, "user_id")?;
-    let formula_id = metadata_uuid(&session, "formula_id")?;
     let formula = find_formula_on_sale(state, formula_id).await?;
 
     create_paid_subscription(
@@ -222,19 +211,12 @@ pub async fn complete_checkout(
         &formula,
         PaidWith {
             payment_type: PaymentType::Online,
-            stripe_session_id: Some(session.id),
+            stripe_session_id: Some(stripe_session_id),
             recorded_by: None,
         },
     )
-    .await?;
+        .await?;
+
     Ok(())
 }
 
-/// Reads a UUID that we put in the session metadata when creating it.
-fn metadata_uuid(session: &stripe::CompletedCheckoutSession, key: &str) -> Result<Uuid, AppError> {
-    session
-        .metadata
-        .get(key)
-        .and_then(|value| Uuid::parse_str(value).ok())
-        .ok_or_else(|| AppError::BadRequest(format!("Métadonnée Stripe manquante : {key}")))
-}
