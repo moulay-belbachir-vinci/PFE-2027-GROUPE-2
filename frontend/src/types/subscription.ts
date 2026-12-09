@@ -16,6 +16,10 @@ interface Subscription {
     end_date: string | null;
     status: SubscriptionStatus;
     created_at: string;
+    /** Nom de l'activité (ex. "Aquagym"), renvoyé par le backend pour l'affichage */
+    activity_name: string;
+    /** Description de la formule achetée (ex. "10 séances (12 semaines)") */
+    formula_description: string;
 }
 
 export type { Subscription, SubscriptionStatus }

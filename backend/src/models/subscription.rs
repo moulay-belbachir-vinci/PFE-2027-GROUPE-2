@@ -31,6 +31,16 @@ pub struct Subscription {
     pub created_at: DateTime<Utc>,
 }
 
+/// A subscription with the names the front displays (activity and formula).
+#[derive(Debug, Serialize, FromRow)]
+pub struct SubscriptionDetails {
+    #[sqlx(flatten)]
+    #[serde(flatten)]
+    pub subscription: Subscription,
+    pub activity_name: String,
+    pub formula_description: String,
+}
+
 impl Subscription {
     /// To know if it's expired or not
     pub fn is_expired_on(&self, date: NaiveDate) -> bool {
