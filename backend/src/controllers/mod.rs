@@ -9,3 +9,4 @@ pub mod subscription;
 pub mod formula;
 pub mod webhook;
 pub mod payment;
+pub mod medical_certificate;

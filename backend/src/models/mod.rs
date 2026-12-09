@@ -8,3 +8,4 @@ pub mod payment;
 pub mod formula;
 pub mod reservation;
 pub mod notification;
+pub mod medical_certificate;
