@@ -20,6 +20,7 @@ import HomePage from './pages/HomePage.tsx';
 import MySessionsPage from './pages/MySessionsPage.tsx';
 import BookSessionPage from './pages/BookSessionPage.tsx';
 import AdminSessionPage from './pages/AdminSessionPage.tsx';
+import NotFoundPage from './pages/NotFoundPage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -88,6 +89,11 @@ const router = createBrowserRouter([
       {
         path: "planning/generate",
         element: <ProtectedRoute minRole="admin"><GeneratePage /></ProtectedRoute>,
+      },
+      // Toute autre URL : page 404, avec le header (enfant de <App />)
+      {
+        path: "*",
+        element: <NotFoundPage />,
       }
     ],
   },
