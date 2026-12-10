@@ -6,6 +6,7 @@ use crate::errors::AppError;
 use crate::models::payment::{Payment, PaymentStatus, PaymentType};
 use crate::models::reservation::STATUS_CONFIRMED;
 use crate::repositories::payment_repository::{self, NewPayment, SingleSessionToPay};
+use crate::repositories::reservation_repository;
 use crate::state::AppState;
 use crate::utils::stripe;
 
@@ -130,4 +131,59 @@ pub async fn complete_single_session_checkout(
     )
     .await?;
     Ok(())
+}
+
+/// Online single session, step 1: checks the session can be booked, then opens the Stripe page.
+/// Nothing is created yet: the reservation is created by the webhook once the payment is confirmed.
+pub async fn start_session_checkout(state: &AppState, user_id: Uuid, session_id: Uuid) -> Result<String, AppError> {
+    let secret_key = state
+        .config
+        .stripe_secret_key
+        .as_deref()
+        .ok_or_else(|| AppError::Internal(anyhow::anyhow!("STRIPE_SECRET_KEY is not set")))?;
+
+    // same rules as the reservation layer (book): planned, not started, not full, not already booked
+    let session = reservation_repository::find_session(&state.db, session_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Séance introuvable".into()))?;
+    if session.status != "PLANNED" {
+        return Err(AppError::BadRequest("Cette séance n'est pas disponible".into()));
+    }
+    if session.start_datetime <= reservation_repository::now_in_belgium(&state.db).await? {
+        return Err(AppError::BadRequest("Cette séance a déjà commencé".into()));
+    }
+    if session.is_full() {
+        return Err(AppError::BadRequest("Cette séance est complète".into()));
+    }
+    if reservation_repository::exists_confirmed(&state.db, user_id, session_id).await? {
+        return Err(AppError::BadRequest("Une réservation existe déjà pour cette séance".into()));
+    }
+    let price_cents = payment_repository::find_single_session_price(&state.db, session_id)
+        .await?
+        .ok_or_else(|| AppError::Conflict("Cette activité n'a pas de prix à la séance".into()))?;
+
+    let checkout = stripe::create_checkout_session(
+        secret_key,
+        price_cents,
+        "Séance à l'unité",
+        &format!("{}/payment/success", state.config.frontend_url),
+        &format!("{}/payment/cancel", state.config.frontend_url),
+        &[("user_id", user_id.to_string()), ("session_id", session_id.to_string())],
+    )
+        .await?;
+
+    Ok(checkout.url)
+}
+
+/// Online single session, step 2 (webhook): the payment is confirmed, the reservation and the payment are created.
+/// The money has been taken: if the session filled up meanwhile, the client is still booked (rare, the admin handles it).
+pub async fn complete_session_checkout(
+    state: &AppState,
+    stripe_session_id: String,
+    user_id: Uuid,
+    session_id: Uuid,
+    amount_cents: i32,
+) -> Result<(), AppError> {
+    let reservation_id = reservation_repository::create(&state.db, user_id, session_id, false, None).await?;
+    complete_single_session_checkout(state, stripe_session_id, user_id, reservation_id, amount_cents).await
 }

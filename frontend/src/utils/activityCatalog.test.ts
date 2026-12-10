@@ -13,13 +13,14 @@ const slot = (id: string, day: number, start: string, active = true): Schedule =
   active,
 })
 
-const formula = (price_cents: number, session_count: number | null, active = true): Formula => ({
+const formula = (price_cents: number, session_count: number, active = true): Formula => ({
   id: String(price_cents),
   activity_id: 'a',
   description: '',
   session_count,
   price_cents,
   active,
+  validity: '105 days',
 })
 
 describe('momentOf', () => {
@@ -56,11 +57,11 @@ describe('scheduleByDay', () => {
 
 describe('cheapestFormula', () => {
   it('prend la formule à nombre de séances la moins chère, active', () => {
-    expect(cheapestFormula([formula(14000, 10), formula(11000, 10), formula(42000, null), formula(5000, 10, false)])?.price_cents).toBe(11000)
+    expect(cheapestFormula([formula(14000, 10), formula(11000, 10), formula(42000, 40), formula(5000, 10, false)])?.price_cents).toBe(11000)
   })
 
-  it('renvoie null sans formule à nombre de séances', () => {
-    expect(cheapestFormula([formula(42000, null)])).toBeNull()
+  it('renvoie null sans formule active', () => {
+    expect(cheapestFormula([formula(42000, 40, false)])).toBeNull()
   })
 })
 

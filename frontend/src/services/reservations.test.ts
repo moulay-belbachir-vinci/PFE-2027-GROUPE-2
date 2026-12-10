@@ -95,6 +95,7 @@ describe('getSessionParticipants', () => {
       last_name: 'Dupont',
       email: 'marc@exemple.be',
       with_subscription: true,
+      paid: false,
     }
     const fetchMock = mockFetch(200, [participant])
 

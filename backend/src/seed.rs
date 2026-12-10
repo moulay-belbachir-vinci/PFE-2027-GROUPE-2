@@ -246,7 +246,7 @@ pub async fn seed_formulas(pool: &PgPool) -> anyhow::Result<()> {
             ('Aquabike',  '10 séances (5 semaines)',  10,   11000, '5 weeks'),
             ('Aquabike',  '10 séances (14 semaines)', 10,   14000, '14 weeks'),
             ('Aquabike',  '10 séances (5 mois)',      10,   25000, '5 months'),
-            ('Aquabike',  'Abonnement annuel',        NULL, 42000, '1 year')
+            ('Aquabike',  'Abonnement annuel',        40 , 42000, '1 year')
         ) AS v(activity_name, description, session_count, price_cents, validity)
         JOIN activity a ON a.name = v.activity_name
         WHERE NOT EXISTS (SELECT 1 FROM formula)

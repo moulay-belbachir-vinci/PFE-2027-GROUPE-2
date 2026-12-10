@@ -36,6 +36,13 @@ async fn create_reservation(
     auth: AuthUser, // 401 si pas de token valide
     AppJson(payload): AppJson<ReservationRequest>, // body JSON en DERNIER
 ) -> Result<(StatusCode, Json<Reservation>), AppError> {
+
+    if !payload.with_subscription {
+        return Err(AppError::BadRequest(
+            "Une séance à l'unité se paie en ligne avant d'être réservée, ou à l'accueil".into(),
+        ));
+    }
+
     let reservation = book(&state, auth.id, payload.session_id, payload.with_subscription, false).await?;
 
     notification_service::notify_reservation_created(&state, &reservation, false).await;
@@ -43,13 +50,13 @@ async fn create_reservation(
     Ok((StatusCode::CREATED, Json(reservation)))
 }
 
-/// UC18 — l'admin inscrit un client à une séance.
+/// UC18 — personnel inscrit un client à une séance.
 async fn create_reservation_as_admin(
     State(state): State<AppState>,
     auth: AuthUser,
     AppJson(payload): AppJson<AdminReservationRequest>,
 ) -> Result<(StatusCode, Json<Reservation>), AppError> {
-    auth.require_min_role(Role::Admin)?; // 403 sinon
+    auth.require_min_role(Role::Student)?;// 403 sinon
 
     // on vérifie que le client existe (couche Comptes)
     state
@@ -81,7 +88,7 @@ async fn get_session_participants(
     auth: AuthUser,
     AppPath(session_id): AppPath<Uuid>,
 ) -> Result<Json<Vec<Participant>>, AppError> {
-    auth.require_min_role(Role::Admin)?;
+    auth.require_min_role(Role::Student)?;
 
     let session = reservation_repository::find_session(&state.db, session_id)
         .await?

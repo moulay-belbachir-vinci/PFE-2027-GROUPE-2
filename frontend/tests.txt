@@ -1,0 +1,1576 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mE:/PFE/PFE-2027-GROUPE-2/frontend[39m
+
+ [31m❯[39m src/components/ActivityList.test.tsx [2m([22m[2m4 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[32m 67[2mms[22m[39m
+   [31m❯[39m ActivityList [2m(4)[22m
+[31m     [31m×[31m affiche le nom de chaque activité[39m[32m 40[2mms[22m[39m
+[31m     [31m×[31m affiche les horaires au format HH:MM[39m[32m 5[2mms[22m[39m
+[31m     [31m×[31m indique qu'une activité n'a aucun horaire[39m[32m 4[2mms[22m[39m
+     [32m✓[39m n'affiche rien sans activité[32m 15[2mms[22m[39m
+Not implemented: navigation to another Document
+[90mstderr[2m | src/pages/LoginPage.test.tsx[2m > [22m[2mLoginPage[2m > [22m[2maffiche le formulaire avec le bouton désactivé tant que les champs sont vides
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+[90mstderr[2m | src/pages/LoginPage.test.tsx[2m > [22m[2mLoginPage[2m > [22m[2menvoie les identifiants saisis
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+[90mstderr[2m | src/pages/LoginPage.test.tsx[2m > [22m[2mLoginPage[2m > [22m[2mramène un client à l’accueil vitrine après la connexion (pas vers son espace)
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+Not implemented: navigation to another Document
+[90mstderr[2m | src/pages/LoginPage.test.tsx[2m > [22m[2mLoginPage[2m > [22m[2mramène un student à l’accueil vitrine après la connexion (pas vers son espace)
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+ [32m✓[39m src/utils/reservation.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m src/pages/BookSessionPage.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 829[2mms[22m[39m
+   [32m✓[39m BookSessionPage [2m(11)[22m
+     [33m[2m✓[22m[39m affiche la séance et l’heure limite d’annulation[33m 328[2mms[22m[39m
+[90mstderr[2m | src/pages/LoginPage.test.tsx[2m > [22m[2mLoginPage[2m > [22m[2mramène un admin à l’accueil vitrine après la connexion (pas vers son espace)
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+[90mstderr[2m | src/pages/LoginPage.test.tsx[2m > [22m[2mLoginPage[2m > [22m[2mramène à la page demandée avant la connexion
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+[90mstderr[2m | src/pages/LoginPage.test.tsx[2m > [22m[2mLoginPage[2m > [22m[2maffiche « Identifiants incorrects » sur un 401 et reste sur la page
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+[90mstderr[2m | src/pages/LoginPage.test.tsx[2m > [22m[2mLoginPage[2m > [22m[2maffiche un message générique sur une autre erreur
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+[90mstderr[2m | src/pages/LoginPage.test.tsx[2m > [22m[2mLoginPage[2m > [22m[2mdésactive le formulaire pendant la connexion
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+[90mstderr[2m | src/pages/LoginPage.test.tsx[2m > [22m[2mLoginPage[2m > [22m[2mrenvoie à l'accueil si l'utilisateur est déjà connecté
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+ [32m✓[39m src/pages/LoginPage.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[33m 1391[2mms[22m[39m
+   [32m✓[39m LoginPage [2m(10)[22m
+     [33m[2m✓[22m[39m affiche le formulaire avec le bouton désactivé tant que les champs sont vides[33m 384[2mms[22m[39m
+ [32m✓[39m src/pages/HomePage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1335[2mms[22m[39m
+   [32m✓[39m HomePage [2m(5)[22m
+     [33m[2m✓[22m[39m affiche la vitrine (hero, services, localisation) sans être connecté[33m 574[2mms[22m[39m
+ [32m✓[39m src/components/kineline/MultiSelectField.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 700[2mms[22m[39m
+ [32m✓[39m src/components/CertificateUploadForm.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 898[2mms[22m[39m
+   [32m✓[39m CertificateUploadForm [2m(7)[22m
+     [33m[2m✓[22m[39m rappelle la séance et que le crédit sera rendu[33m 324[2mms[22m[39m
+ [31m❯[39m src/components/NavBar.test.tsx [2m([22m[2m14 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 1222[2mms[22m[39m
+   [31m❯[39m Navbar [2m(14)[22m
+     [33m[2m✓[22m[39m affiche le logo vers l’accueil[33m 338[2mms[22m[39m
+[31m     [31m×[31m affiche le menu vitrine et « Connexion » quand personne n’est connecté[39m[32m 89[2mms[22m[39m
+[31m     [31m×[31m remplace « Connexion » par le bouton profil (initiales) une fois connecté[39m[32m 91[2mms[22m[39m
+[31m     [31m×[31m le menu profil d’un client contient ses liens[39m[32m 85[2mms[22m[39m
+     [32m✓[39m le menu profil d’un student contient ses liens[32m 89[2mms[22m[39m
+[31m     [31m×[31m le menu profil d’un admin contient ses liens[39m[32m 53[2mms[22m[39m
+     [32m✓[39m « Mes séances » (client) mène à /mes-seances et ferme le menu[32m 68[2mms[22m[39m
+     [32m✓[39m « Mon espace » (client) mène à /espace et ferme le menu[32m 93[2mms[22m[39m
+     [32m✓[39m « Espace étudiant » (student) mène à /etudiant et ferme le menu[32m 69[2mms[22m[39m
+     [32m✓[39m « Clients » (student) mène à /clients et ferme le menu[32m 53[2mms[22m[39m
+     [32m✓[39m « Administration » (admin) mène à /admin et ferme le menu[32m 64[2mms[22m[39m
+     [32m✓[39m ferme le menu profil sur Échap[32m 55[2mms[22m[39m
+     [32m✓[39m « Connexion » mène à /login[32m 27[2mms[22m[39m
+     [32m✓[39m « Déconnexion » déconnecte puis ramène à l’accueil[32m 44[2mms[22m[39m
+ [32m✓[39m src/pages/AdminDashboardPage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 862[2mms[22m[39m
+   [32m✓[39m AdminDashboardPage [2m(5)[22m
+     [33m[2m✓[22m[39m affiche les chiffres de la semaine, les comptes et le remplissage des prochaines séances[33m 503[2mms[22m[39m
+ [32m✓[39m src/pages/AdminCertificatesPage.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 970[2mms[22m[39m
+   [32m✓[39m AdminCertificatesPage [2m(6)[22m
+     [33m[2m✓[22m[39m affiche par défaut les certificats à vérifier[33m 483[2mms[22m[39m
+ [32m✓[39m src/pages/ClientSpacePage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1027[2mms[22m[39m
+   [32m✓[39m ClientSpacePage [2m(5)[22m
+     [33m[2m✓[22m[39m affiche la prochaine séance, les compteurs et les abonnements[33m 549[2mms[22m[39m
+ [32m✓[39m src/pages/AdminSessionPage.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[33m 1299[2mms[22m[39m
+   [32m✓[39m AdminSessionPage [2m(10)[22m
+     [33m[2m✓[22m[39m ne propose d’inscrire que les clients pas encore inscrits[32m 300[2mms[22m[39m
+ [32m✓[39m src/pages/MySessionsPage.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1120[2mms[22m[39m
+   [32m✓[39m MySessionsPage [2m(8)[22m
+     [33m[2m✓[22m[39m sépare les séances à venir de l’historique[33m 430[2mms[22m[39m
+ [32m✓[39m src/components/CreateStaffForm.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 1547[2mms[22m[39m
+   [32m✓[39m CreateStaffForm [2m(11)[22m
+     [33m[2m✓[22m[39m propose seulement les rôles du personnel, Étudiant par défaut[33m 432[2mms[22m[39m
+ [32m✓[39m src/pages/AdminUsersPage.test.tsx [2m([22m[2m29 tests[22m[2m)[22m[33m 4616[2mms[22m[39m
+   [32m✓[39m AdminUsersPage [2m(29)[22m
+     [33m[2m✓[22m[39m affiche le personnel par défaut, avec email et rôle[33m 365[2mms[22m[39m
+     [32m✓[39m nouveau compte [2m(4)[22m
+       [33m[2m✓[22m[39m ne l’ajoute pas si son rôle n’est pas affiché par le filtre[33m 320[2mms[22m[39m
+ [32m✓[39m src/pages/ClientsPage.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 698[2mms[22m[39m
+   [32m✓[39m ClientsPage [2m(7)[22m
+     [33m[2m✓[22m[39m affiche les clients avec leur email et leur date de naissance[33m 357[2mms[22m[39m
+ [32m✓[39m src/components/kineline/SelectField.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[33m 705[2mms[22m[39m
+ [32m✓[39m src/pages/ForgotPasswordPage.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 586[2mms[22m[39m
+   [32m✓[39m ForgotPasswordPage [2m(2)[22m
+     [33m[2m✓[22m[39m envoie un code par email puis permet de réinitialiser le mot de passe et redirige vers /login[33m 465[2mms[22m[39m
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2mApp : session[2m > [22m[2msans token, l'utilisateur est déconnecté et /auth/me n'est pas appelé
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2mApp : session[2m > [22m[2mavec un token, recharge la session via /auth/me au démarrage
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at runNextTicks (node:internal/process/task_queues:65:5)[39m
+[90m    at process.processTimers (node:internal/timers:520:9)[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at runNextTicks (node:internal/process/task_queues:65:5)[39m
+[90m    at process.processTimers (node:internal/timers:520:9)[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at runNextTicks (node:internal/process/task_queues:65:5)[39m
+[90m    at process.processTimers (node:internal/timers:520:9)[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+[90m    at runNextTicks (node:internal/process/task_queues:65:5)[39m
+[90m    at process.processTimers (node:internal/timers:520:9)[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2mApp : session[2m > [22m[2mavec un token refusé au démarrage, oublie le token
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2mApp : session[2m > [22m[2mlogin() enregistre le token et charge le profil
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2mApp : session[2m > [22m[2mlogin() rejette l'erreur et n'enregistre rien si les identifiants sont incorrects
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2mApp : session[2m > [22m[2mlogout() oublie le token et l’utilisateur
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+ [32m✓[39m src/components/kineline/StatCard.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 90[2mms[22m[39m
+[90mstderr[2m | src/App.test.tsx[2m > [22m[2mApp : session[2m > [22m[2mun 401 de l'API déconnecte et redirige vers /login
+[22m[39mTypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/planning
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:26)
+    at async InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/sessions.ts:5:32)
+      at InitPlanningSessions (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:26:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:53:9
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/planning'[39m
+  }
+}
+TypeError: Failed to parse URL from /api/closure
+[90m    at node:internal/deps/undici/undici:13510:13[39m
+    at async getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:26)
+    at async InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:24) {
+  [cause]: TypeError: Invalid URL
+  [90m    at new URL (node:internal/url:818:25)[39m
+      at new URL [90m(file:///E:/PFE/PFE-2027-GROUPE-2/frontend/[39mnode_modules/[4mvitest[24m/dist/chunks/index.C7Nn66Gy.js:1529:2[90m)[39m
+  [90m    at new Request (node:internal/deps/undici/undici:9586:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:10315:25)[39m
+  [90m    at fetch (node:internal/deps/undici/undici:13508:10)[39m
+  [90m    at fetch (node:internal/bootstrap/web/exposed-window-or-worker:75:12)[39m
+      at getAllClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/services/closure.ts:5:32)
+      at InitClosures (E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:42:30)
+      at E:/PFE/PFE-2027-GROUPE-2/frontend/src/App.tsx:188:5
+      at Object.react_stack_bottom_frame [90m(E:\PFE\PFE-2027-GROUPE-2\frontend\[39mnode_modules\[4mreact-dom[24m\cjs\react-dom-client.development.js:28656:20[90m)[39m {
+    code: [32m'ERR_INVALID_URL'[39m,
+    input: [32m'/api/closure'[39m
+  }
+}
+
+ [32m✓[39m src/services/users.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m src/components/kineline/PasswordField.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 398[2mms[22m[39m
+ [32m✓[39m src/components/NotificationBell.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 561[2mms[22m[39m
+   [32m✓[39m NotificationBell [2m(4)[22m
+     [33m[2m✓[22m[39m affiche le badge non lu et liste les notifications au clic[33m 367[2mms[22m[39m
+ [32m✓[39m src/pages/StudentSpacePage.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 513[2mms[22m[39m
+   [32m✓[39m StudentSpacePage [2m(2)[22m
+     [33m[2m✓[22m[39m affiche les chiffres clés et les séances d'aujourd'hui et des prochains jours[33m 415[2mms[22m[39m
+ [32m✓[39m src/App.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 452[2mms[22m[39m
+ [32m✓[39m src/components/kineline/TextField.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 133[2mms[22m[39m
+ [32m✓[39m src/components/kineline/Table.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 526[2mms[22m[39m
+   [32m✓[39m Table [2m(6)[22m
+     [33m[2m✓[22m[39m affiche les en-têtes et une ligne par élément, dans l’ordre[33m 321[2mms[22m[39m
+ [32m✓[39m src/components/ProtectedRoute.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 429[2mms[22m[39m
+ [32m✓[39m src/components/SessionAction.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 340[2mms[22m[39m
+ [32m✓[39m src/pages/NotFoundPage.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 343[2mms[22m[39m
+ [32m✓[39m src/services/reservations.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m src/services/certificates.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m src/services/apiClient.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m src/services/auth.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m src/utils/password.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/services/health.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m src/services/subscriptions.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/services/tokenStorage.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/utils/dashboard.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/utils/search.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/types/auth.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 7 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/components/ActivityList.test.tsx[2m > [22mActivityList[2m > [22maffiche le nom de chaque activité
+[41m[1m FAIL [22m[49m src/components/ActivityList.test.tsx[2m > [22mActivityList[2m > [22maffiche les horaires au format HH:MM
+[41m[1m FAIL [22m[49m src/components/ActivityList.test.tsx[2m > [22mActivityList[2m > [22mindique qu'une activité n'a aucun horaire
+[31m[1mError[22m: useNavigate() may be used only in the context of a <Router> component.[39m
+[90m [2m❯[22m invariant node_modules/react-router/dist/development/chunk-Z7SQORRT.mjs:[2m207:11[22m[39m
+[90m [2m❯[22m useNavigateUnstable node_modules/react-router/dist/development/chunk-Z7SQORRT.mjs:[2m6044:3[22m[39m
+[90m [2m❯[22m useNavigate node_modules/react-router/dist/development/chunk-Z7SQORRT.mjs:[2m6041:46[22m[39m
+[36m [2m❯[22m ScheduleList src/components/ScheduleList.tsx:[2m25:22[22m[39m
+    [90m 23|[39m
+    [90m 24|[39m     [35mconst[39m [openMenuId[33m,[39m setOpenMenuId] [33m=[39m useState[33m<[39mstring [33m|[39m [35mnull[39m[33m>[39m([35mnull[39m)[33m;[39m
+    [90m 25|[39m     [35mconst[39m navigate [33m=[39m [34museNavigate[39m()[33m;[39m
+    [90m   |[39m                      [31m^[39m
+    [90m 26|[39m
+    [90m 27|[39m     [35mconst[39m groupedSchedules [33m=[39m daysOfWeek[33m.[39m[34mmap[39m((day[33m,[39m index) [33m=>[39m {
+[90m [2m❯[22m Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:[2m28571:20[22m[39m
+[90m [2m❯[22m renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:[2m8030:22[22m[39m
+[90m [2m❯[22m updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:[2m10569:19[22m[39m
+[90m [2m❯[22m beginWork node_modules/react-dom/cjs/react-dom-client.development.js:[2m12205:18[22m[39m
+[90m [2m❯[22m runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:[2m1048:13[22m[39m
+[90m [2m❯[22m performUnitOfWork node_modules/react-dom/cjs/react-dom-client.development.js:[2m19176:22[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/components/NavBar.test.tsx[2m > [22mNavbar[2m > [22maffiche le menu vitrine et « Connexion » quand personne n’est connecté
+[31m[1mAssertionError[22m: expected [ 'Activités', 'Planning', …(2) ] to deeply equal [ Array(3) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    "Activités",[22m
+[2m    "Planning",[22m
+[31m+   "Fermeture",[39m
+[2m    "Connexion",[22m
+[2m  ][22m
+
+[36m [2m❯[22m src/components/NavBar.test.tsx:[2m43:25[22m[39m
+    [90m 41|[39m     [34mrenderNavbar[39m([35mnull[39m)
+    [90m 42|[39m
+    [90m 43|[39m     [34mexpect[39m([34mmenuLinks[39m())[33m.[39m[34mtoEqual[39m([[32m'Activités'[39m[33m,[39m [32m'Planning'[39m[33m,[39m [32m'Connexion'[39m])
+    [90m   |[39m                         [31m^[39m
+    [90m 44|[39m     expect(screen.queryByRole('button', { name: /Menu du profil/ })).t…
+    [90m 45|[39m   })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/components/NavBar.test.tsx[2m > [22mNavbar[2m > [22mremplace « Connexion » par le bouton profil (initiales) une fois connecté
+[31m[1mAssertionError[22m: expected [ Array(3) ] to deeply equal [ 'Activités', 'Planning' ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    "Activités",[22m
+[2m    "Planning",[22m
+[31m+   "Fermeture",[39m
+[2m  ][22m
+
+[36m [2m❯[22m src/components/NavBar.test.tsx:[2m50:25[22m[39m
+    [90m 48|[39m     [34mrenderNavbar[39m([34muserWithRole[39m([32m'client'[39m))
+    [90m 49|[39m
+    [90m 50|[39m     [34mexpect[39m([34mmenuLinks[39m())[33m.[39m[34mtoEqual[39m([[32m'Activités'[39m[33m,[39m [32m'Planning'[39m])
+    [90m   |[39m                         [31m^[39m
+    [90m 51|[39m     [34mexpect[39m([34mprofileButton[39m()[33m.[39mtextContent)[33m.[39m[34mtoContain[39m([32m'JD'[39m)
+    [90m 52|[39m     [34mexpect[39m([34mprofileButton[39m()[33m.[39m[34mgetAttribute[39m([32m'aria-expanded'[39m))[33m.[39m[34mtoBe[39m([32m'false'[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/components/NavBar.test.tsx[2m > [22mNavbar[2m > [22mle menu profil d’un client contient ses liens
+[31m[1mAssertionError[22m: expected [ 'Mes séances', 'Mon espace', …(3) ] to deeply equal [ 'Mes séances', 'Mon espace', …(1) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    "Mes séances",[22m
+[2m    "Mon espace",[22m
+[31m+   "Abonnements",[39m
+[31m+   "Mes abonnements",[39m
+[2m    "Déconnexion",[22m
+[2m  ][22m
+
+[36m [2m❯[22m src/components/NavBar.test.tsx:[2m63:31[22m[39m
+    [90m 61|[39m     [34mrenderNavbar[39m([34muserWithRole[39m(role))
+    [90m 62|[39m
+    [90m 63|[39m     [34mexpect[39m([34mopenProfileMenu[39m())[33m.[39m[34mtoEqual[39m(expected)
+    [90m   |[39m                               [31m^[39m
+    [90m 64|[39m   })
+    [90m 65|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/components/NavBar.test.tsx[2m > [22mNavbar[2m > [22mle menu profil d’un admin contient ses liens
+[31m[1mAssertionError[22m: expected [ 'Administration', 'Comptes', …(5) ] to deeply equal [ 'Administration', 'Comptes', …(4) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -2,7 +2,8 @@[39m
+[2m    "Administration",[22m
+[2m    "Comptes",[22m
+[2m    "Certificats médicaux",[22m
+[2m    "Clients",[22m
+[2m    "Générer le planning",[22m
+[31m+   "Tarifs",[39m
+[2m    "Déconnexion",[22m
+[2m  ][22m
+
+[36m [2m❯[22m src/components/NavBar.test.tsx:[2m63:31[22m[39m
+    [90m 61|[39m     [34mrenderNavbar[39m([34muserWithRole[39m(role))
+    [90m 62|[39m
+    [90m 63|[39m     [34mexpect[39m([34mopenProfileMenu[39m())[33m.[39m[34mtoEqual[39m(expected)
+    [90m   |[39m                               [31m^[39m
+    [90m 64|[39m   })
+    [90m 65|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m38 passed[39m[22m[90m (40)[39m
+[2m      Tests [22m [1m[31m7 failed[39m[22m[2m | [22m[1m[32m308 passed[39m[22m[90m (315)[39m
+[2m   Start at [22m 13:48:08
+[2m   Duration [22m 19.30s[2m (environment 75%, setup 13%, tests 10%, import 1%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 40 times[39m[2m · 189.44s total, 75% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+

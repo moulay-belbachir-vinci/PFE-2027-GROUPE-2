@@ -2,7 +2,7 @@ import { useEffect, useState, type SyntheticEvent } from 'react'
 import { useOutletContext, useParams } from 'react-router-dom'
 
 import { Button, SelectField } from '../components/kineline'
-import { createReservation } from '../services/reservations'
+import { createReservation, startSessionCheckout } from '../services/reservations'
 import { getMySubscriptions } from '../services/subscriptions'
 import type { Context } from '../types/context'
 import type { Reservation } from '../types/reservation'
@@ -21,7 +21,7 @@ const formatDate = (isoDate: string) => isoDate.split('-').reverse().join('/')
 /** « 9 séances restantes, valable jusqu'au 07/05/2027 » */
 function subscriptionSummary(subscription: Subscription): string {
   const count = subscription.remaining_sessions
-  const credits = count === null ? 'séances illimitées' : `${count} séance${count > 1 ? 's' : ''} restante${count > 1 ? 's' : ''}`
+  const credits = `${count} séance${count > 1 ? 's' : ''} restante${count > 1 ? 's' : ''}`
   return subscription.end_date ? `${credits}, valable jusqu'au ${formatDate(subscription.end_date)}` : credits
 }
 
@@ -81,7 +81,12 @@ const BookSessionPage = () => {
     setError('')
     setSubmitting(true)
     try {
-      const reservation = await createReservation(session.id, withSubscription)
+            if (!withSubscription) {
+        // à l'unité : on paie d'abord sur Stripe, le backend crée la réservation après le paiement
+        window.location.href = await startSessionCheckout(session.id)
+        return
+      }
+      const reservation = await createReservation(session.id, true)
       setReservation(reservation)
     } catch (error) {
       setError(reservationErrorMessage(error))
@@ -147,7 +152,7 @@ const BookSessionPage = () => {
           </p>
 
           <Button type="submit" fullWidth disabled={loading || submitting}>
-            {submitting ? 'Réservation…' : withSubscription ? 'Réserver avec mon abonnement' : 'Réserver à l’unité'}
+                        {submitting ? 'Redirection…' : withSubscription ? 'Réserver avec mon abonnement' : 'Payer et réserver à l’unité'}
           </Button>
           <Button to="/planning" variant="outline" fullWidth>
             Retour au planning

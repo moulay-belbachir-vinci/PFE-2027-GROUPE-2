@@ -103,3 +103,18 @@ pub async fn is_reservation_paid(conn: &mut PgConnection, reservation_id: Uuid) 
         .fetch_one(conn)
         .await
 }
+
+/// The single-session price of the activity of a session (None: session unknown or no single-session price).
+pub async fn find_single_session_price(db: &PgPool, session_id: Uuid) -> Result<Option<i32>, sqlx::Error> {
+    sqlx::query_scalar::<_, Option<i32>>(
+        "SELECT a.single_session_price_cents
+         FROM session se
+         JOIN schedule sc ON sc.id = se.schedule_id
+         JOIN activity a ON a.id = sc.activity_id
+         WHERE se.id = $1",
+    )
+    .bind(session_id)
+    .fetch_optional(db)
+    .await
+    .map(Option::flatten)
+}

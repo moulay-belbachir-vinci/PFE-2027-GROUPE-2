@@ -132,7 +132,7 @@ const AdminDashboardPage = () => {
         <Button
           size="sm"
           variant="outline"
-          to={`/admin/seances/${session.id}`}
+          to={`/seances/${session.id}`}
           aria-label={`Gérer la séance ${session.activity_name} du ${formatDay(session.start_datetime)}`}
         >
           Gérer

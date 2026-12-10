@@ -31,6 +31,8 @@ const subscription = (overrides: Partial<Subscription>): Subscription => ({
   end_date: '2027-01-24',
   status: 'active',
   created_at: '2026-11-01T10:00:00Z',
+  activity_name: 'Aquagym',
+  formula_description: '10 séances (15 semaines)',
   ...overrides,
 })
 

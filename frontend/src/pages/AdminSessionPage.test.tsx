@@ -50,12 +50,13 @@ const MARC_PARTICIPANT: Participant = {
   last_name: MARC.last_name,
   email: MARC.email,
   with_subscription: true,
+  paid: false,
 }
 
 function renderPage(session = SESSION) {
-  return renderWithContext([{ path: 'admin/seances/:sessionId', element: <AdminSessionPage /> }], {
+  return renderWithContext([{ path: 'seances/:sessionId', element: <AdminSessionPage /> }], {
     context: { user: userWithRole('admin'), sessions: [session] },
-    initialPath: '/admin/seances/s1',
+    initialPath: '/seances/s1',
   })
 }
 
@@ -187,9 +188,9 @@ describe('AdminSessionPage', () => {
   })
 
   it('affiche un message quand la séance n’existe pas', () => {
-    renderWithContext([{ path: 'admin/seances/:sessionId', element: <AdminSessionPage /> }], {
+    renderWithContext([{ path: 'seances/:sessionId', element: <AdminSessionPage /> }], {
       context: { user: userWithRole('admin'), sessions: [] },
-      initialPath: '/admin/seances/inconnue',
+      initialPath: '/seances/inconnue',
     })
 
     expect(screen.getByRole('heading', { name: 'Séance introuvable' })).toBeTruthy()

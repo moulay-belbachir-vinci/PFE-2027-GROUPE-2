@@ -22,13 +22,22 @@ pub struct Subscription {
     pub activity_id: Uuid,
     /// The price paid will be in cents because it's easier to stock the value and compatible with stripe.
     pub price_paid_cents: i32,
-    /// For the 420€ annual plan; No sessions noted, we took it like it was unlimited; none = unlimited.
-    pub remaining_sessions: Option<i32>,
+    pub remaining_sessions: i32,
     pub start_date: Option<NaiveDate>,
     pub end_date: Option<NaiveDate>,
     pub status: SubscriptionStatus,
     /// Maybe will not keep it, but may be useful to know when the subscription is created in some specific case
     pub created_at: DateTime<Utc>,
+}
+
+/// A subscription with the names the front displays (activity and formula).
+#[derive(Debug, Serialize, FromRow)]
+pub struct SubscriptionDetails {
+    #[sqlx(flatten)]
+    #[serde(flatten)]
+    pub subscription: Subscription,
+    pub activity_name: String,
+    pub formula_description: String,
 }
 
 impl Subscription {
@@ -39,7 +48,7 @@ impl Subscription {
 
     /// When not an unlimited, help to know if there is still sessions left.
     pub fn all_sessions_used(&self) -> bool {
-        self.remaining_sessions == Some(0)
+        self.remaining_sessions == 0
     }
 
     /// This method will be useful for the C part UC06, if you need help, contact Lucas

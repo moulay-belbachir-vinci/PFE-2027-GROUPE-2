@@ -22,8 +22,13 @@ import HomePage from './pages/HomePage.tsx';
 import MySessionsPage from './pages/MySessionsPage.tsx';
 import BookSessionPage from './pages/BookSessionPage.tsx';
 import AdminSessionPage from './pages/AdminSessionPage.tsx';
+import BuySubscriptionPage from './pages/BuySubscriptionPage.tsx';
+import PaymentResultPage from './pages/PaymentResultPage.tsx';
+import MySubscriptionsPage from './pages/MySubscriptionsPage.tsx';
+import ClientDetailPage from './pages/ClientDetailPage.tsx';
 import NotFoundPage from './pages/NotFoundPage.tsx';
 import AdminCertificatesPage from './pages/AdminCertificatesPage.tsx';
+import AdminPricingPage from './pages/AdminPricingPage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -74,6 +79,27 @@ const router = createBrowserRouter([
         element: <ProtectedRoute roles={['client']}><BookSessionPage /></ProtectedRoute>,
       },
       {
+        path: "abonnements",
+        element: <ProtectedRoute roles={['client']}><BuySubscriptionPage /></ProtectedRoute>,
+      },
+      // Retours de Stripe après un paiement (abonnement ou séance à l'unité)
+      {
+        path: "payment/success",
+        element: <ProtectedRoute roles={['client']}><PaymentResultPage success /></ProtectedRoute>,
+      },
+      {
+        path: "payment/cancel",
+        element: <ProtectedRoute roles={['client']}><PaymentResultPage success={false} /></ProtectedRoute>,
+      },
+      {
+        path: "mes-abonnements",
+         element: <ProtectedRoute roles={['client']}><MySubscriptionsPage /></ProtectedRoute>,
+      },
+      {
+        path: "clients/:clientId",
+        element: <ProtectedRoute minRole="student"><ClientDetailPage /></ProtectedRoute>,
+      },
+      {
         path: "etudiant",
         element: <ProtectedRoute minRole="student"><StudentSpacePage /></ProtectedRoute>,
       },
@@ -90,12 +116,16 @@ const router = createBrowserRouter([
         element: <ProtectedRoute minRole="admin"><AdminUsersPage /></ProtectedRoute>,
       },
       {
-        path: "admin/seances/:sessionId",
-        element: <ProtectedRoute minRole="admin"><AdminSessionPage /></ProtectedRoute>,
+        path: "seances/:sessionId",
+        element: <ProtectedRoute minRole="student"><AdminSessionPage /></ProtectedRoute>,
       },
       {
         path: "admin/certificats",
         element: <ProtectedRoute minRole="admin"><AdminCertificatesPage /></ProtectedRoute>,
+      },
+            {
+        path: "admin/tarifs",
+        element: <ProtectedRoute minRole="admin"><AdminPricingPage /></ProtectedRoute>,
       },
       {
         // ancienne page de génération : le formulaire est maintenant une popup du planning
@@ -126,7 +156,7 @@ const router = createBrowserRouter([
         path: "*",
         element: <NotFoundPage />,
       }
-      
+
     ],
   },
 ]);

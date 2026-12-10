@@ -51,7 +51,7 @@ export function scheduleByDay(schedules: readonly Schedule[], moment: Moment = '
 
 /** Le prix d'appel d'une activité : la formule à nombre de séances la moins chère (« dès 105 € / 10 séances »). */
 export function cheapestFormula(formulas: readonly Formula[]): Formula | null {
-  const counted = formulas.filter((f) => f.active && f.session_count !== null)
+  const counted = formulas.filter((f) => f.active)
   if (counted.length === 0) return null
   return counted.reduce((best, f) => (f.price_cents < best.price_cents ? f : best))
 }

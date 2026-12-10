@@ -14,7 +14,7 @@ interface Props {
 const MENU_ITEMS: NavItem[] = [
     { label: "Activités", to: "/activities" },
     { label: "Planning", to: "/planning" },
-    { label: "Closure", to: "/closure" },
+    { label: "Fermeture", to: "/closure" },
 ];
 
 /** Les liens du menu profil : la partie « plateforme », selon le rôle. */
@@ -24,6 +24,8 @@ function profileItems(user: User): ProfileMenuItem[] {
             return [
                 { label: "Mes séances", to: "/mes-seances" },
                 { label: "Mon espace", to: "/espace" },
+                { label: "Abonnements", to: "/abonnements" },
+                { label: "Mes abonnements", to: "/mes-abonnements" },
             ];
         case "student":
             return [
@@ -37,6 +39,7 @@ function profileItems(user: User): ProfileMenuItem[] {
                 { label: "Certificats médicaux", to: "/admin/certificats" },
                 { label: "Clients", to: "/clients" },
                 { label: "Générer le planning", to: "/planning?generer" },
+                { label: "Tarifs", to: "/admin/tarifs" },
             ];
     }
 }

@@ -91,7 +91,8 @@ pub async fn find_participants(db: &PgPool, session_id: Uuid) -> Result<Vec<Part
             u.first_name,
             u.last_name,
             u.email,
-            r.with_subscription
+            r.with_subscription,
+            EXISTS (SELECT 1 FROM payment p WHERE p.reservation_id = r.id AND p.status = 'succeeded') AS paid
         FROM reservation r
         JOIN users u ON u.id = r.user_id
         WHERE r.session_id = $1 AND r.status = $2

@@ -14,7 +14,6 @@ interface Props {
  * Le bouton d'une séance dans le planning, selon qui regarde :
  * - admin               -> « Gérer » (inscrits, annulation de la séance)
  * - client ou visiteur  -> « Réserver » (un visiteur passera d'abord par la connexion)
- * - étudiant            -> rien
  * Rien non plus si la séance est annulée, terminée ou déjà commencée.
  */
 const SessionAction = ({ session, user }: Props) => {
@@ -23,16 +22,16 @@ const SessionAction = ({ session, user }: Props) => {
 
   if (session.status !== 'PLANNED') return null
 
-  if (user?.role === 'admin') {
+  if (user?.role === 'admin' || user?.role === 'student') {
     return (
-      <Button size="sm" variant="outline" to={`/admin/seances/${session.id}`}>
+        <Button size="sm" variant="outline" to={`/seances/${session.id}`}>
         Gérer
       </Button>
     )
   }
 
   const started = new Date(session.start_datetime).getTime() <= now
-  if (started || user?.role === 'student') return null
+  if (started) return null
 
   return (
     <Button size="sm" to={`/planning/${session.id}/reserver`} arrow>

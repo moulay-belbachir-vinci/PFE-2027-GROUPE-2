@@ -2,7 +2,7 @@ use chrono::NaiveDate;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use crate::models::subscription::{Subscription, SubscriptionStatus};
+use crate::models::subscription::{Subscription, SubscriptionDetails, SubscriptionStatus};
 
 /// a const used because there is too much redundancy
 const SUBSCRIPTION_COLUMNS: &str = "id, user_id, formula_id, activity_id, price_paid_cents, \
@@ -91,14 +91,18 @@ pub async fn extend_subscription(
         .await
 }
 
-pub async fn find_by_user(db: &PgPool, user_id: Uuid) -> Result<Vec<Subscription>, sqlx::Error> {
-    let sql = format!(
-        "SELECT {SUBSCRIPTION_COLUMNS} FROM subscription \
-         WHERE user_id = $1 \
-         ORDER BY created_at DESC"
-    );
-
-    sqlx::query_as::<_, Subscription>(&sql)
+/// Find all subscription by a user detail (id)
+pub async fn find_by_user(db: &PgPool, user_id: Uuid) -> Result<Vec<SubscriptionDetails>, sqlx::Error> {
+    sqlx::query_as::<_, SubscriptionDetails>(
+        "SELECT s.id, s.user_id, s.formula_id, s.activity_id, s.price_paid_cents,
+                s.remaining_sessions, s.start_date, s.end_date, s.status, s.created_at,
+                a.name AS activity_name, f.description AS formula_description
+         FROM subscription s
+         JOIN activity a ON a.id = s.activity_id
+         JOIN formula f ON f.id = s.formula_id
+         WHERE s.user_id = $1
+         ORDER BY s.created_at DESC",
+    )
         .bind(user_id)
         .fetch_all(db)
         .await
@@ -137,10 +141,10 @@ pub async fn consume_session(
                AND sub.user_id = $1
                AND sub.status = 'active'
                AND se.start_datetime::date BETWEEN sub.start_date AND sub.end_date
-               AND (sub.remaining_sessions IS NULL OR sub.remaining_sessions > 0)
+               AND sub.remaining_sessions > 0
              LIMIT 1
          )
-         AND (s.remaining_sessions IS NULL OR s.remaining_sessions > 0)
+         AND s.remaining_sessions > 0
          RETURNING s.id",
     )
     .bind(user_id)
@@ -173,6 +177,7 @@ pub async fn refund_session(db: &PgPool, subscription_id: Uuid) -> Result<(), sq
     Ok(())
 }
 
+/// Read all comment in the code to understand it
 pub async fn activate_pending_for_session(
     db: &PgPool,
     user_id: Uuid,
