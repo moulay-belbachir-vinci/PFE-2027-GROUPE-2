@@ -3,7 +3,6 @@ import type { SessionPlanning } from "../types/sessionType";
 import SessionCard from "./SessionCard";
 import SessionAction from "./SessionAction";
 import type { ActivitySchedule } from "../types/scheduleType";
-import { useNavigate } from "react-router";
 import type { User } from "../types/auth";
 import { Button } from "./kineline";
 
@@ -11,13 +10,14 @@ interface Props {
     sessions: SessionPlanning[];
     activities: ActivitySchedule[];
     user: User | null
+    /** Ouvre la popup de génération du planning (bouton admin) */
+    onGenerate?: () => void
 }
 
-const PlanningList = ({ sessions, activities, user }: Props) => {
+const PlanningList = ({ sessions, activities, user, onGenerate }: Props) => {
 
     const [selectedActivityId, setSelectedActivityId] = useState("");
     const [showCanceled, setShowCanceled] = useState(false);
-    const navigate = useNavigate()
 
     // Récupérer les activités disponibles
     const activitiesMap = Array.from(
@@ -101,7 +101,7 @@ console.log("Role :", user?.role);
                         Afficher les séances annulées
                     </label>
                     
-                    <Button onClick={() => navigate("/planning/generate")}>
+                    <Button onClick={onGenerate}>
                         Générer séance
                     </Button>
 

@@ -1,10 +1,21 @@
-import { useOutletContext } from "react-router";
+import { useOutletContext, useSearchParams } from "react-router";
 import type { Context } from "../types/context";
 import ActivityList from "../components/ActivityList";
-import { Button, SectionHeading } from "../components/kineline";
+import ScheduleForm from "../components/ScheduleForm";
+import { Button, Modal, SectionHeading } from "../components/kineline";
+
+/** Paramètre d'URL qui ouvre la popup d'ajout de créneau : /activities?creneau */
+const NEW_SCHEDULE_PARAM = "creneau";
 
 const ActivitiesPages = () => {
     const { activities,user,onScheduleDelete, onScheduleAdd }: Context = useOutletContext();
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    // la popup est ouverte quand l'URL contient ?creneau (admins uniquement).
+    // Après un ajout réussi, onScheduleAdd (App) renvoie vers /activities : le paramètre disparaît et la popup se ferme.
+    const newScheduleOpen = user?.role === "admin" && searchParams.has(NEW_SCHEDULE_PARAM);
+    const openNewSchedule = () => setSearchParams({ [NEW_SCHEDULE_PARAM]: "" });
+    const closeNewSchedule = () => setSearchParams({}, { replace: true });
 
     return (
         <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -19,7 +30,7 @@ const ActivitiesPages = () => {
             </SectionHeading>
             <div className="flex justify-end">
                 {user?.role == "admin"&& (
-                <Button to="/schedule/create" variant="primary" arrow>
+                <Button onClick={openNewSchedule} variant="primary" arrow>
                     Ajouter un créneau
                 </Button>
                 )}
@@ -27,6 +38,19 @@ const ActivitiesPages = () => {
             <div className="mt-10">
                 <ActivityList activities={activities} user={user} onScheduleDelete={onScheduleDelete} onScheduleAdd={onScheduleAdd}/>
             </div>
+
+            <Modal
+                open={newScheduleOpen}
+                onClose={closeNewSchedule}
+                title="Ajouter un créneau"
+                description="Sélectionnez une activité, un jour et une plage horaire."
+            >
+                <ScheduleForm
+                    onScheduleAdd={onScheduleAdd}
+                    activities={activities}
+                    onCancel={closeNewSchedule}
+                />
+            </Modal>
 
         </main>
     );

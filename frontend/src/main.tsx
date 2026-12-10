@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import ActivitiesPages from './pages/ActivitiesPage.tsx';
 import LoginPage from './pages/LoginPage.tsx';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx';
@@ -15,10 +15,7 @@ import AdminDashboardPage from './pages/AdminDashboardPage.tsx';
 import PlanningPages from './pages/PlanningPages.tsx';
 import AdminUsersPage from './pages/AdminUsersPage.tsx';
 import ClientsPage from './pages/ClientsPage.tsx';
-import GeneratePage from './pages/GeneratePage.tsx';
 import ClosurePage from './pages/ClosurePage.tsx';
-import ClosureCreatePage from './pages/ClosureCreatePage.tsx';
-import ScheduleCreatePage from './pages/ScheduleCreatePage.tsx';
 import ScheduleEditPage from './pages/ScheduleEditPage.tsx';
 import ClosureEditPage from './pages/ClosureEditPage.tsx';
 import HomePage from './pages/HomePage.tsx';
@@ -101,16 +98,19 @@ const router = createBrowserRouter([
         element: <ProtectedRoute minRole="admin"><AdminCertificatesPage /></ProtectedRoute>,
       },
       {
+        // ancienne page de génération : le formulaire est maintenant une popup du planning
         path: "planning/generate",
-        element: <ProtectedRoute minRole="admin"><GeneratePage /></ProtectedRoute>,
+        element: <Navigate to="/planning?generer" replace />,
       },
       {
+        // ancienne page d'ajout de fermeture : le formulaire est maintenant une popup de la page des fermetures
         path: "closure/create",
-        element: <ProtectedRoute minRole="admin"><ClosureCreatePage /></ProtectedRoute>,
+        element: <Navigate to="/closure?fermeture" replace />,
       },
       {
+        // ancienne page d'ajout de créneau : le formulaire est maintenant une popup de la page Activités
         path: "schedule/create",
-        element: <ProtectedRoute minRole="admin"><ScheduleCreatePage /></ProtectedRoute>,
+        element: <Navigate to="/activities?creneau" replace />,
       },
       {
         path: "schedule/edit/:id",
