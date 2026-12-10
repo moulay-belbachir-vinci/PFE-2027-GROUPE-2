@@ -5,6 +5,7 @@ import App from './App.tsx'
 
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import ActivitiesPages from './pages/ActivitiesPage.tsx';
+import ScheduleEditRedirect from './components/ScheduleEditRedirect.tsx';
 import LoginPage from './pages/LoginPage.tsx';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx';
 import DesignPage from './pages/DesignPage.tsx';
@@ -16,7 +17,6 @@ import PlanningPages from './pages/PlanningPages.tsx';
 import AdminUsersPage from './pages/AdminUsersPage.tsx';
 import ClientsPage from './pages/ClientsPage.tsx';
 import ClosurePage from './pages/ClosurePage.tsx';
-import ScheduleEditPage from './pages/ScheduleEditPage.tsx';
 import ClosureEditPage from './pages/ClosureEditPage.tsx';
 import HomePage from './pages/HomePage.tsx';
 import MySessionsPage from './pages/MySessionsPage.tsx';
@@ -113,8 +113,9 @@ const router = createBrowserRouter([
         element: <Navigate to="/activities?creneau" replace />,
       },
       {
+        // ancienne page de modification : le formulaire est maintenant une popup de la page Activités
         path: "schedule/edit/:id",
-        element: <ProtectedRoute minRole="admin"><ScheduleEditPage /></ProtectedRoute>,
+        element: <ScheduleEditRedirect />,
       },
       {
         path: "closure/edit/:id",

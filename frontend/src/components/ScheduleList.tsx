@@ -116,7 +116,7 @@ const ScheduleList = ({ schedules, user, onScheduleDelete }: Props) => {
                                                                 type="button"
                                                                 onClick={() => {
                                                                     setOpenMenuId(null);
-                                                                    navigate(`/schedule/edit/${schedule.id}`)
+                                                                    navigate(`/activities?modifier=${schedule.id}`)
                                                                 }}
                                                                 className="flex w-full items-center px-3 py-2 text-sm text-kl-grey-900 hover:bg-kl-grey-100"
                                                             >
