@@ -7,7 +7,9 @@ use crate::extractors::auth_user::AuthUser;
 use crate::models::closure::Closure;
 use crate::models::session::Session;
 use crate::repositories::closure_repository::{create_closure, get_all_closure, update_closure as update_closure_repo, disabled_closure};
-use crate::repositories::session_repository::{cancel_sessions_in_period, get_all_sessions};
+use crate::repositories::{reservation_repository, subscription_repository};
+use crate::repositories::session_repository::{find_planned_ids_in_period, get_all_sessions};
+use crate::services::notification_service;
 use crate::state::AppState;
 
 pub async fn get_all_closures(state: &AppState,) -> Result<Vec<Closure>, AppError>{
@@ -21,7 +23,19 @@ pub async fn add_closure(state: &AppState, request: ClosureRequest,) -> Result<(
             "La date de début doit être antérieure ou égale à la date de fin.".to_string()
         ));
     }
-    cancel_sessions_in_period(&state.db,request.start_date,request.end_date).await?;
+
+
+    let session_ids = find_planned_ids_in_period(&state.db, request.start_date, request.end_date).await?;
+    for session_id in session_ids {
+        let reservations = reservation_repository::find_confirmed_by_session(&state.db, session_id).await?;
+        reservation_repository::cancel_session(&state.db, session_id).await?;
+        for reservation in &reservations {
+            if let Some(subscription_id) = reservation.subscription_id {
+                subscription_repository::refund_session(&state.db, subscription_id).await?;
+            }
+        }
+        notification_service::notify_session_canceled(state, &reservations).await;
+    }
 
     create_closure(&state.db,request.start_date,request.end_date,request.reason).await?;
 

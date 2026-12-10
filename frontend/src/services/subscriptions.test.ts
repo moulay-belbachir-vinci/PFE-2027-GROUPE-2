@@ -16,6 +16,8 @@ const subscription: Subscription = {
   end_date: '2027-01-04',
   status: 'active',
   created_at: '2026-12-01T10:00:00Z',
+  activity_name: 'Aquabike',
+  formula_description: '10 séances (15 semaines)',
 }
 
 describe('getMySubscriptions', () => {

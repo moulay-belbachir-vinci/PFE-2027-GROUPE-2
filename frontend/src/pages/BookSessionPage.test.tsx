@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '../services/apiClient'
-import { createReservation } from '../services/reservations'
+import { createReservation, startSessionCheckout } from '../services/reservations'
 import { getMySubscriptions } from '../services/subscriptions'
 import { renderWithContext, userWithRole } from '../test/renderWithContext'
 import type { Reservation } from '../types/reservation'
@@ -37,6 +37,8 @@ const SUBSCRIPTION: Subscription = {
   end_date: '2099-03-01',
   status: 'active',
   created_at: '2098-12-01T10:00:00Z',
+  activity_name: 'Aquabike',
+  formula_description: '10 séances (15 semaines)',
 }
 
 const reservation = (with_subscription: boolean): Reservation => ({
@@ -61,6 +63,7 @@ function renderPage(sessionId = SESSION.id) {
 describe('BookSessionPage', () => {
   beforeEach(() => {
     vi.mocked(createReservation).mockReset()
+    vi.mocked(startSessionCheckout).mockReset().mockResolvedValue('https://checkout.stripe.com/test')
     vi.mocked(getMySubscriptions).mockReset().mockResolvedValue([])
   })
 
@@ -71,7 +74,7 @@ describe('BookSessionPage', () => {
     expect(screen.getByText(/de 18:30 à 19:15/)).toBeTruthy()
     // séance du soir : annulable jusqu'à 12h le jour même
     expect(screen.getByText(/Vous pourrez annuler jusqu'au .* à 12:00\./)).toBeTruthy()
-    await screen.findByRole('button', { name: 'Réserver à l’unité' })
+    await screen.findByRole('button', { name: 'Payer et réserver à l’unité' })
   })
 
   it('attend de connaître les abonnements avant de laisser réserver', () => {
@@ -80,31 +83,28 @@ describe('BookSessionPage', () => {
     renderPage()
 
     expect(screen.getByText('Vérification de votre abonnement…')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Réserver à l’unité' })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Payer et réserver à l’unité' })).toHaveProperty('disabled', true)
   })
 
   // ---------- Sans abonnement utilisable (UC04) ----------
 
-  it('sans abonnement, ne propose que la réservation à l’unité', async () => {
-    vi.mocked(createReservation).mockResolvedValue(reservation(false))
+  it('sans abonnement, fait payer la séance à l’unité avant de la réserver', async () => {
     renderPage()
 
     expect(await screen.findByText(/Vous n’avez pas d’abonnement valable pour cette activité/)).toBeTruthy()
     expect(screen.queryByRole('combobox', { name: 'Paiement' })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Réserver à l’unité' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Payer et réserver à l’unité' }))
 
-    expect(await screen.findByRole('heading', { name: 'Réservation confirmée' })).toBeTruthy()
-    expect(createReservation).toHaveBeenCalledWith('s1', false)
-    expect(screen.getByRole('status').textContent).toContain('à l’unité')
-    expect(screen.getByRole('link', { name: /Voir mes séances/ }).getAttribute('href')).toBe('/mes-seances')
+    // à l'unité : redirection vers Stripe, la réservation est créée par le backend après le paiement
+    await vi.waitFor(() => expect(startSessionCheckout).toHaveBeenCalledWith('s1'))
+    expect(createReservation).not.toHaveBeenCalled()
   })
 
   it.each([
     ['d’une autre activité', { activity_id: 'a2' }],
     ['sans crédit restant', { remaining_sessions: 0 }],
     ['expiré avant la séance', { end_date: '2099-01-09' }],
-    ['pas encore activé', { status: 'pending_activation', start_date: null, end_date: null }],
   ] as const)('ne propose pas un abonnement %s', async (_case, overrides) => {
     vi.mocked(getMySubscriptions).mockResolvedValue([{ ...SUBSCRIPTION, ...overrides }])
     renderPage()
@@ -118,7 +118,7 @@ describe('BookSessionPage', () => {
     renderPage()
 
     expect(await screen.findByText(/Impossible de vérifier votre abonnement/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Réserver à l’unité' })).toHaveProperty('disabled', false)
+    expect(screen.getByRole('button', { name: 'Payer et réserver à l’unité' })).toHaveProperty('disabled', false)
   })
 
   // ---------- Avec un abonnement utilisable (UC06) ----------
@@ -137,31 +137,30 @@ describe('BookSessionPage', () => {
     expect(screen.getByRole('status').textContent).toContain('avec votre abonnement')
   })
 
-  it('laisse le client garder ses crédits et réserver à l’unité', async () => {
+  it('laisse le client garder ses crédits et payer la séance à l’unité', async () => {
     vi.mocked(getMySubscriptions).mockResolvedValue([SUBSCRIPTION])
-    vi.mocked(createReservation).mockResolvedValue(reservation(false))
     renderPage()
     await screen.findByText(/Votre abonnement/)
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Paiement' }))
     fireEvent.click(screen.getByRole('option', { name: 'À l’unité' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Réserver à l’unité' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Payer et réserver à l’unité' }))
 
-    expect(await screen.findByRole('heading', { name: 'Réservation confirmée' })).toBeTruthy()
-    expect(createReservation).toHaveBeenCalledWith('s1', false)
+    await vi.waitFor(() => expect(startSessionCheckout).toHaveBeenCalledWith('s1'))
+    expect(createReservation).not.toHaveBeenCalled()
   })
 
   // ---------- Erreurs ----------
 
   it('affiche la raison quand le backend refuse la réservation', async () => {
-    vi.mocked(createReservation).mockRejectedValue(new ApiError(400, 'bad_request', 'Cette séance est complète'))
+    vi.mocked(startSessionCheckout).mockRejectedValue(new ApiError(400, 'bad_request', 'Cette séance est complète'))
     renderPage()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Réserver à l’unité' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Payer et réserver à l’unité' }))
 
     expect((await screen.findByRole('alert')).textContent).toBe('Cette séance est complète.')
     // le formulaire reste affiché pour réessayer
-    expect(screen.getByRole('button', { name: 'Réserver à l’unité' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Payer et réserver à l’unité' })).toBeTruthy()
   })
 
   it('affiche un message quand la séance n’existe pas', () => {

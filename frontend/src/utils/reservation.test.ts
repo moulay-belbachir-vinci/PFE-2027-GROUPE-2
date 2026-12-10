@@ -53,6 +53,8 @@ describe('usableSubscription', () => {
     end_date: '2026-12-31',
     status: 'active',
     created_at: '2026-12-01T10:00:00Z',
+    activity_name: 'Aquabike',
+    formula_description: '10 séances (15 semaines)',
   }
   const find = (overrides: Partial<Subscription>, start = '2026-12-10T18:30:00') =>
     usableSubscription([{ ...subscription, ...overrides }], 'aquabike', start)
@@ -71,7 +73,6 @@ describe('usableSubscription', () => {
   it.each([
     ['une autre activité', { activity_id: 'aquagym' }],
     ['plus de crédit', { remaining_sessions: 0 }],
-    ['en attente d’activation', { status: 'pending_activation', start_date: null, end_date: null }],
     ['terminé', { status: 'ended' }],
   ] as const)('refuse : %s', (_case, overrides) => {
     expect(find(overrides)).toBeUndefined()
@@ -82,6 +83,24 @@ describe('usableSubscription', () => {
     ['après la fin', '2027-01-01T09:00:00'],
   ])('refuse une séance %s de l’abonnement', (_when, start) => {
     expect(find({}, start)).toBeUndefined()
+  })
+
+  // slide 16 : le crédit en attente prend le relais quand l'abonnement actif est épuisé ou expiré
+  const pending: Subscription = { ...subscription, id: 'sub2', status: 'pending_activation', start_date: null, end_date: null }
+
+  it('propose le crédit en attente quand il n’y a pas d’abonnement actif', () => {
+    expect(usableSubscription([pending], 'aquabike', '2026-12-10T18:30:00')?.id).toBe('sub2')
+  })
+
+  it('propose le crédit en attente quand l’abonnement actif est épuisé', () => {
+    const usedUp = { ...subscription, remaining_sessions: 0 }
+    expect(usableSubscription([usedUp, pending], 'aquabike', '2026-12-10T18:30:00')?.id).toBe('sub2')
+  })
+
+  it('ne propose pas le crédit en attente tant que l’abonnement actif reste utilisable', () => {
+    // actif encore valable aujourd'hui (fin en 2099), mais la séance tombe après sa fin
+    const stillValid = { ...subscription, end_date: '2099-01-01' }
+    expect(usableSubscription([stillValid, pending], 'aquabike', '2099-06-01T18:30:00')).toBeUndefined()
   })
 
   it('ne trouve rien sans abonnement', () => {

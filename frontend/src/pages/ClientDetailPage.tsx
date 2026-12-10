@@ -1,19 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext, useParams } from 'react-router-dom'
-
-import { Button, SelectField, Table, type TableColumn } from '../components/kineline'
+import { Button, SelectField, Table, TextField, type TableColumn } from '../components/kineline'
 import { ApiError } from '../services/apiClient'
-import { getFormulas, getUserSubscriptions, sellAtDesk } from '../services/subscriptions'
+import { extendSubscription, getFormulas, getUserSubscriptions, sellAtDesk } from '../services/subscriptions'
 import { getClients } from '../services/users'
 import type { UserAccount } from '../types/auth'
 import type { Context } from '../types/context'
 import type { Formula } from '../types/formula'
 import type { Subscription } from '../types/subscription'
-import { formatPrice, formatValidity, statusLabel } from '../utils/subscriptionDisplay'
+import { formatDate, formatPrice, formatValidity, statusLabel } from '../utils/subscriptionDisplay'
 
 const ClientDetailPage = () => {
   const { clientId = '' } = useParams()
-  const { activities } = useOutletContext<Context>()
+  const { activities, user } = useOutletContext<Context>()
   const [client, setClient] = useState<UserAccount | null>(null)
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
   const [loading, setLoading] = useState(true)
@@ -28,6 +27,12 @@ const ClientDetailPage = () => {
   const [saleError, setSaleError] = useState('')
   const [saleSuccess, setSaleSuccess] = useState('')
 
+  // prolongation (admin) : UC22
+  const [extendId, setExtendId] = useState('')
+  const [extendDays, setExtendDays] = useState('')
+  const [extending, setExtending] = useState(false)
+  const [extendError, setExtendError] = useState('')
+  const [extendSuccess, setExtendSuccess] = useState('')
   const loadSubscriptions = () => getUserSubscriptions(clientId).then(setSubscriptions)
 
   useEffect(() => {
@@ -72,6 +77,29 @@ const ClientDetailPage = () => {
       setSaleError(e instanceof ApiError ? e.message : 'La vente n’a pas pu être enregistrée, réessayez.')
     } finally {
       setSelling(false)
+    }
+  }
+  
+  
+  // seul un abonnement actif peut être prolongé (même règle que le backend)
+  const extendable = subscriptions.filter((s) => s.status === 'active')
+
+  const extend = async () => {
+    setExtendError('')
+    setExtendSuccess('')
+    setExtending(true)
+    try {
+      const updated = await extendSubscription(extendId, Number(extendDays))
+      setExtendSuccess(
+        `Abonnement prolongé de ${extendDays} jour(s)${updated.end_date ? `, jusqu'au ${formatDate(updated.end_date)}` : ''}.`,
+      )
+      setExtendId('')
+      setExtendDays('')
+      await loadSubscriptions()
+    } catch (e) {
+      setExtendError(e instanceof ApiError ? e.message : 'La prolongation a échoué, réessayez.')
+    } finally {
+      setExtending(false)
     }
   }
 
@@ -123,6 +151,51 @@ const ClientDetailPage = () => {
             onChange={chooseActivity}
             className="min-w-56"
           />
+          
+      {user?.role === 'admin' && (
+        <section className="flex flex-col gap-4">
+          <h2 className="text-[23px]">Prolonger un abonnement</h2>
+          <p className="m-0 text-sm">
+            Geste commercial, maladie, fermeture du centre… La date de fin est repoussée, les séances restent les mêmes.
+          </p>
+          <div className="flex flex-wrap items-end gap-4">
+            <SelectField
+              label="Abonnement actif"
+              options={extendable.map((s) => ({
+                value: s.id,
+                label: `${s.activity_name} : ${s.formula_description}${s.end_date ? ` (fin ${formatDate(s.end_date)})` : ''}`,
+              }))}
+              value={extendId}
+              onChange={setExtendId}
+              disabled={extendable.length === 0}
+              className="min-w-80"
+            />
+            <TextField
+              label="Jours"
+              type="number"
+              min={1}
+              max={365}
+              value={extendDays}
+              onChange={(e) => setExtendDays(e.target.value)}
+              className="w-28"
+            />
+            <Button onClick={extend} disabled={!extendId || !extendDays || extending}>
+              Prolonger
+            </Button>
+          </div>
+          {extendable.length === 0 && <p className="m-0 text-sm">Aucun abonnement actif à prolonger.</p>}
+          {extendError && (
+            <p role="alert" className="m-0 font-medium text-red-700">
+              {extendError}
+            </p>
+          )}
+          {extendSuccess && (
+            <p role="status" className="m-0 font-medium text-kl-teal">
+              {extendSuccess}
+            </p>
+          )}
+        </section>
+      )}
           <SelectField
             label="Formule"
             options={formulas.map((f) => ({ value: f.id, label: `${f.description} — ${formatPrice(f.price_cents)}` }))}

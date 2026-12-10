@@ -34,6 +34,8 @@ pub struct Participant {
     pub last_name: String,
     pub email: String,
     pub with_subscription: bool,
+    /// true if this single session has been paid (cash or online)
+    pub paid: bool,
 }
 
 /// Ce que la couche réservation a besoin de savoir sur une séance.

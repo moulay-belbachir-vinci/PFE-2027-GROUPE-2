@@ -1,5 +1,4 @@
 import { useState, type SyntheticEvent } from "react"
-import { useNavigate } from "react-router-dom";
 import type { Schedule, ScheduleUpdateRequest } from "../types/scheduleType";
 import { Button, TextField } from "./kineline";
 
@@ -10,7 +9,6 @@ interface Props{
 }
 
 const ScheduleEditForm = ({onScheduleUpdate,schedule, activity_name}:Props) =>{
-    const navigate = useNavigate()
     const [start_time, setStart] = useState(schedule.start_time);
     const [end_time, setEnd] = useState(schedule.end_time);
     const [error, setError] = useState<string | null>(null);

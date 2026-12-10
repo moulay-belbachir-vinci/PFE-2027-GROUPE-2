@@ -13,6 +13,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/reservations/:id/cash-payment", post(pay_cash))
         .route("/reservations/:id/checkout", post(checkout))
+        .route("/sessions/:id/checkout", post(session_checkout))
 }
 
 async fn pay_cash(
@@ -31,5 +32,15 @@ async fn checkout(
     AppPath(reservation_id): AppPath<Uuid>,
 ) -> Result<Json<Value>, AppError> {
     let url = payment_service::start_single_session_checkout(&state, auth.id, reservation_id).await?;
+    Ok(Json(json!({ "url": url })))
+}
+
+/// Online: the logged-in client pays a single session; the reservation is created by the webhook after the payment.
+async fn session_checkout(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    AppPath(session_id): AppPath<Uuid>,
+) -> Result<Json<Value>, AppError> {
+    let url = payment_service::start_session_checkout(&state, auth.id, session_id).await?;
     Ok(Json(json!({ "url": url })))
 }

@@ -82,3 +82,17 @@ pub async fn cancel_sessions_in_period(
 
     Ok(result.rows_affected())
 }
+
+pub async fn find_planned_ids_in_period(
+    db: &PgPool,
+    start_date: NaiveDate,
+    end_date: NaiveDate,
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    sqlx::query_scalar::<_, Uuid>(
+        "SELECT id FROM session WHERE start_datetime::date BETWEEN $1 AND $2 AND status = 'PLANNED'",
+    )
+        .bind(start_date)
+        .bind(end_date)
+        .fetch_all(db)
+        .await
+}

@@ -31,6 +31,7 @@ import MySubscriptionsPage from './pages/MySubscriptionsPage.tsx';
 import ClientDetailPage from './pages/ClientDetailPage.tsx';
 import NotFoundPage from './pages/NotFoundPage.tsx';
 import AdminCertificatesPage from './pages/AdminCertificatesPage.tsx';
+import AdminPricingPage from './pages/AdminPricingPage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -118,12 +119,16 @@ const router = createBrowserRouter([
         element: <ProtectedRoute minRole="admin"><AdminUsersPage /></ProtectedRoute>,
       },
       {
-        path: "admin/seances/:sessionId",
-        element: <ProtectedRoute minRole="admin"><AdminSessionPage /></ProtectedRoute>,
+        path: "seances/:sessionId",
+        element: <ProtectedRoute minRole="student"><AdminSessionPage /></ProtectedRoute>,
       },
       {
         path: "admin/certificats",
         element: <ProtectedRoute minRole="admin"><AdminCertificatesPage /></ProtectedRoute>,
+      },
+            {
+        path: "admin/tarifs",
+        element: <ProtectedRoute minRole="admin"><AdminPricingPage /></ProtectedRoute>,
       },
       {
         path: "planning/generate",

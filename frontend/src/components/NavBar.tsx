@@ -10,14 +10,15 @@ interface Props {
     onLogout: () => void;
 }
 
-/** Les liens du menu : un seul espace par rôle (client, étudiant ou administration), + les clients pour le personnel. */
-function menuItems(user: User | null): NavItem[] {
-    const items: NavItem[] = [{ label: "Activités", to: "/activities" },{label: "Planning", to: "/planning"},{label: "Closure", to: "/closure"}];
-    if (!user) return items;
+// TODO (closure) : fonction incomplète arrivée avec la PR #36, elle cassait le build ("'}' expected").
+// function menuItems(user: User | null): NavItem[] {
+//     const items: NavItem[] = [{ label: "Activités", to: "/activities" },{label: "Planning", to: "/planning"},{label: "Closure", to: "/closure"}];
+//     if (!user) return items;
 /** Les liens du menu : les mêmes pour tout le monde (partie vitrine du site). */
 const MENU_ITEMS: NavItem[] = [
     { label: "Activités", to: "/activities" },
     { label: "Planning", to: "/planning" },
+    { label: "Fermeture", to: "/closure" },
 ];
 
 /** Les liens du menu profil : la partie « plateforme », selon le rôle. */
@@ -42,6 +43,7 @@ function profileItems(user: User): ProfileMenuItem[] {
                 { label: "Certificats médicaux", to: "/admin/certificats" },
                 { label: "Clients", to: "/clients" },
                 { label: "Générer le planning", to: "/planning/generate" },
+                { label: "Tarifs", to: "/admin/tarifs" },
             ];
     }
 }

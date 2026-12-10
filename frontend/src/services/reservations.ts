@@ -63,6 +63,17 @@ async function cancelSession(sessionId: string): Promise<CanceledSession> {
     return apiFetch<CanceledSession>(`/reservations/session/${sessionId}`, { method: 'DELETE' })
 }
 
+/** POST /api/sessions/:id/checkout : paiement d'une séance à l'unité ; la réservation est créée après le paiement. */
+async function startSessionCheckout(sessionId: string): Promise<string> {
+    const { url } = await apiFetch<{ url: string }>(`/sessions/${sessionId}/checkout`, { method: 'POST' })
+    return url
+}
+
+/** POST /api/reservations/:id/cash-payment : l'accueil encaisse une séance à l'unité en espèces (étudiant minimum). */
+async function payReservationCash(reservationId: string): Promise<{ amount_cents: number }> {
+    return apiFetch<{ amount_cents: number }>(`/reservations/${reservationId}/cash-payment`, { method: 'POST' })
+}
+
 export {
     getMyReservations,
     createReservation,
@@ -70,4 +81,6 @@ export {
     getSessionParticipants,
     createReservationAsAdmin,
     cancelSession,
+    startSessionCheckout,
+    payReservationCash
 }

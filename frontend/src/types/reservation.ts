@@ -25,6 +25,8 @@ interface Participant {
     last_name: string;
     email: string;
     with_subscription: boolean;
+    /** true si la séance à l'unité est déjà payée (espèces ou en ligne) */
+    paid: boolean;
 }
 
 /** Réponse de DELETE /api/reservations/session/:session_id (l'admin annule une séance). */

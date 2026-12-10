@@ -37,14 +37,15 @@ describe('SessionAction', () => {
   it('propose « Gérer » à un admin', () => {
     renderAction(session(), userWithRole('admin'))
 
-    expect(screen.getByRole('link', { name: 'Gérer' }).getAttribute('href')).toBe('/admin/seances/s1')
+    expect(screen.getByRole('link', { name: 'Gérer' }).getAttribute('href')).toBe('/seances/s1')
     expect(screen.queryByRole('link', { name: /Réserver/ })).toBeNull()
   })
 
-  it('ne propose rien à un étudiant', () => {
+  it('propose « Gérer » à un étudiant (accueil : inscription et encaissement)', () => {
     renderAction(session(), userWithRole('student'))
 
-    expect(screen.queryAllByRole('link')).toHaveLength(0)
+    expect(screen.getByRole('link', { name: 'Gérer' }).getAttribute('href')).toBe('/seances/s1')
+    expect(screen.queryByRole('link', { name: /Réserver/ })).toBeNull()
   })
 
   it.each([

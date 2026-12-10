@@ -81,7 +81,7 @@ describe('AdminDashboardPage', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(3) // en-tête + 2 séances
     expect(
       within(table).getByRole('link', { name: /^Gérer la séance Aquagym du / }).getAttribute('href'),
-    ).toBe('/admin/seances/s1')
+    ).toBe('/seances/s1')
   })
 
   it('reste utilisable si les comptes ne se chargent pas', async () => {

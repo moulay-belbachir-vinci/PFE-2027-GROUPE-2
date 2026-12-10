@@ -1,5 +1,4 @@
 import { useState, type SyntheticEvent } from "react"
-import { useNavigate } from "react-router-dom";
 
 import { Button, TextField } from "./kineline";
 import type { Closure, ClosureUpdateRequest } from "../types/closureType";

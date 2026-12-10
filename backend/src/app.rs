@@ -17,7 +17,7 @@ pub fn build_router(state: AppState) -> Router {
         .merge(session::router())
         .merge(reservations::router())
         .merge(closure::router())
-        .merge(schedule::router());
+        .merge(schedule::router())
         .merge(notifications::router())
         .merge(subscription::router())
         .merge(formula::router())

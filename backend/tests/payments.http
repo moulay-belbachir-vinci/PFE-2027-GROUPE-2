@@ -1,5 +1,5 @@
 # Tests d'intégration — paiement d'une séance à l'unité (couche D : guichet en espèces + en ligne)
-# Prérequis : backend + base lancés, avec SEED_DEMO_USERS=true, migrations 0008 et 0009 appliquées
+# Prérequis : backend + base lancés, avec SEED_DEMO_USERS=true
 # (prix à la séance : Aquagym 13 €, rempli par le seed au démarrage).
 # Environnement : "dev" (http-client.env.json). Exécuter le fichier EN ENTIER : l'ordre compte.
 #
@@ -53,7 +53,17 @@ Content-Type: application/json
     client.global.set("studentId", claims.sub);
 %}
 
-### Préparation : le client réserve la séance à l'unité (sans abonnement) -> 201
+### Préparation : token admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+> {%
+    client.global.set("adminToken", response.body.token);
+%}
+
+### POST /reservations à l'unité par le client lui-même -> 400 (une séance à l'unité se paie AVANT d'être réservée)
 POST {{baseUrl}}/reservations
 Authorization: Bearer {{clientToken}}
 Content-Type: application/json
@@ -61,8 +71,52 @@ Content-Type: application/json
 { "session_id": "{{sessionId}}", "with_subscription": false }
 
 > {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+%}
+
+### POST /sessions/:id/checkout sans token -> 401
+POST {{baseUrl}}/sessions/{{sessionId}}/checkout
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### POST /sessions/:id/checkout : séance inexistante -> 404
+POST {{baseUrl}}/sessions/00000000-0000-0000-0000-000000000000/checkout
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+%}
+
+### POST /sessions/:id/checkout : le client paie la séance -> 200 + URL Stripe (rien n'est créé avant le paiement ; NE PAS payer)
+POST {{baseUrl}}/sessions/{{sessionId}}/checkout
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("URL Stripe", () =>
+        client.assert(response.body.url.startsWith("https://checkout.stripe.com/"), "url = " + response.body.url));
+%}
+
+### Préparation : l'accueil (admin) inscrit le client à l'unité, à payer ensuite -> 201
+POST {{baseUrl}}/reservations/admin
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "session_id": "{{sessionId}}", "with_subscription": false }
+
+> {%
     client.test("201 Created", () => client.assert(response.status === 201, "status = " + response.status));
     client.global.set("oneShotId", response.body.id);
+%}
+
+### POST /sessions/:id/checkout : le client est déjà inscrit à cette séance -> 400, pas de page Stripe
+POST {{baseUrl}}/sessions/{{sessionId}}/checkout
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
 %}
 
 ### POST /reservations/:id/checkout sans token -> 401
@@ -171,6 +225,31 @@ Authorization: Bearer {{clientToken}}
 
 > {%
     client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+%}
+
+### Préparation : id de l'activité Aquagym (la séance de test est une séance Aquagym)
+GET {{baseUrl}}/activity/schedules
+
+> {%
+    client.global.set("aquagymId", response.body.find(a => a.activity_name === "Aquagym").activity_id);
+%}
+
+### Préparation : une formule Aquagym
+GET {{baseUrl}}/activities/{{aquagymId}}/formulas
+
+> {%
+    client.global.set("aquagymFormulaId", response.body[0].id);
+%}
+
+### Préparation : l'admin vend un abonnement Aquagym au client (201, ou 409 s'il en a déjà un actif + un en attente)
+POST {{baseUrl}}/subscriptions/desk
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "formula_id": "{{aquagymFormulaId}}" }
+
+> {%
+    client.test("201 ou 409", () => client.assert(response.status === 201 || response.status === 409, "status = " + response.status));
 %}
 
 ### Préparation : le client réserve à nouveau, cette fois avec son abonnement -> 201

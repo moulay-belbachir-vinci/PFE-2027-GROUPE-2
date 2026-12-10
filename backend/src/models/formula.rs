@@ -10,4 +10,6 @@ pub struct Formula {
     pub session_count: i32,
     pub price_cents: i32,
     pub active: bool,
+    /// Validity as PostgreSQL prints it ("84 days", "5 mons", "1 year"): the admin form converts it back.
+    pub validity: String,
 }

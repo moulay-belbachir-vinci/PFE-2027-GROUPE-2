@@ -7,12 +7,14 @@ import {
   cancelSession,
   createReservationAsAdmin,
   getSessionParticipants,
+  payReservationCash
 } from '../services/reservations'
 import { getClients } from '../services/users'
 import type { UserAccount } from '../types/auth'
 import type { Context } from '../types/context'
 import type { Participant } from '../types/reservation'
 import { formatDay, formatTime, reservationErrorMessage } from '../utils/reservation'
+import { formatPrice } from '../utils/subscriptionDisplay'
 
 const PAYMENT_OPTIONS = [
   { value: 'unit', label: 'À l’unité' },
@@ -25,10 +27,11 @@ const fullName = (person: { first_name: string; last_name: string }) => `${perso
 const byName = (a: Participant, b: Participant) =>
   a.last_name.localeCompare(b.last_name, 'fr') || a.first_name.localeCompare(b.first_name, 'fr')
 
-// Gestion d'une séance (/admin/seances/:sessionId) : admins uniquement.
+// Gestion d'une séance (/seances/:sessionId) : le personnel (étudiants et admins).
 // L'admin y voit les inscrits, inscrit un client (UC18), en retire un (UC19) ou annule la séance (UC20).
 const AdminSessionPage = () => {
-  const { sessions, refreshSessions } = useOutletContext<Context>()
+    const { sessions, refreshSessions, user } = useOutletContext<Context>()
+  const isAdmin = user?.role === 'admin' // retirer un inscrit et annuler la séance : admin uniquement
   const { sessionId } = useParams()
   const [participants, setParticipants] = useState<Participant[]>([])
   const [clients, setClients] = useState<UserAccount[]>([])
@@ -112,6 +115,7 @@ const AdminSessionPage = () => {
         last_name: selectedClient.last_name,
         email: selectedClient.email,
         with_subscription: reservation.with_subscription,
+        paid: false, // un client qu'on vient d'inscrire n'a pas encore payé
       }
       setParticipants((participants) => [...participants, added].sort(byName))
       return `${fullName(selectedClient)} est inscrit à la séance.`
@@ -136,14 +140,29 @@ const AdminSessionPage = () => {
       return `Séance annulée : ${count} réservation${count > 1 ? 's' : ''} annulée${count > 1 ? 's' : ''}.`
     })
 
+  const payCash = (participant: Participant) =>
+    run(async () => {
+      const payment = await payReservationCash(participant.reservation_id)
+      setParticipants((list) => list.map((p) => (p.reservation_id === participant.reservation_id ? { ...p, paid: true } : p)))
+      return `${fullName(participant)} : ${formatPrice(payment.amount_cents)} encaissés en espèces.`
+  })
+
   const columns: TableColumn<Participant>[] = [
     { key: 'name', header: 'Nom', render: (participant) => <span>{fullName(participant)}</span> },
     { key: 'email', header: 'Email', secondary: true, render: (participant) => participant.email },
     {
       key: 'payment',
       header: 'Paiement',
-      secondary: true,
-      render: (participant) => (participant.with_subscription ? 'Abonnement' : 'À l’unité'),
+      render: (participant) =>
+        participant.with_subscription ? (
+          'Abonnement'
+        ) : participant.paid ? (
+          <span className="font-semibold text-kl-teal">À l’unité : payée</span>
+        ) : (
+          <Button size="sm" onClick={() => payCash(participant)} disabled={busy}>
+            Encaisser
+          </Button>
+        ),
     },
     {
       key: 'remove',
@@ -174,7 +193,7 @@ const AdminSessionPage = () => {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          {planned && !confirmCancel && (
+          {planned && isAdmin && !confirmCancel && (
             <Button size="sm" variant="secondary" onClick={() => setConfirmCancel(true)} disabled={busy}>
               Annuler la séance
             </Button>
@@ -256,7 +275,7 @@ const AdminSessionPage = () => {
           </p>
 
           <Table
-            columns={planned ? columns : columns.filter((column) => column.key !== 'remove')}
+            columns={planned && isAdmin ? columns : columns.filter((column) => column.key !== 'remove')}
             rows={participants}
             rowKey={(participant) => participant.reservation_id}
             caption="Inscrits à la séance"

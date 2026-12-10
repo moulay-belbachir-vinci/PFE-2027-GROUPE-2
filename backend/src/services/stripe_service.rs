@@ -23,12 +23,15 @@ pub async fn handle_webhook_event(
 
     let user_id = metadata_uuid(&session, "user_id")?;
 
+    if session.metadata.contains_key("session_id") {
+        let session_id = metadata_uuid(&session, "session_id")?;
+        let amount_cents = amount_paid(&session)?;
+        return payment_service::complete_session_checkout(state, session.id, user_id, session_id, amount_cents).await;
+    }
+
     if session.metadata.contains_key("reservation_id") {
         let reservation_id = metadata_uuid(&session, "reservation_id")?;
-        let amount_cents = session
-            .amount_total
-            .and_then(|amount| i32::try_from(amount).ok())
-            .ok_or_else(|| AppError::BadRequest("Montant Stripe manquant".into()))?;
+        let amount_cents = amount_paid(&session)?;
         payment_service::complete_single_session_checkout(
             state,
             session.id,
@@ -51,4 +54,12 @@ fn metadata_uuid(session: &stripe::CompletedCheckoutSession, key: &str) -> Resul
         .get(key)
         .and_then(|value| Uuid::parse_str(value).ok())
         .ok_or_else(|| AppError::BadRequest(format!("Métadonnée Stripe manquante : {key}")))
+}
+
+/// The amount Stripe actually charged, in cents.
+fn amount_paid(session: &stripe::CompletedCheckoutSession) -> Result<i32, AppError> {
+    session
+        .amount_total
+        .and_then(|amount| i32::try_from(amount).ok())
+        .ok_or_else(|| AppError::BadRequest("Montant Stripe manquant".into()))
 }
