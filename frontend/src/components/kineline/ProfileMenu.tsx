@@ -12,6 +12,8 @@ interface ProfileMenuProps {
   name: string
   /** Petite ligne sous le nom dans le menu (ex. le rôle ou l'email) */
   subtitle?: ReactNode
+  /** Si donné, le haut du menu (nom + sous-titre) devient un lien vers cette page (ex. « /profil ») */
+  profileTo?: string
   /** Liens du menu (ex. « Mes séances », « Mon espace ») */
   items: ProfileMenuItem[]
   /** Ajoute « Déconnexion » en bas du menu */
@@ -33,7 +35,7 @@ function initials(name: string): string {
  * nom, liens de l'utilisateur, déconnexion. Se ferme au clic dehors, sur Échap
  * ou en choisissant un lien. Sur mobile (dans le burger), le menu s'ouvre sous le bouton.
  */
-export function ProfileMenu({ name, subtitle, items, onLogout }: ProfileMenuProps) {
+export function ProfileMenu({ name, subtitle, profileTo, items, onLogout }: ProfileMenuProps) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -59,6 +61,13 @@ export function ProfileMenu({ name, subtitle, items, onLogout }: ProfileMenuProp
   }, [open])
 
   const close = () => setOpen(false)
+
+  const header = (
+    <>
+      <p className="m-0 font-bold text-white group-hover/profile:text-kl-lime">{name}</p>
+      {subtitle && <p className="m-0 text-xs font-semibold tracking-[0.06em] text-kl-lime uppercase">{subtitle}</p>}
+    </>
+  )
 
   return (
     <div ref={rootRef} className="relative">
@@ -96,10 +105,20 @@ export function ProfileMenu({ name, subtitle, items, onLogout }: ProfileMenuProp
             'lg:absolute lg:top-full lg:right-0',
           )}
         >
-          <div className="border-b border-white/12 px-5 pt-2 pb-3">
-            <p className="m-0 font-bold text-white">{name}</p>
-            {subtitle && <p className="m-0 text-xs font-semibold tracking-[0.06em] text-kl-lime uppercase">{subtitle}</p>}
-          </div>
+          {profileTo ? (
+            // le nom est cliquable : il mène à la page du profil (même rendu, survol comme les liens)
+            <Link
+              to={profileTo}
+              role="menuitem"
+              aria-label={`Mon profil : ${name}`}
+              onClick={close}
+              className="group/profile -mt-2 border-b border-white/12 px-5 pt-4 pb-3 no-underline hover:bg-kl-teal-dark"
+            >
+              {header}
+            </Link>
+          ) : (
+            <div className="border-b border-white/12 px-5 pt-2 pb-3">{header}</div>
+          )}
 
           {items.map((item) => (
             <Link
