@@ -14,6 +14,8 @@ interface Context {
     onScheduleDelete: (schedule: SchedulRequest) => Promise<void>;
     onScheduleAdd: (schedule: SchedulRequest) => Promise<void>;
     onScheduleUpdate: (schedule: ScheduleUpdateRequest) => Promise<void>;
+    /** Recharge `sessions` depuis l'API (ex. après l'annulation d'une séance par l'admin). */
+    refreshSessions: () => Promise<void>;
 
     /** L'utilisateur connecté, ou `null` si personne ne l'est. */
     user: User | null;

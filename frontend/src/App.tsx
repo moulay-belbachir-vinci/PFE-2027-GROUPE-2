@@ -209,6 +209,7 @@ const App = () => {
     onScheduleDelete,
     onScheduleAdd,
     onScheduleUpdate,
+    refreshSessions: InitPlanningSessions,
     user,
     authLoading,
     login,

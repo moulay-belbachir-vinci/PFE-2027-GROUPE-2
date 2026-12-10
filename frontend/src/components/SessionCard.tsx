@@ -1,10 +1,13 @@
+import type { ReactNode } from "react";
 import type { SessionPlanning } from "../types/sessionType";
 
 interface Props {
     session: SessionPlanning;
+    /** Bouton affiché en bas de la carte (ex. « Réserver »), facultatif */
+    action?: ReactNode;
 }
 
-const SessionCard = ({ session }: Props) => {
+const SessionCard = ({ session, action }: Props) => {
 
     const startTime = new Date(session.start_datetime)
         .toLocaleTimeString("fr-BE", {
@@ -45,6 +48,8 @@ const SessionCard = ({ session }: Props) => {
             <p className="mt-2 text-sm text-gray-600">
                 Capacité : {session.capacity} personnes
             </p>
+
+            {action && <div className="mt-3">{action}</div>}
         </div>
     );
 };

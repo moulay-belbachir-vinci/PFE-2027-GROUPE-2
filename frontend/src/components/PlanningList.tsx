@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { SessionPlanning } from "../types/sessionType";
 import SessionCard from "./SessionCard";
+import SessionAction from "./SessionAction";
 import type { ActivitySchedule } from "../types/scheduleType";
 import { useNavigate } from "react-router";
 import type { User } from "../types/auth";
@@ -132,6 +133,7 @@ console.log("Role :", user?.role);
                                 <SessionCard
                                     key={session.id}
                                     session={session}
+                                    action={<SessionAction session={session} user={user} />}
                                 />
                             ))}
                         </div>

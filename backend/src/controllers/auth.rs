@@ -1,20 +1,36 @@
-use axum::{extract::State, routing::{get, post}, Json, Router};
+use argon2::password_hash::rand_core::{OsRng, RngCore};
+use axum::{extract::State, routing::{get, patch, post}, Json, Router};
+use chrono::{Duration, Utc};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 use crate::dtos::login_request::LoginRequest;
 use crate::dtos::login_response::LoginResponse;
 use crate::dtos::me_response::MeResponse;
+use crate::dtos::password_request::{
+    check_new_password, normalize_and_check_email, ChangePasswordRequest, ForgotPasswordRequest,
+    ResetPasswordRequest,
+};
 use crate::errors::AppError;
 use crate::extractors::{auth_user::AuthUser, json::AppJson};
 use crate::models::role::Role;
+use crate::services::notification_service;
 use crate::state::AppState;
-use crate::utils::{jwt::create_token, password::verify_password};
+use crate::utils::{
+    jwt::create_token,
+    password::{hash_password, verify_password},
+};
+
+const RESET_CODE_TTL_MINUTES: i64 = 15;
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/auth/login", post(login))
         .route("/auth/register", post(register))
         .route("/auth/me", get(me))
+        .route("/auth/forgot-password", post(forgot_password))
+        .route("/auth/reset-password", post(reset_password))
+        .route("/auth/password", patch(change_password))
 }
 
 async fn login(
@@ -65,6 +81,122 @@ async fn register(State(_state): State<AppState>) -> Json<Value> {
     Json(json!({"": ""}))
 }
 
+fn hash_reset_code(code: &str) -> String {
+    hex::encode(Sha256::digest(code.trim().as_bytes()))
+}
+
+fn generate_reset_code() -> String {
+    // Rejet modulo pour une distribution uniforme sur 0..1_000_000
+    let limit = u32::MAX - (u32::MAX % 1_000_000);
+    loop {
+        let val = OsRng.next_u32();
+        if val < limit {
+            return format!("{:06}", val % 1_000_000);
+        }
+    }
+}
+
+/// Flux déconnecté (depuis /login) — étape 1 : génère un code à 6 chiffres et l'envoie par e-mail.
+async fn forgot_password(
+    State(state): State<AppState>,
+    AppJson(payload): AppJson<ForgotPasswordRequest>,
+) -> Result<Json<Value>, AppError> {
+    let email = normalize_and_check_email(&payload.email)?;
+
+    if let Some(user) = state.users.find_by_email(&email).await? {
+        let code = generate_reset_code();
+        let code_hash = hash_reset_code(&code);
+        let expires_at = Utc::now() + Duration::minutes(RESET_CODE_TTL_MINUTES);
+
+        state
+            .password_resets
+            .create_code(user.id, &code_hash, expires_at)
+            .await?;
+
+        if let Err(err) = notification_service::send_password_reset_code_email(
+            &state,
+            &user.email,
+            &user.first_name,
+            &user.last_name,
+            &code,
+        )
+        .await
+        {
+            tracing::error!("Erreur envoi email code réinitialisation vers {}: {err}", user.email);
+        }
+    }
+
+    // Réponse identique que l'adresse existe ou non pour éviter l'énumération des comptes.
+    Ok(Json(json!({
+        "message": "Si un compte existe avec cet e-mail, un code de vérification vient d'être envoyé."
+    })))
+}
+
+/// Flux déconnecté — étape 2 : vérifie le code reçu par e-mail et met à jour le mot de passe.
+async fn reset_password(
+    State(state): State<AppState>,
+    AppJson(payload): AppJson<ResetPasswordRequest>,
+) -> Result<Json<Value>, AppError> {
+    let email = normalize_and_check_email(&payload.email)?;
+    let code = payload.code.trim();
+    if code.is_empty() {
+        return Err(AppError::Validation("Le code de vérification est obligatoire".into()));
+    }
+    check_new_password(&payload.new_password)?;
+
+    let user = state
+        .users
+        .find_by_email(&email)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("Code invalide ou expiré".into()))?;
+
+    let code_hash = hash_reset_code(code);
+    let consumed = state
+        .password_resets
+        .consume_valid_code(user.id, &code_hash)
+        .await?;
+
+    if !consumed {
+        return Err(AppError::BadRequest("Code invalide ou expiré".into()));
+    }
+
+    let new_hash = hash_password(&payload.new_password)?;
+    state.users.update_password(user.id, &new_hash).await?;
+
+    Ok(Json(json!({
+        "message": "Mot de passe modifié avec succès. Vous pouvez maintenant vous connecter."
+    })))
+}
+
+/// Flux connecté (depuis le dashboard client) : modifie le mot de passe après vérification de l'actuel.
+async fn change_password(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    AppJson(payload): AppJson<ChangePasswordRequest>,
+) -> Result<Json<Value>, AppError> {
+    if payload.current_password.is_empty() {
+        return Err(AppError::Validation("Le mot de passe actuel est obligatoire".into()));
+    }
+    check_new_password(&payload.new_password)?;
+
+    let current_hash = state
+        .users
+        .find_password_hash_by_id(auth.id)
+        .await?
+        .ok_or_else(|| AppError::Unauthorized("Utilisateur introuvable".into()))?;
+
+    if !verify_password(&payload.current_password, &current_hash) {
+        return Err(AppError::BadRequest("Mot de passe actuel incorrect".into()));
+    }
+
+    let new_hash = hash_password(&payload.new_password)?;
+    state.users.update_password(auth.id, &new_hash).await?;
+
+    Ok(Json(json!({
+        "message": "Mot de passe modifié avec succès."
+    })))
+}
+
 #[cfg(test)]
 mod tests {
     use axum::{body::Body, http::{Request, StatusCode}};
@@ -74,9 +206,15 @@ mod tests {
 
     use crate::models::role::Role;
     use crate::repositories::health_repository::MockHealthRepository;
+    use crate::repositories::notification_repository::MockNotificationRepository;
+    use crate::repositories::password_reset_repository::MockPasswordResetRepository;
     use crate::repositories::user_repository::{MockUserRepository, UserCredentials};
+    use crate::services::email_service::MockEmailService;
     use crate::dtos::user_response::UserResponse;
-    use crate::test_utils::{get, get_as, post_json, send, test_app, test_config, token_for, users_with_role};
+    use crate::test_utils::{
+        get, get_as, patch_json_as, post_json, send, test_app, test_app_with_all_services,
+        test_config, token_for, users_with_role,
+    };
     use crate::utils::{jwt::verify_token, password::hash_password};
 
     const EMAIL: &str = "admin@kineline.be";
@@ -333,5 +471,226 @@ mod tests {
         .await;
 
         assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    // ---------- Mot de passe oublié / réinitialisation / modification ----------
+
+    #[tokio::test]
+    async fn forgot_password_sends_code_when_user_exists() {
+        let id = Uuid::now_v7();
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_email()
+            .with(eq("jane@kineline.be"))
+            .returning(move |_| Ok(Some(db_user(id, "client"))));
+
+        let mut resets = MockPasswordResetRepository::new();
+        resets
+            .expect_create_code()
+            .withf(move |uid, hash, _| *uid == id && hash.len() == 64)
+            .times(1)
+            .returning(|_, _, _| Ok(()));
+
+        let mut email = MockEmailService::new();
+        email
+            .expect_send_email()
+            .withf(|to, _, subject, text, html| {
+                to == "jane@kineline.be"
+                    && subject.contains("réinitialisation")
+                    && text.contains("Code de vérification")
+                    && html.contains("cid:kineline-logo")
+            })
+            .times(1)
+            .returning(|_, _, _, _, _| Ok(()));
+
+        let app = test_app_with_all_services(
+            users,
+            MockHealthRepository::new(),
+            MockNotificationRepository::new(),
+            resets,
+            email,
+        );
+        let (status, _) = send(
+            app,
+            post_json("/api/auth/forgot-password", json!({ "email": "  Jane@KineLine.BE " })),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn forgot_password_returns_200_even_for_unknown_email() {
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_email()
+            .with(eq("unknown@kineline.be"))
+            .returning(|_| Ok(None));
+
+        let app = test_app(users, MockHealthRepository::new());
+        let (status, _) = send(
+            app,
+            post_json("/api/auth/forgot-password", json!({ "email": "unknown@kineline.be" })),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn reset_password_updates_password_when_code_is_valid() {
+        let id = Uuid::now_v7();
+        let expected_hash = super::hash_reset_code("123456");
+
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_email()
+            .with(eq("jane@kineline.be"))
+            .returning(move |_| Ok(Some(db_user(id, "client"))));
+        users
+            .expect_update_password()
+            .withf(move |uid, new_hash| *uid == id && new_hash.starts_with("$argon2"))
+            .times(1)
+            .returning(|_, _| Ok(true));
+
+        let mut resets = MockPasswordResetRepository::new();
+        resets
+            .expect_consume_valid_code()
+            .with(eq(id), eq(expected_hash))
+            .times(1)
+            .returning(|_, _| Ok(true));
+
+        let app = test_app_with_all_services(
+            users,
+            MockHealthRepository::new(),
+            MockNotificationRepository::new(),
+            resets,
+            MockEmailService::new(),
+        );
+        let (status, _) = send(
+            app,
+            post_json(
+                "/api/auth/reset-password",
+                json!({
+                    "email": "jane@kineline.be",
+                    "code": "123456",
+                    "new_password": "nouveau_mot_de_passe"
+                }),
+            ),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn reset_password_returns_400_on_invalid_or_expired_code() {
+        let id = Uuid::now_v7();
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_email()
+            .with(eq("jane@kineline.be"))
+            .returning(move |_| Ok(Some(db_user(id, "client"))));
+
+        let mut resets = MockPasswordResetRepository::new();
+        resets
+            .expect_consume_valid_code()
+            .returning(|_, _| Ok(false));
+
+        let app = test_app_with_all_services(
+            users,
+            MockHealthRepository::new(),
+            MockNotificationRepository::new(),
+            resets,
+            MockEmailService::new(),
+        );
+        let (status, body) = send(
+            app,
+            post_json(
+                "/api/auth/reset-password",
+                json!({
+                    "email": "jane@kineline.be",
+                    "code": "000000",
+                    "new_password": "nouveau_mot_de_passe"
+                }),
+            ),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(body["code"], "bad_request");
+    }
+
+    #[tokio::test]
+    async fn change_password_requires_authentication() {
+        let (status, _) = send(
+            test_app(MockUserRepository::new(), MockHealthRepository::new()),
+            Request::patch("/api/auth/password")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    json!({ "current_password": "old", "new_password": "new_password_123" }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn change_password_rejects_wrong_current_password() {
+        let id = Uuid::now_v7();
+        let old_hash = hash_password("bon_mot_de_passe").unwrap();
+        let mut users = users_with_role(Role::Client);
+        users
+            .expect_find_password_hash_by_id()
+            .with(eq(id))
+            .returning(move |_| Ok(Some(old_hash.clone())));
+
+        let app = test_app(users, MockHealthRepository::new());
+        let (status, body) = send(
+            app,
+            patch_json_as(
+                "/api/auth/password",
+                json!({ "current_password": "mauvais", "new_password": "nouveau_mot_de_passe" }),
+                &token_for(id, Role::Client),
+            ),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(body["code"], "bad_request");
+    }
+
+    #[tokio::test]
+    async fn change_password_updates_hash_when_current_password_matches() {
+        let id = Uuid::now_v7();
+        let old_hash = hash_password("ancien_mot_de_passe").unwrap();
+        let mut users = users_with_role(Role::Client);
+        users
+            .expect_find_password_hash_by_id()
+            .with(eq(id))
+            .returning(move |_| Ok(Some(old_hash.clone())));
+        users
+            .expect_update_password()
+            .withf(move |uid, new_hash| *uid == id && new_hash.starts_with("$argon2"))
+            .times(1)
+            .returning(|_, _| Ok(true));
+
+        let app = test_app(users, MockHealthRepository::new());
+        let (status, _) = send(
+            app,
+            patch_json_as(
+                "/api/auth/password",
+                json!({
+                    "current_password": "ancien_mot_de_passe",
+                    "new_password": "nouveau_mot_de_passe"
+                }),
+                &token_for(id, Role::Client),
+            ),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
     }
 }

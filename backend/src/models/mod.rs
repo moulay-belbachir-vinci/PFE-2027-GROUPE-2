@@ -5,4 +5,7 @@ pub mod session;
 pub mod closure;
 pub mod subscription;
 pub mod payment;
+pub mod formula;
 pub mod reservation;
+pub mod notification;
+pub mod medical_certificate;

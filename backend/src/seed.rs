@@ -11,19 +11,19 @@ pub async fn create_admin_if_missing(pool: &PgPool) -> anyhow::Result<()> {
 
     let password_hash = hash_password(&password)?;
 
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO users (id, first_name, last_name, email, password_hash, birth_date, role)
         VALUES ($1, 'Admin', 'Kineline', $2, $3, '2000-01-01', $4)
         ON CONFLICT (email) DO NOTHING
         "#,
-        Uuid::now_v7(),
-        email,
-        password_hash,
-        Role::Admin.as_str(),
     )
-        .execute(pool)
-        .await?;
+    .bind(Uuid::now_v7())
+    .bind(email)
+    .bind(password_hash)
+    .bind(Role::Admin.as_str())
+    .execute(pool)
+    .await?;
 
     Ok(())
 }
@@ -39,21 +39,22 @@ pub async fn create_demo_users_if_enabled(pool: &PgPool) -> anyhow::Result<()> {
     let demo_users = [
         ("client@kineline.be", "client", "Client", Role::Client),
         ("student@kineline.be", "student", "Etudiant", Role::Student),
+        ("jawadtemsa@gmail.com", "client", "Jawad", Role::Client),
     ];
 
     for (email, password, first_name, role) in demo_users {
-        sqlx::query!(
+        sqlx::query(
             r#"
             INSERT INTO users (id, first_name, last_name, email, password_hash, birth_date, role)
             VALUES ($1, $2, 'Demo', $3, $4, '2000-01-01', $5)
             ON CONFLICT (email) DO NOTHING
             "#,
-            Uuid::now_v7(),
-            first_name,
-            email,
-            hash_password(password)?,
-            role.as_str(),
         )
+        .bind(Uuid::now_v7())
+        .bind(first_name)
+        .bind(email)
+        .bind(hash_password(password)?)
+        .bind(role.as_str())
         .execute(pool)
         .await?;
     }
@@ -66,7 +67,7 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
     let mut tx = pool.begin().await?;
 
     // Insert activities without creating duplicates
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO activity (name)
         SELECT v.name
@@ -74,13 +75,13 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
         WHERE NOT EXISTS (
             SELECT 1 FROM activity a WHERE a.name = v.name
         )
-        "#
+        "#,
     )
-        .execute(&mut *tx)
-        .await?;
+    .execute(&mut *tx)
+    .await?;
 
     // Insert Aquapower schedules
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO schedule (
             activity_id,
@@ -107,12 +108,12 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
             start_time,
             end_time
         ) DO NOTHING
-        "#
+        "#,
     )
-        .execute(&mut *tx)
-        .await?;
+    .execute(&mut *tx)
+    .await?;
     // Insert Aquagym schedules
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO schedule (
             activity_id,
@@ -141,12 +142,12 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
             start_time,
             end_time
         ) DO NOTHING
-        "#
+        "#,
     )
-        .execute(&mut *tx)
-        .await?;
+    .execute(&mut *tx)
+    .await?;
     // Insert Aquabike schedules
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO schedule (
             activity_id,
@@ -180,16 +181,16 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
             start_time,
             end_time
         ) DO NOTHING
-        "#
+        "#,
     )
-        .execute(&mut *tx)
-        .await?;
+    .execute(&mut *tx)
+    .await?;
 
     // Insert demo sessions for February 2027
     let start_date = NaiveDate::from_ymd_opt(2027, 2, 1).unwrap();
     let end_date = NaiveDate::from_ymd_opt(2027, 2, 28).unwrap();
 
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO session (
             schedule_id,
@@ -218,13 +219,56 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
           )
         ON CONFLICT (schedule_id, start_datetime) DO NOTHING
         "#,
-        start_date,
-        end_date
     )
-        .execute(&mut *tx)
-        .await?;
+    .bind(start_date)
+    .bind(end_date)
+    .execute(&mut *tx)
+    .await?;
 
     tx.commit().await?;
 
+    Ok(())
+}
+
+pub async fn seed_formulas(pool: &PgPool) -> anyhow::Result<()> {
+    sqlx::query(
+        r#"
+        INSERT INTO formula (activity_id, description, session_count, price_cents, validity)
+        SELECT a.id, v.description, v.session_count, v.price_cents, v.validity::interval
+        FROM (VALUES
+            ('Aquagym',   '10 séances (12 semaines)', 10,   10500, '12 weeks'),
+            ('Aquagym',   '20 séances (20 semaines)', 20,   20000, '20 weeks'),
+            ('Aquagym',   '40 séances (12 mois)',     40,   38000, '12 months'),
+            ('Aquapower', '10 séances (6 semaines)',  10,   10500, '6 weeks'),
+            ('Aquapower', '10 séances (15 semaines)', 10,   12000, '15 weeks'),
+            ('Aquapower', '20 séances (25 semaines)', 20,   23000, '25 weeks'),
+            ('Aquapower', '40 séances (1 an)',        40,   43000, '1 year'),
+            ('Aquabike',  '10 séances (5 semaines)',  10,   11000, '5 weeks'),
+            ('Aquabike',  '10 séances (14 semaines)', 10,   14000, '14 weeks'),
+            ('Aquabike',  '10 séances (5 mois)',      10,   25000, '5 months'),
+            ('Aquabike',  'Abonnement annuel',        NULL, 42000, '1 year')
+        ) AS v(activity_name, description, session_count, price_cents, validity)
+        JOIN activity a ON a.name = v.activity_name
+        WHERE NOT EXISTS (SELECT 1 FROM formula)
+        "#
+    )
+        .execute(pool)
+        .await?;
+
+    Ok(())
+}
+
+/// Single-session prices from the client's presentation (Aquabike 17 €, Aquagym 13 €, Aquapower 14 €).
+pub async fn seed_single_session_prices(pool: &PgPool) -> anyhow::Result<()> {
+    sqlx::query(
+        r#"
+        UPDATE activity a
+        SET single_session_price_cents = v.price_cents
+        FROM (VALUES ('Aquabike', 1700), ('Aquagym', 1300), ('Aquapower', 1400)) AS v(name, price_cents)
+        WHERE a.name = v.name AND a.single_session_price_cents IS NULL
+        "#,
+    )
+        .execute(pool)
+        .await?;
     Ok(())
 }

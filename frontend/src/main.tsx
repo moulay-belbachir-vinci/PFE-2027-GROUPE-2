@@ -6,6 +6,7 @@ import App from './App.tsx'
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import ActivitiesPages from './pages/ActivitiesPage.tsx';
 import LoginPage from './pages/LoginPage.tsx';
+import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx';
 import DesignPage from './pages/DesignPage.tsx';
 import ProtectedRoute from './components/ProtectedRoute.tsx';
 import ClientSpacePage from './pages/ClientSpacePage.tsx';
@@ -20,13 +21,23 @@ import ClosureCreatePage from './pages/ClosureCreatePage.tsx';
 import ScheduleCreatePage from './pages/ScheduleCreatePage.tsx';
 import ScheduleEditPage from './pages/ScheduleEditPage.tsx';
 import ClosureEditPage from './pages/ClosureEditPage.tsx';
+import HomePage from './pages/HomePage.tsx';
+import MySessionsPage from './pages/MySessionsPage.tsx';
+import BookSessionPage from './pages/BookSessionPage.tsx';
+import AdminSessionPage from './pages/AdminSessionPage.tsx';
+import NotFoundPage from './pages/NotFoundPage.tsx';
+import AdminCertificatesPage from './pages/AdminCertificatesPage.tsx';
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <App />,
     children: [
-
+      // Accueil vitrine : visible par tous, connecté ou non (pas de redirection vers la plateforme)
+      {
+        index: true,
+        element: <HomePage />,
+      },
       {
         path: "activities",
         element: <ActivitiesPages />,
@@ -44,6 +55,10 @@ const router = createBrowserRouter([
         element: <LoginPage />,
       },
       {
+        path: "mot-de-passe-oublie",
+        element: <ForgotPasswordPage />,
+      },
+      {
         path: "design",
         element: <DesignPage />
       },
@@ -52,6 +67,14 @@ const router = createBrowserRouter([
       {
         path: "espace",
         element: <ProtectedRoute roles={['client']}><ClientSpacePage /></ProtectedRoute>,
+      },
+      {
+        path: "mes-seances",
+        element: <ProtectedRoute roles={['client']}><MySessionsPage /></ProtectedRoute>,
+      },
+      {
+        path: "planning/:sessionId/reserver",
+        element: <ProtectedRoute roles={['client']}><BookSessionPage /></ProtectedRoute>,
       },
       {
         path: "etudiant",
@@ -68,6 +91,14 @@ const router = createBrowserRouter([
       {
         path: "admin/utilisateurs",
         element: <ProtectedRoute minRole="admin"><AdminUsersPage /></ProtectedRoute>,
+      },
+      {
+        path: "admin/seances/:sessionId",
+        element: <ProtectedRoute minRole="admin"><AdminSessionPage /></ProtectedRoute>,
+      },
+      {
+        path: "admin/certificats",
+        element: <ProtectedRoute minRole="admin"><AdminCertificatesPage /></ProtectedRoute>,
       },
       {
         path: "planning/generate",
@@ -88,6 +119,10 @@ const router = createBrowserRouter([
       {
         path: "closure/edit/:id",
         element: <ProtectedRoute minRole="admin"><ClosureEditPage /></ProtectedRoute>,
+      // Toute autre URL : page 404, avec le header (enfant de <App />)
+      {
+        path: "*",
+        element: <NotFoundPage />,
       }
       
     ],

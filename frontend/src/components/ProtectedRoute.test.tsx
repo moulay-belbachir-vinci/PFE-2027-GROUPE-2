@@ -36,6 +36,8 @@ describe('ProtectedRoute', () => {
 
     expect(await screen.findByText('Page de connexion')).toBeTruthy()
     expect(router.state.location.pathname).toBe('/login')
+    // la page demandée est gardée pour y revenir après la connexion
+    expect(router.state.location.state).toEqual({ from: '/secret' })
   })
 
   it('affiche la page quand le rôle suffit', () => {

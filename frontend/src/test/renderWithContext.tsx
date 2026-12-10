@@ -24,6 +24,9 @@ function userWithRole(role: Role): User {
 function renderWithContext(routes: RouteObject[], options: { context?: Partial<Context>; initialPath?: string } = {}) {
   const context: Context = {
     activities: [],
+    sessions: [],
+    onPlanningSessionAdd: vi.fn(),
+    refreshSessions: vi.fn(),
     user: null,
     authLoading: false,
     login: vi.fn(),
