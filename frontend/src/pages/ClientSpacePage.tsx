@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router-dom'
 
-import { Button, StatCard, Table, type TableColumn } from '../components/kineline'
+import { Button, PasswordField, StatCard, Table, type TableColumn } from '../components/kineline'
+import { ApiError } from '../services/apiClient'
+import { changePassword } from '../services/auth'
 import { getMyReservations } from '../services/reservations'
 import { getMySubscriptions } from '../services/subscriptions'
 import type { Context } from '../types/context'
 import type { Reservation } from '../types/reservation'
 import type { Subscription, SubscriptionStatus } from '../types/subscription'
 import { greeting } from '../utils/dashboard'
+import { MIN_PASSWORD_LENGTH } from '../utils/password'
 import { formatDay, formatTime } from '../utils/reservation'
 
 /** Nombre de prochaines séances affichées (toutes sont sur « Mes séances »). */
@@ -42,7 +45,7 @@ const RESERVATION_COLUMNS: TableColumn<Reservation>[] = [
 ]
 
 // Espace client (/espace) : réservé aux clients (pas au personnel).
-// Tableau de bord : prochaines séances réservées et abonnements.
+// Tableau de bord : prochaines séances réservées, abonnements et changement de mot de passe.
 const ClientSpacePage = () => {
   const { user, activities } = useOutletContext<Context>()
   const [now] = useState(() => Date.now())
@@ -50,6 +53,13 @@ const ClientSpacePage = () => {
   const [reservationsError, setReservationsError] = useState(false)
   const [subscriptions, setSubscriptions] = useState<Subscription[] | null>(null)
   const [subscriptionsError, setSubscriptionsError] = useState(false)
+
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [passwordError, setPasswordError] = useState('')
+  const [passwordSuccess, setPasswordSuccess] = useState('')
+  const [submittingPassword, setSubmittingPassword] = useState(false)
 
   // deux chargements indépendants : si l'un échoue, l'autre partie de la page reste utilisable
   useEffect(() => {
@@ -98,6 +108,38 @@ const ClientSpacePage = () => {
   ]
 
   const loadingValue = (error: boolean, value: number | string, loaded: boolean) => (error ? '-' : loaded ? value : null)
+
+  const handlePasswordSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setPasswordError('')
+    setPasswordSuccess('')
+
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      setPasswordError(`Le nouveau mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`)
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Les deux nouveaux mots de passe ne correspondent pas.')
+      return
+    }
+
+    setSubmittingPassword(true)
+    try {
+      const response = await changePassword(currentPassword, newPassword)
+      setPasswordSuccess(response.message)
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+    } catch (err) {
+      setPasswordError(
+        err instanceof ApiError
+          ? err.message
+          : 'Impossible de modifier le mot de passe pour le moment.',
+      )
+    } finally {
+      setSubmittingPassword(false)
+    }
+  }
 
   return (
     <main className="flex flex-col gap-10 px-6 py-16">
@@ -199,6 +241,63 @@ const ClientSpacePage = () => {
             emptyMessage="Vous n'avez pas encore d'abonnement : vos séances sont payées à l'unité."
           />
         )}
+      </section>
+
+      <section className="max-w-lg border-l-4 border-kl-teal bg-kl-grey-100 p-6">
+        <h2 className="mt-0 mb-2 text-2xl">Changer mon mot de passe</h2>
+        <p className="mt-0 mb-6 text-sm text-kl-grey-500">
+          Vous êtes connecté : modifiez votre mot de passe directement sans vérification par e-mail.
+        </p>
+
+        <form onSubmit={handlePasswordSubmit} className="flex flex-col gap-5">
+          {passwordError && (
+            <p role="alert" className="m-0 border-l-6 border-red-700 bg-red-50 px-4 py-3 font-medium text-red-700">
+              {passwordError}
+            </p>
+          )}
+          {passwordSuccess && (
+            <p className="m-0 border-l-6 border-kl-teal bg-white px-4 py-3 font-medium text-kl-teal">
+              {passwordSuccess}
+            </p>
+          )}
+
+          <PasswordField
+            label="Mot de passe actuel"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            required
+            disabled={submittingPassword}
+          />
+
+          <div className="flex flex-col gap-1">
+            <PasswordField
+              label="Nouveau mot de passe"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+              disabled={submittingPassword}
+            />
+            <span className="text-xs text-kl-grey-500">{MIN_PASSWORD_LENGTH} caractères minimum</span>
+          </div>
+
+          <PasswordField
+            label="Confirmer le nouveau mot de passe"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            disabled={submittingPassword}
+          />
+
+          <Button
+            type="submit"
+            disabled={submittingPassword || !currentPassword || !newPassword || !confirmPassword}
+          >
+            {submittingPassword ? 'Enregistrement…' : 'Enregistrer le nouveau mot de passe'}
+          </Button>
+        </form>
       </section>
     </main>
   )

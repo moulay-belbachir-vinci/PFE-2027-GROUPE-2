@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom"
 
 import { Button, Header, ProfileMenu, type NavItem, type ProfileMenuItem } from "./kineline";
+import { NotificationBell } from "./NotificationBell";
 import { ROLE_LABELS, type User } from "../types/auth";
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 const MENU_ITEMS: NavItem[] = [
     { label: "Activités", to: "/activities" },
     { label: "Planning", to: "/planning" },
+    { label: "Closure", to: "/closure" },
 ];
 
 /** Les liens du menu profil : la partie « plateforme », selon le rôle. */
@@ -32,6 +34,7 @@ function profileItems(user: User): ProfileMenuItem[] {
             return [
                 { label: "Administration", to: "/admin" },
                 { label: "Comptes", to: "/admin/utilisateurs" },
+                { label: "Certificats médicaux", to: "/admin/certificats" },
                 { label: "Clients", to: "/clients" },
                 { label: "Générer le planning", to: "/planning/generate" },
             ];
@@ -49,12 +52,17 @@ const Navbar = ({ user, onLogout }: Props) => {
     }
 
     const action = user
-        ? <ProfileMenu
-            name={`${user.first_name} ${user.last_name}`}
-            subtitle={ROLE_LABELS[user.role]}
-            items={profileItems(user)}
-            onLogout={handleLogout}
-          />
+        ? (
+            <div className="flex items-center gap-3">
+                <NotificationBell userId={user.id} />
+                <ProfileMenu
+                    name={`${user.first_name} ${user.last_name}`}
+                    subtitle={ROLE_LABELS[user.role]}
+                    items={profileItems(user)}
+                    onLogout={handleLogout}
+                />
+            </div>
+        )
         : <Button size="sm" to="/login">Connexion</Button>;
 
     return <Header items={MENU_ITEMS} action={action} />;

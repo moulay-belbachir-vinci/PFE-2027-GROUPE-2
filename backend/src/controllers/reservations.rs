@@ -15,7 +15,7 @@ use crate::extractors::{auth_user::AuthUser, json::{AppJson, AppPath}};
 use crate::models::reservation::{Participant, Reservation, STATUS_CONFIRMED};
 use crate::models::role::Role;
 use crate::repositories::{reservation_repository, subscription_repository};
-use crate::services::subscription_service;
+use crate::services::{notification_service, subscription_service};
 use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
@@ -38,6 +38,8 @@ async fn create_reservation(
 ) -> Result<(StatusCode, Json<Reservation>), AppError> {
     let reservation = book(&state, auth.id, payload.session_id, payload.with_subscription, false).await?;
 
+    notification_service::notify_reservation_created(&state, &reservation, false).await;
+
     Ok((StatusCode::CREATED, Json(reservation)))
 }
 
@@ -58,7 +60,7 @@ async fn create_reservation_as_admin(
 
     let reservation = book(&state, payload.user_id, payload.session_id, payload.with_subscription, true).await?;
 
-    notify(&[payload.user_id], "Nouvelle réservation", "Vous avez été inscrit à une séance.").await;
+    notification_service::notify_reservation_created(&state, &reservation, true).await;
 
     Ok((StatusCode::CREATED, Json(reservation)))
 }
@@ -126,7 +128,7 @@ async fn cancel_reservation(
     }
 
     if !is_owner {
-        notify(&[reservation.user_id], "Réservation annulée", "Vous avez été retiré d'une séance.").await;
+        notification_service::notify_reservation_canceled_by_admin(&state, &reservation).await;
     }
 
     // on relit la réservation pour renvoyer son nouveau statut
@@ -159,16 +161,13 @@ async fn cancel_session(
 
     reservation_repository::cancel_session(&state.db, session.id).await?;
 
-    let mut user_ids: Vec<Uuid> = Vec::new();
-
     for reservation in &reservations {
         if let Some(subscription_id) = reservation.subscription_id {
             subscription_repository::refund_session(&state.db, subscription_id).await?;
         }
-        user_ids.push(reservation.user_id);
     }
 
-    notify(&user_ids, "Séance annulée", "Une séance que vous aviez réservée est annulée.").await;
+    notification_service::notify_session_canceled(&state, &reservations).await;
 
     Ok(Json(json!({ "canceled_reservations": reservations.len() })))
 }
@@ -256,13 +255,6 @@ fn cancel_deadline(session_start: NaiveDateTime) -> NaiveDateTime {
     } else {
         session_start.date().and_time(noon)
     }
-}
-
-// ---------- BOUCHON (à remplacer par le vrai code de la couche E) ----------
-
-/// TODO couche E (Notifications) : enregistrer une notification pour ces utilisateurs.
-async fn notify(user_ids: &[Uuid], title: &str, message: &str) {
-    tracing::info!("[bouchon] notification \"{title}\" ({message}) pour {} utilisateur(s)", user_ids.len());
 }
 
 #[cfg(test)]

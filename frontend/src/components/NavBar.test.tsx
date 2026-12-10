@@ -40,14 +40,14 @@ describe('Navbar', () => {
   it('affiche le menu vitrine et « Connexion » quand personne n’est connecté', () => {
     renderNavbar(null)
 
-    expect(menuLinks()).toEqual(['Activités', 'Planning', 'Connexion'])
+    expect(menuLinks()).toEqual(['Activités', 'Planning', 'Closure', 'Connexion'])
     expect(screen.queryByRole('button', { name: /Menu du profil/ })).toBeNull()
   })
 
   it('remplace « Connexion » par le bouton profil (initiales) une fois connecté', () => {
     renderNavbar(userWithRole('client'))
 
-    expect(menuLinks()).toEqual(['Activités', 'Planning'])
+    expect(menuLinks()).toEqual(['Activités', 'Planning', 'Closure'])
     expect(profileButton().textContent).toContain('JD')
     expect(profileButton().getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('menu')).toBeNull()
@@ -56,7 +56,7 @@ describe('Navbar', () => {
   it.each([
     ['client', ['Mes séances', 'Mon espace', 'Déconnexion']],
     ['student', ['Espace étudiant', 'Clients', 'Déconnexion']],
-    ['admin', ['Administration', 'Comptes', 'Clients', 'Générer le planning', 'Déconnexion']],
+    ['admin', ['Administration', 'Comptes', 'Certificats médicaux', 'Clients', 'Générer le planning', 'Déconnexion']],
   ] as const)('le menu profil d’un %s contient ses liens', (role, expected) => {
     renderNavbar(userWithRole(role))
 

@@ -6,16 +6,20 @@ import { getAllSessions, onSessionCreate } from './services/sessions';
 import { clearToken, getToken, setToken } from './services/tokenStorage';
 import type { User } from './types/auth';
 import type { Context } from './types/context';
-import type { ActivitySchedule } from "./types/scheduleType";
+import type { ActivitySchedule, ScheduleUpdateRequest, SchedulRequest } from "./types/scheduleType";
 import { useEffect, useState } from "react";
 
 import { Outlet, useNavigate } from "react-router-dom";
 import type { NewSessionPlanning, SessionPlanning } from './types/sessionType';
+import type { Closure, ClosureUpdateRequest, NewClosure } from './types/closureType';
+import { deleteClosure, editClosure, getAllClosures, onClosureCreate } from './services/closure';
+import { deleteSchedule, editSchedule, onScheduleCreate } from './services/schedule';
 
 // Un seul <BrowserRouter> dans toute l'application : toutes les routes sont déclarées ici
 const App = () => {
     const [activities, setActivities] = useState<ActivitySchedule[]>([]);
     const [sessions, setSessions] = useState<SessionPlanning[]>([]);
+    const [closures, setClosures] = useState<Closure[]>([]);
 
      const InitPlanningSessions = async() => {
     try {
@@ -29,6 +33,14 @@ const App = () => {
     try {
       const activities = await getAllActivitiesWithSchedules();
       setActivities(activities);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+  const InitClosures = async() => {
+    try {
+      const closures = await getAllClosures();
+      setClosures(closures);
     } catch (error) {
       console.error(error);
     }
@@ -74,6 +86,86 @@ const App = () => {
       navigate("/planning")
     } catch (error) {
       console.error(error);
+      throw error;
+    }
+  }
+
+  const onClosureAdd = async(closure:NewClosure) => {
+    try {
+      const token = getToken();
+      if(token == null) return;
+      await onClosureCreate(closure,token);
+      await InitPlanningSessions();
+      await InitClosures();
+      navigate("/closure")
+    } catch (error) {
+       console.error(error);
+       throw error;
+    }
+  }
+  const onClosureDelete = async(closure:Closure) => {
+    try {
+       console.log("App.tsx - Suppression demandée :", closure);
+      const token = getToken();
+      if(token == null) return;
+      await deleteClosure(closure,token);
+      console.log("Suppression réussie");
+      await InitClosures();
+    } catch (error) {
+       console.error(error);
+       throw error;
+    }
+  }
+  const onClosureUpdate = async(closure:ClosureUpdateRequest) => {
+    try {
+      const token = getToken();
+      if(token == null) return;
+      await editClosure(closure,token);
+      await InitClosures();
+      navigate(`/closure`);
+    } catch (error) {
+       console.error(error);
+       throw error;
+    }
+  }
+
+
+  
+  const onScheduleAdd = async(schedule: SchedulRequest) => {
+    try {
+      const token = getToken();
+      if(token == null) return;
+      await onScheduleCreate(schedule,token);
+      await InitActivities();
+      navigate("/activities")
+    } catch (error) {
+       console.error(error);
+       throw error;
+    }
+  }
+  const onScheduleDelete = async(schedule:SchedulRequest) => {
+    try {
+       console.log("App.tsx - Suppression demandée :", schedule);
+      const token = getToken();
+      if(token == null) return;
+      await deleteSchedule(schedule,token);
+      console.log("Suppression réussie");
+      await InitActivities();
+    } catch (error) {
+       console.error(error);
+       throw error;
+    }
+  }
+  const onScheduleUpdate = async(schedule:ScheduleUpdateRequest) => {
+    try {
+      const token = getToken();
+      if(token == null) return;
+      await editSchedule(schedule,token);
+      await InitActivities();
+      navigate("/activities")
+    } catch (error) {
+       console.error(error);
+       throw error;
     }
   }
 
@@ -92,6 +184,8 @@ const App = () => {
 
   useEffect(() => {
     initSession();
+    InitActivities();
+    InitClosures();
   }, []);
 
   useEffect(() => {
@@ -107,7 +201,14 @@ const App = () => {
   const context:Context = {
     activities,
     sessions,
+    closures,
     onPlanningSessionAdd,
+    onClosureAdd,
+    onClosureDelete,
+    onClosureUpdate,
+    onScheduleDelete,
+    onScheduleAdd,
+    onScheduleUpdate,
     refreshSessions: InitPlanningSessions,
     user,
     authLoading,

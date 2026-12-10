@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { renderWithContext, userWithRole } from '../test/renderWithContext'
@@ -39,16 +39,22 @@ const activities: ActivitySchedule[] = [
   { activity_id: 'aquabike', activity_name: 'Aquabike', schedules: [] },
 ]
 
+type MockEntry = unknown | { status: number; body: unknown }
+
 /** Répond selon l'URL demandée ; une URL absente répond 500. */
-function mockApi(responses: Record<string, unknown>) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn<typeof fetch>(async (input) => {
-      const url = String(input)
-      if (!(url in responses)) return new Response(JSON.stringify({ code: 'internal_error' }), { status: 500 })
-      return new Response(JSON.stringify(responses[url]), { status: 200 })
-    }),
-  )
+function mockApi(responses: Record<string, MockEntry>) {
+  const fetchMock = vi.fn<typeof fetch>(async (input) => {
+    const url = String(input)
+    if (!(url in responses)) return new Response(JSON.stringify({ code: 'internal_error' }), { status: 500 })
+    const entry = responses[url]
+    if (entry && typeof entry === 'object' && 'status' in entry && 'body' in entry) {
+      const { status, body } = entry as { status: number; body: unknown }
+      return new Response(JSON.stringify(body), { status })
+    }
+    return new Response(JSON.stringify(entry), { status: 200 })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
 }
 
 const renderPage = () =>
@@ -64,6 +70,7 @@ describe('ClientSpacePage', () => {
   })
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   it('affiche la prochaine séance, les compteurs et les abonnements', async () => {
@@ -107,5 +114,89 @@ describe('ClientSpacePage', () => {
       await screen.findByText('Impossible de charger vos abonnements pour le moment, réessayez plus tard.'),
     ).toBeTruthy()
     expect(await screen.findByText('Aucune séance à venir. Réservez votre place depuis le planning.')).toBeTruthy()
+  })
+
+  it('permet au client connecté de modifier son mot de passe sans code email', async () => {
+    const fetchMock = mockApi({
+      '/api/reservations/me': [],
+      '/api/subscriptions/me': [],
+      '/api/auth/password': { message: 'Mot de passe modifié avec succès.' },
+    })
+    renderPage()
+
+    fireEvent.change(screen.getByLabelText('Mot de passe actuel'), {
+      target: { value: 'ancien_secret' },
+    })
+    fireEvent.change(screen.getByLabelText('Nouveau mot de passe'), {
+      target: { value: 'nouveau_secret_123' },
+    })
+    fireEvent.change(screen.getByLabelText('Confirmer le nouveau mot de passe'), {
+      target: { value: 'nouveau_secret_123' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le nouveau mot de passe' }))
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/auth/password',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: JSON.stringify({
+            current_password: 'ancien_secret',
+            new_password: 'nouveau_secret_123',
+          }),
+        }),
+      )
+    })
+
+    expect(await screen.findByText('Mot de passe modifié avec succès.')).toBeTruthy()
+  })
+
+  it('refuse si la confirmation ne correspond pas', async () => {
+    const fetchMock = mockApi({
+      '/api/reservations/me': [],
+      '/api/subscriptions/me': [],
+    })
+    renderPage()
+
+    fireEvent.change(screen.getByLabelText('Mot de passe actuel'), {
+      target: { value: 'ancien_secret' },
+    })
+    fireEvent.change(screen.getByLabelText('Nouveau mot de passe'), {
+      target: { value: 'nouveau_secret_123' },
+    })
+    fireEvent.change(screen.getByLabelText('Confirmer le nouveau mot de passe'), {
+      target: { value: 'autre_secret_456' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le nouveau mot de passe' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Les deux nouveaux mots de passe ne correspondent pas.',
+    )
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/password', expect.anything())
+  })
+
+  it('affiche l’erreur de l’API si le mot de passe actuel est incorrect', async () => {
+    mockApi({
+      '/api/reservations/me': [],
+      '/api/subscriptions/me': [],
+      '/api/auth/password': {
+        status: 400,
+        body: { code: 'bad_request', message: 'Mot de passe actuel incorrect' },
+      },
+    })
+    renderPage()
+
+    fireEvent.change(screen.getByLabelText('Mot de passe actuel'), {
+      target: { value: 'mauvais' },
+    })
+    fireEvent.change(screen.getByLabelText('Nouveau mot de passe'), {
+      target: { value: 'nouveau_secret_123' },
+    })
+    fireEvent.change(screen.getByLabelText('Confirmer le nouveau mot de passe'), {
+      target: { value: 'nouveau_secret_123' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le nouveau mot de passe' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Mot de passe actuel incorrect')
   })
 })

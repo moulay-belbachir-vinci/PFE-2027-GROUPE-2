@@ -32,9 +32,8 @@ async function onSessionCreate(session:NewSessionPlanning, token: string) {
         }
         const response = await fetch("/api/planning",options);
         if(!response.ok){
-             const errorBody = await response.text();
-    console.error("Erreur API :", response.status, errorBody);
-    throw new Error(errorBody);
+            const error = await response.json();
+            throw new Error(error.message);
         }
     } catch (error) {
         console.error(error);
@@ -43,9 +42,9 @@ async function onSessionCreate(session:NewSessionPlanning, token: string) {
 }
 
 /**
- * POST /api/planning : génère les séances d'UNE activité sur une période (admin uniquement).
+ * POST /api/planning : génère les séances des activités données sur une période (admin uniquement).
  * Les séances déjà au planning et les jours de fermeture sont ignorés par le backend.
- * Pas admin -> `ApiError` 403 ; activité ou date invalide -> 422.
+ * Pas admin -> `ApiError` 403 ; début après la fin -> 400 ; activité ou date invalide -> 422.
  */
 async function generateSessions(request: NewSessionPlanning): Promise<void> {
     await apiFetch<null>("/planning", { method: "POST", body: JSON.stringify(request) });

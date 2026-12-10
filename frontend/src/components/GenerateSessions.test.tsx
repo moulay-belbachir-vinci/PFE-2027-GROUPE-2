@@ -50,53 +50,46 @@ describe('GenerateSessions', () => {
 
     expect(field('Du').value).toBe('2026-12-09')
     expect(field('Au').value).toBe('2027-01-05')
-    expect(field('Places par séance').value).toBe('16')
     expect(screen.getByRole('combobox', { name: 'Activités' }).textContent).toContain('Toutes les activités')
     // 4 lundis + 4 mardis entre le 09/12 et le 05/01
     expect(screen.getByText('8 nouvelles séances')).toBeTruthy()
   })
 
-  it('envoie une requête par activité puis prévient la page', async () => {
-    const fetchMock = mockBackend(201, 201)
+  it('envoie une seule requête avec toutes les activités puis prévient la page', async () => {
+    const fetchMock = mockBackend(201)
     const onGenerated = vi.fn()
     render(<GenerateSessions activities={activities} sessions={[]} onGenerated={onGenerated} />)
 
-    fireEvent.change(field('Places par séance'), { target: { value: '12' } })
     submit()
 
     expect(await screen.findByText(/^Planning généré du 09\/12\/2026 au 05\/01\/2027 : 8 séances ajoutées/)).toBeTruthy()
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/planning', '/api/planning'])
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/planning'])
     expect(sentBodies(fetchMock)).toEqual([
-      { activity_id: 'aquabike', start_date: '2026-12-09', end_date: '2027-01-05', capacity: 12 },
-      { activity_id: 'aquagym', start_date: '2026-12-09', end_date: '2027-01-05', capacity: 12 },
+      { activity_id: ['aquabike', 'aquagym'], start_date: '2026-12-09', end_date: '2027-01-05' },
     ])
     expect(onGenerated).toHaveBeenCalledOnce()
   })
 
-  it('refuse une période à l’envers et une capacité invalide, sans appeler le backend', () => {
+  it('refuse une période à l’envers sans appeler le backend', () => {
     const fetchMock = mockBackend()
     render(<GenerateSessions activities={activities} sessions={[]} />)
 
     fireEvent.change(field('Au'), { target: { value: '2026-12-01' } })
-    fireEvent.change(field('Places par séance'), { target: { value: '0' } })
     submit()
 
     expect(screen.getByText('La date de fin doit être après la date de début.')).toBeTruthy()
-    expect(screen.getByText('Entrez un nombre entier supérieur à 0.')).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('dit quelles activités sont passées quand une requête échoue', async () => {
-    mockBackend(201, 403)
+  it('affiche une erreur claire quand le backend refuse', async () => {
+    mockBackend(403)
     const onGenerated = vi.fn()
     render(<GenerateSessions activities={activities} sessions={[]} onGenerated={onGenerated} />)
 
     submit()
 
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Seul un admin peut générer le planning. Les séances de Aquabike ont quand même été générées.',
-    )
-    // le planning est quand même rechargé : Aquabike a de nouvelles séances
+    expect((await screen.findByRole('alert')).textContent).toBe('Seul un admin peut générer le planning.')
+    // le planning est quand même rechargé : une partie des séances a pu être créée
     expect(onGenerated).toHaveBeenCalledOnce()
   })
 
