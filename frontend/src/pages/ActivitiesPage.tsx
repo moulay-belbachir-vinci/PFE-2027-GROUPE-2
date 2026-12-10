@@ -1,6 +1,7 @@
 import { useOutletContext, useSearchParams } from "react-router";
 import type { Context } from "../types/context";
 import ActivityList from "../components/ActivityList";
+import ActivityCatalog from "../components/ActivityCatalog";
 import ScheduleForm from "../components/ScheduleForm";
 import ScheduleEditForm from "../components/ScheduleEditForm";
 import { Button, Modal, SectionHeading } from "../components/kineline";
@@ -30,23 +31,30 @@ const ActivitiesPages = () => {
     const editedActivity = editedId ? activities.find((activity) => activity.schedules.some((s) => s.id === editedId)) : undefined;
     const editedSchedule = editedActivity?.schedules.find((s) => s.id === editedId);
 
+    // visiteurs, clients et étudiants : la vitrine (cartes des cours) ; l'admin : la gestion des créneaux
+    if (user?.role !== "admin") {
+        return (
+            <main>
+                <ActivityCatalog activities={activities} />
+            </main>
+        );
+    }
+
     return (
         <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
 
             <SectionHeading
-                eyebrow="Découvrez nos cours"
+                eyebrow="Administration"
                 title="Nos activités"
                 align="left"
                 as="h1"
             >
-                Retrouvez les horaires de nos différentes activités.
+                Gérez les créneaux horaires de chaque activité. Les visiteurs voient ces horaires sous forme de cartes.
             </SectionHeading>
             <div className="flex justify-end">
-                {user?.role == "admin"&& (
                 <Button onClick={openNewSchedule} variant="primary" arrow>
                     Ajouter un créneau
                 </Button>
-                )}
             </div>
             <div className="mt-10">
                 <ActivityList activities={activities} user={user} onScheduleDelete={onScheduleDelete} onScheduleAdd={onScheduleAdd}/>
