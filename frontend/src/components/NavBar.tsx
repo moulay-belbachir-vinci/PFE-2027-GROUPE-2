@@ -62,6 +62,8 @@ const Navbar = ({ user, onLogout }: Props) => {
                 <ProfileMenu
                     name={`${user.first_name} ${user.last_name}`}
                     subtitle={ROLE_LABELS[user.role]}
+                    // le haut du menu (nom + rôle) mène au profil : infos du compte, mot de passe
+                    profileTo="/profil"
                     items={profileItems(user)}
                     onLogout={handleLogout}
                 />
