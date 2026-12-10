@@ -98,4 +98,14 @@ describe('apiFetch', () => {
 
     expect(handler).not.toHaveBeenCalled()
   })
+
+  it('ne force pas Content-Type application/json quand le body est un FormData', async () => {
+    const fetchMock = mockFetch(201, { ok: true })
+    const form = new FormData()
+    form.append('file', new File(['abc'], 'certificat.pdf', { type: 'application/pdf' }))
+
+    await apiFetch('/subscription-deferrals', { method: 'POST', body: form })
+
+    expect(sentHeaders(fetchMock).has('Content-Type')).toBe(false)
+  })
 })

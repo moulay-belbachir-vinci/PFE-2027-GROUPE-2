@@ -26,6 +26,7 @@ function profileItems(user: User): ProfileMenuItem[] {
                 { label: "Mon espace", to: "/espace" },
                 { label: "Abonnements", to: "/abonnements" },
                 { label: "Mes abonnements", to: "/mes-abonnements" },
+                { label: "Reporter un abonnement", to: "/report-abonnement" },
             ];
         case "student":
             return [

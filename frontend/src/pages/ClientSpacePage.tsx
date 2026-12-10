@@ -225,7 +225,12 @@ const ClientSpacePage = () => {
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="m-0 text-2xl">Mes abonnements</h2>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="m-0 text-2xl">Mes abonnements</h2>
+          <Button size="sm" variant="ghost" arrow to="/report-abonnement">
+            Demander un report
+          </Button>
+        </div>
         {subscriptionsError ? (
           <p role="alert" className="m-0 font-medium text-red-700">
             Impossible de charger vos abonnements pour le moment, réessayez plus tard.

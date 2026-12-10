@@ -11,6 +11,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx';
 import DesignPage from './pages/DesignPage.tsx';
 import ProtectedRoute from './components/ProtectedRoute.tsx';
 import ClientSpacePage from './pages/ClientSpacePage.tsx';
+import SubscriptionDeferralPage from './pages/SubscriptionDeferralPage.tsx';
 import StudentSpacePage from './pages/StudentSpacePage.tsx';
 import AdminDashboardPage from './pages/AdminDashboardPage.tsx';
 import PlanningPages from './pages/PlanningPages.tsx';
@@ -69,6 +70,10 @@ const router = createBrowserRouter([
       {
         path: "espace",
         element: <ProtectedRoute roles={['client']}><ClientSpacePage /></ProtectedRoute>,
+      },
+      {
+        path: "report-abonnement",
+        element: <ProtectedRoute roles={['client']}><SubscriptionDeferralPage /></ProtectedRoute>,
       },
       {
         path: "mes-seances",
