@@ -4,7 +4,7 @@ import ActivityCatalog from "../components/ActivityCatalog";
 import ScheduleForm from "../components/ScheduleForm";
 import ScheduleEditForm from "../components/ScheduleEditForm";
 import ScheduleAdminTable from "../components/ScheduleAdminTable";
-import { Button, Modal, StatCard } from "../components/kineline";
+import { Button, Modal, SectionHeading } from "../components/kineline";
 
 /** Paramètre d'URL qui ouvre la popup d'ajout de créneau : /activities?creneau */
 const NEW_SCHEDULE_PARAM = "creneau";
@@ -41,58 +41,20 @@ const ActivitiesPages = () => {
         );
     }
 
-    const activeSlots = (activity: (typeof activities)[number]) => activity.schedules.filter((s) => s.active);
-    const totalSlots = activities.reduce((sum, activity) => sum + activeSlots(activity).length, 0);
-
     return (
-        <main className="flex flex-col gap-10 px-6 py-16">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <div className="flex flex-col gap-2">
-                    <span className="text-sm font-bold tracking-[0.12em] text-kl-teal uppercase">Administration</span>
-                    <h1 className="m-0 text-4xl">Activités et créneaux</h1>
-                    <p className="m-0">
-                        Les créneaux servent à générer le planning. Les visiteurs voient ces horaires sous forme de cartes.
-                    </p>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                    <Button size="sm" onClick={() => openNewSchedule()}>
-                        Ajouter un créneau
-                    </Button>
-                    <Button size="sm" variant="secondary" to="/planning?generer">
-                        Générer le planning
-                    </Button>
-                </div>
+        <main className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-12 sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-6">
+                <SectionHeading eyebrow="Administration" title="Nos activités" align="left" as="h1">
+                    Gérez les créneaux horaires de chaque activité. Les visiteurs voient ces horaires sous forme de cartes.
+                </SectionHeading>
+                <Button onClick={() => openNewSchedule()}>Ajouter un créneau</Button>
             </div>
 
-            <section aria-label="Chiffres clés" className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
-                <StatCard tone="teal" label="Créneaux par semaine" value={totalSlots} hint={`${activities.length} activités`} />
-                {activities.map((activity) => {
-                    const slots = activeSlots(activity);
-                    const days = new Set(slots.map((s) => s.day_of_week)).size;
-                    return (
-                        <StatCard
-                            key={activity.activity_id}
-                            label={activity.activity_name}
-                            value={slots.length}
-                            hint={`créneau${slots.length > 1 ? "x" : ""} sur ${days} jour${days > 1 ? "s" : ""}`}
-                        />
-                    );
-                })}
-            </section>
+            {activities.length === 0 && <p className="m-0 text-kl-grey-500">Aucune activité disponible.</p>}
 
             {activities.map((activity) => (
                 <section key={activity.activity_id} className="flex flex-col gap-4">
-                    <div className="flex flex-wrap items-end justify-between gap-4">
-                        <h2 className="m-0 text-2xl">{activity.activity_name}</h2>
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openNewSchedule(activity.activity_id)}
-                            aria-label={`Ajouter un créneau d'${activity.activity_name}`}
-                        >
-                            Ajouter un créneau
-                        </Button>
-                    </div>
+                    <h2 className="m-0 border-l-4 border-kl-lime pl-4 text-2xl">{activity.activity_name}</h2>
                     <ScheduleAdminTable
                         activityName={activity.activity_name}
                         schedules={activity.schedules}

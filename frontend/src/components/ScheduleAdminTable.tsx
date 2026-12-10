@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 
-import { Button, Table, type TableColumn } from './kineline'
+import { ActionMenu, Button, Modal, Table, type TableColumn } from './kineline'
 import type { Schedule, SchedulRequest } from '../types/scheduleType'
 import { toMinutes } from '../utils/scheduleTime'
 
 interface Props {
-  /** Le nom de l'activité, pour les libellés des boutons et du tableau */
+  /** Le nom de l'activité, pour les libellés du tableau et de la confirmation */
   activityName: string
   schedules: readonly Schedule[]
   /** Lien vers la popup de modification d'un créneau */
@@ -15,133 +15,131 @@ interface Props {
 
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
 
-interface Row {
-  schedule: Schedule
-  /** Premier créneau de son jour : le nom du jour n'est affiché que sur celui-là */
-  firstOfDay: boolean
-  /** Minutes de pause depuis le créneau précédent du même jour (0 : ils s'enchaînent, ou premier du jour) */
-  pause: number
+/** L'écart (en minutes) entre deux créneaux qui est signalé comme une pause */
+const PAUSE_MINUTES = 15
+
+/** Une ligne du tableau : un jour et ses créneaux actifs, triés par heure. */
+interface DayRow {
+  day: number
+  slots: Schedule[]
 }
 
-/** Les créneaux actifs triés par jour puis par heure, avec la pause depuis le créneau précédent du même jour. */
-function toRows(schedules: readonly Schedule[]): Row[] {
-  const sorted = schedules
-    .filter((s) => s.active)
-    .sort((a, b) => a.day_of_week - b.day_of_week || toMinutes(a.start_time) - toMinutes(b.start_time))
-  return sorted.map((schedule, index) => {
-    const previous = sorted[index - 1]
-    const sameDay = previous && previous.day_of_week === schedule.day_of_week
-    return {
-      schedule,
-      firstOfDay: !sameDay,
-      pause: sameDay ? toMinutes(schedule.start_time) - toMinutes(previous.end_time) : 0,
-    }
-  })
+function toRows(schedules: readonly Schedule[]): DayRow[] {
+  return DAYS.map((_, index) => ({
+    day: index + 1,
+    slots: schedules
+      .filter((s) => s.active && s.day_of_week === index + 1)
+      .sort((a, b) => toMinutes(a.start_time) - toMinutes(b.start_time)),
+  })).filter((row) => row.slots.length > 0)
 }
+
+const hours = (s: Schedule) => `${s.start_time.slice(0, 5)} – ${s.end_time.slice(0, 5)}`
+const slotLabel = (s: Schedule) => `${DAYS[s.day_of_week - 1].toLowerCase()} ${s.start_time.slice(0, 5)}`
 
 /**
- * Les créneaux d'une activité côté admin : un tableau Kineline (jour, horaire), une ligne
- * « Pause de N min » entre deux créneaux du même jour qui ne s'enchaînent pas, et
- * « Modifier » (popup) et « Supprimer » (confirmation en deux clics) sur chaque ligne.
+ * Les créneaux d'une activité côté admin : un tableau Kineline avec une ligne par jour, les créneaux
+ * en pastilles (menu « ⋮ » : Modifier / Supprimer) et « Pause 15 min » entre deux créneaux séparés de 15 minutes.
  */
 const ScheduleAdminTable = ({ activityName, schedules, editLink, onScheduleDelete }: Props) => {
-  const [confirmId, setConfirmId] = useState<string | null>(null)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
+  // le créneau dont on demande la suppression (popup de confirmation ouverte)
+  const [toDelete, setToDelete] = useState<Schedule | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
 
-  const remove = async (schedule: Schedule) => {
+  const closeConfirm = () => {
+    setToDelete(null)
     setError('')
-    setDeletingId(schedule.id)
+  }
+
+  const remove = async () => {
+    if (!toDelete) return
+    setError('')
+    setDeleting(true)
     try {
       await onScheduleDelete({
-        id_activity: schedule.activity_id,
-        day_of_week: schedule.day_of_week,
-        start_time: schedule.start_time,
-        end_time: schedule.end_time,
+        id_activity: toDelete.activity_id,
+        day_of_week: toDelete.day_of_week,
+        start_time: toDelete.start_time,
+        end_time: toDelete.end_time,
       })
-      setConfirmId(null)
+      setToDelete(null)
     } catch (error) {
       setError(error instanceof Error && error.message ? error.message : 'Suppression impossible pour le moment, réessayez plus tard.')
     } finally {
-      setDeletingId(null)
+      setDeleting(false)
     }
   }
 
-  const label = (s: Schedule) => `${DAYS[s.day_of_week - 1].toLowerCase()} ${s.start_time.slice(0, 5)}`
-
-  const columns: TableColumn<Row>[] = [
+  const columns: TableColumn<DayRow>[] = [
+    { key: 'day', header: 'Jour', className: 'w-32 align-top', render: ({ day }) => DAYS[day - 1] },
     {
-      key: 'day',
-      header: 'Jour',
-      className: 'w-32',
-      // le jour n'est écrit qu'une fois, sur son premier créneau : les suivants se lisent comme un bloc
-      render: ({ schedule, firstOfDay }) => (firstOfDay ? DAYS[schedule.day_of_week - 1] : ''),
-    },
-    {
-      key: 'time',
-      header: 'Horaire',
-      render: ({ schedule }) => `${schedule.start_time.slice(0, 5)} – ${schedule.end_time.slice(0, 5)}`,
-    },
-    {
-      key: 'actions',
-      header: 'Actions',
-      className: 'w-44 sm:w-72',
-      render: ({ schedule }) => {
-        const deleting = deletingId === schedule.id
-        if (confirmId === schedule.id) {
-          return (
-            <div className="flex flex-col gap-2">
-              <span className="text-sm">Supprimer le créneau du {label(schedule)} ?</span>
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="secondary" onClick={() => remove(schedule)} disabled={deleting}>
-                  {deleting ? 'Suppression…' : 'Confirmer'}
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => setConfirmId(null)} disabled={deleting}>
-                  Retour
-                </Button>
-              </div>
-            </div>
-          )
-        }
-        return (
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" to={editLink(schedule)} aria-label={`Modifier le créneau du ${label(schedule)}`}>
-              Modifier
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setConfirmId(schedule.id)}
-              aria-label={`Supprimer le créneau du ${label(schedule)}`}
-            >
-              Supprimer
-            </Button>
-          </div>
-        )
-      },
+      key: 'slots',
+      header: 'Horaires',
+      render: ({ slots }) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {slots.map((slot, index) => {
+            const previous = slots[index - 1]
+            const pause = previous ? toMinutes(slot.start_time) - toMinutes(previous.end_time) : 0
+            return (
+              <Fragment key={slot.id}>
+                {/* self-stretch : même hauteur que les pastilles des créneaux */}
+                {pause === PAUSE_MINUTES && (
+                  <span className="flex items-center self-stretch border border-kl-lime bg-kl-lime px-3 text-sm font-bold whitespace-nowrap text-kl-teal">
+                    Pause {pause} min
+                  </span>
+                )}
+                <span className="flex items-center gap-1 border border-kl-teal/10 bg-kl-sand py-1 pr-1 pl-3">
+                  <span className="text-sm font-semibold whitespace-nowrap text-kl-teal">{hours(slot)}</span>
+                  <ActionMenu
+                    label={`Actions du créneau du ${slotLabel(slot)}`}
+                    items={[
+                      { label: 'Modifier', to: editLink(slot) },
+                      { label: 'Supprimer', danger: true, onSelect: () => setToDelete(slot) },
+                    ]}
+                  />
+                </span>
+              </Fragment>
+            )
+          })}
+        </div>
+      ),
     },
   ]
 
   return (
-    <div className="flex flex-col gap-3">
-      {error && (
-        <p role="alert" className="m-0 border-l-6 border-red-700 bg-red-50 px-4 py-3 font-medium text-red-700">
-          {error}
-        </p>
-      )}
+    <>
       <Table
         columns={columns}
         rows={toRows(schedules)}
-        rowKey={({ schedule }) => schedule.id}
-        rowSeparator={({ pause }) =>
-          pause > 0 && (
-            <span className="inline-block bg-kl-lime px-2 py-0.5 text-xs font-bold text-kl-teal">Pause de {pause} min</span>
-          )
-        }
+        rowKey={({ day }) => String(day)}
         caption={`Créneaux de ${activityName}`}
         emptyMessage="Aucun créneau pour cette activité."
       />
-    </div>
+
+      <Modal
+        open={toDelete !== null}
+        onClose={closeConfirm}
+        title="Supprimer le créneau"
+        description={toDelete && `${activityName} - ${DAYS[toDelete.day_of_week - 1]} ${hours(toDelete)}`}
+      >
+        <div className="flex flex-col gap-6">
+          {error && (
+            <p role="alert" className="m-0 border-l-6 border-red-700 bg-red-50 px-4 py-3 font-medium text-red-700">
+              {error}
+            </p>
+          )}
+          <p className="m-0">Le créneau ne sera plus utilisé pour générer le planning.</p>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="secondary" onClick={remove} disabled={deleting}>
+              {deleting ? 'Suppression…' : 'Supprimer le créneau'}
+            </Button>
+            <Button variant="outline" onClick={closeConfirm} disabled={deleting}>
+              Annuler
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </>
   )
 }
 

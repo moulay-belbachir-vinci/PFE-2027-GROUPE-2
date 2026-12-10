@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from './cn'
 
 export interface TableColumn<T> {
@@ -25,11 +25,6 @@ export interface TableProps<T> {
   rowKey: (row: T) => string
   /** Message à la place des lignes quand `rows` est vide */
   emptyMessage?: ReactNode
-  /**
-   * Ligne intercalaire pleine largeur affichée avant une ligne (ex. « Pause de 15 min » entre deux
-   * créneaux) ; `null` = pas de ligne. Ne compte pas dans l'alternance blanc / gris.
-   */
-  rowSeparator?: (row: T, index: number) => ReactNode
   /** Titre du tableau pour les lecteurs d'écran (pas affiché) */
   caption?: string
   className?: string
@@ -43,15 +38,7 @@ export interface TableProps<T> {
  *
  * Générique : `T` est le type d'une ligne, déduit de `rows` (`<Table rows={users} …>` -> T = UserAccount).
  */
-export function Table<T>({
-  columns,
-  rows,
-  rowKey,
-  emptyMessage = 'Aucune donnée.',
-  rowSeparator,
-  caption,
-  className,
-}: TableProps<T>) {
+export function Table<T>({ columns, rows, rowKey, emptyMessage = 'Aucune donnée.', caption, className }: TableProps<T>) {
   const [first, ...others] = columns
   const secondary = others.filter((column) => column.secondary)
 
@@ -79,42 +66,29 @@ export function Table<T>({
             </td>
           </tr>
         ) : (
-          rows.map((row, index) => {
-            const separator = rowSeparator?.(row, index)
-            return (
-              <Fragment key={rowKey(row)}>
-                {separator != null && separator !== false && (
-                  <tr className="border-b border-kl-grey-200 bg-white">
-                    <td colSpan={columns.length} className="px-3 py-1.5 sm:px-4">
-                      {separator}
-                    </td>
-                  </tr>
-                )}
-                {/* l'alternance suit l'index (pas :nth-child, que les lignes intercalaires décaleraient) */}
-                <tr className={cn('border-b border-kl-grey-200', index % 2 === 0 ? 'bg-white' : 'bg-kl-grey-100')}>
-                  {first && (
-                    <td className={cn('px-3 py-3 font-semibold text-kl-grey-900 sm:px-4', first.className)}>
-                      {first.render(row)}
-                      {/* mobile uniquement : les colonnes secondaires (cachées, display: none) sous la première */}
-                      {secondary.map((column) => (
-                        <span key={column.key} className="block text-sm font-normal break-all text-kl-grey-500 sm:hidden">
-                          {column.render(row)}
-                        </span>
-                      ))}
-                    </td>
-                  )}
-                  {others.map((column) => (
-                    <td
-                      key={column.key}
-                      className={cn('py-3', column.secondary ? 'hidden px-4 sm:table-cell' : 'px-3 sm:px-4', column.className)}
-                    >
+          rows.map((row) => (
+            <tr key={rowKey(row)} className="border-b border-kl-grey-200 odd:bg-white even:bg-kl-grey-100">
+              {first && (
+                <td className={cn('px-3 py-3 font-semibold text-kl-grey-900 sm:px-4', first.className)}>
+                  {first.render(row)}
+                  {/* mobile uniquement : les colonnes secondaires (cachées, display: none) sous la première */}
+                  {secondary.map((column) => (
+                    <span key={column.key} className="block text-sm font-normal break-all text-kl-grey-500 sm:hidden">
                       {column.render(row)}
-                    </td>
+                    </span>
                   ))}
-                </tr>
-              </Fragment>
-            )
-          })
+                </td>
+              )}
+              {others.map((column) => (
+                <td
+                  key={column.key}
+                  className={cn('py-3', column.secondary ? 'hidden px-4 sm:table-cell' : 'px-3 sm:px-4', column.className)}
+                >
+                  {column.render(row)}
+                </td>
+              ))}
+            </tr>
+          ))
         )}
       </tbody>
     </table>
