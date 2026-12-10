@@ -17,7 +17,6 @@ import AdminUsersPage from './pages/AdminUsersPage.tsx';
 import ClientsPage from './pages/ClientsPage.tsx';
 import ClosurePage from './pages/ClosurePage.tsx';
 import ClosureCreatePage from './pages/ClosureCreatePage.tsx';
-import ScheduleCreatePage from './pages/ScheduleCreatePage.tsx';
 import ScheduleEditPage from './pages/ScheduleEditPage.tsx';
 import ClosureEditPage from './pages/ClosureEditPage.tsx';
 import HomePage from './pages/HomePage.tsx';
@@ -109,8 +108,9 @@ const router = createBrowserRouter([
         element: <ProtectedRoute minRole="admin"><ClosureCreatePage /></ProtectedRoute>,
       },
       {
+        // ancienne page d'ajout de créneau : le formulaire est maintenant une popup de la page Activités
         path: "schedule/create",
-        element: <ProtectedRoute minRole="admin"><ScheduleCreatePage /></ProtectedRoute>,
+        element: <Navigate to="/activities?creneau" replace />,
       },
       {
         path: "schedule/edit/:id",

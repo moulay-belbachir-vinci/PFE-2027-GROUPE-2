@@ -1,13 +1,16 @@
 
 import { useState, type SyntheticEvent } from "react"
 import type { ActivitySchedule, SchedulRequest } from "../types/scheduleType";
+import { Button } from "./kineline";
 
 interface Props {
     onScheduleAdd: (schedule: SchedulRequest) => Promise<void>;
     activities: ActivitySchedule[]
+    /** Affiche un bouton « Annuler » (popup de la page Activités) */
+    onCancel?: () => void
 }
 
-const ScheduleForm = ({ onScheduleAdd, activities }: Props) => {
+const ScheduleForm = ({ onScheduleAdd, activities, onCancel }: Props) => {
     const [activity_id, setSelectedActivityId] = useState(activities[0]?.activity_id);
     const [start_time, setStart] = useState("");
     const [end_time, setEnd] = useState("");
@@ -47,17 +50,8 @@ const ScheduleForm = ({ onScheduleAdd, activities }: Props) => {
          };
     }
 
+    // le titre et le cadre sont donnés par la popup (Modal) de la page Activités
     return (
-        <div className="mx-auto max-w-xl rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <div className="mb-6">
-                <h2 className="text-xl font-semibold text-gray-800">
-                     Ajouter un créneau
-                </h2>
-                <p className="mt-1 text-sm text-gray-500">
-                    Sélectionnez une activité, un jour et une plage horaire.
-                </p>
-            </div>
-
             <form onSubmit={handleSubmit} className="space-y-5">
 
                 <div className="space-y-2">
@@ -137,17 +131,18 @@ const ScheduleForm = ({ onScheduleAdd, activities }: Props) => {
                         {error}
                     </p>
                 )}
-                <div className="flex justify-end border-t border-gray-100 pt-4">
-                    <button
-                        type="submit"
-                        className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                    >
-                        Générer le créneau
-                    </button>
+                <div className="flex flex-wrap gap-3">
+                    <Button type="submit">
+                        Ajouter le créneau
+                    </Button>
+                    {onCancel && (
+                        <Button variant="outline" onClick={onCancel}>
+                            Annuler
+                        </Button>
+                    )}
                 </div>
 
             </form>
-        </div>
     )
 }
 
