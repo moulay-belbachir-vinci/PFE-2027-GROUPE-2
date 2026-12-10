@@ -31,9 +31,8 @@ async function onSessionCreate(session:NewSessionPlanning, token: string) {
         }
         const response = await fetch("/api/planning",options);
         if(!response.ok){
-             const errorBody = await response.text();
-    console.error("Erreur API :", response.status, errorBody);
-    throw new Error(errorBody);
+            const error = await response.json();
+            throw new Error(error.message);
         }
     } catch (error) {
         console.error(error);

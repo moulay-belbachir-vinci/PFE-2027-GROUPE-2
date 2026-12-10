@@ -246,6 +246,32 @@ import { matchesSearch } from '../utils/search'
 const rows = users.filter((u) => matchesSearch([u.first_name, u.last_name, u.email], search))
 ```
 
+### StatCard
+
+```tsx
+<section aria-label="Chiffres clés" className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+  <StatCard tone="teal" label="Prochaine séance" value="18:30" hint="Aquabike" />
+  <StatCard label="Séances aujourd'hui" value={4} hint="1 annulée" />
+  <StatCard label="Clients" value={clients} />   {/* null tant que ça charge -> affiche « … » */}
+</section>
+```
+
+Carte de **chiffre clé** pour les tableaux de bord : intitulé en petites majuscules, grand chiffre, petite indication.
+
+| Prop        | Rôle                                                                  | Défaut  |
+| ----------- | --------------------------------------------------------------------- | ------- |
+| `label`     | Ce que mesure le chiffre                                              | –       |
+| `value`     | Le chiffre (`number` ou `string`) ; `null` = en chargement (« … »)    | –       |
+| `hint`      | Petit texte sous le chiffre (contexte, détail, erreur)                | –       |
+| `tone`      | `teal` (mise en avant) · `light` (gris clair)                         | `light` |
+| `className` | Placement / dimension depuis la page                                  | –       |
+
+- **Une seule carte `teal` par rangée** : le chiffre le plus important (même logique que le bouton lime).
+- Toujours dans une grille `auto-fit` : les cartes passent seules à la ligne sur mobile.
+- Donnez un `aria-label` à la `<section>` qui les contient (« Chiffres clés ») : c'est une région repérable.
+- Chargement raté : `value="-"` et l'explication dans `hint` (« Chargement impossible »), pour que le reste
+  du tableau de bord reste utilisable.
+
 ### Header
 
 ```tsx
@@ -392,6 +418,48 @@ Modèle : [`AdminUsersPage.tsx`](../src/pages/AdminUsersPage.tsx), [`ClientsPage
   )}
 </main>
 ```
+
+### Tableau de bord
+
+Modèles : [`AdminDashboardPage.tsx`](../src/pages/AdminDashboardPage.tsx),
+[`StudentSpacePage.tsx`](../src/pages/StudentSpacePage.tsx), [`ClientSpacePage.tsx`](../src/pages/ClientSpacePage.tsx).
+
+```tsx
+<main className="flex flex-col gap-10 px-6 py-16">
+  {/* surtitre + titre à gauche, raccourcis à droite (un seul bouton lime) */}
+  <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-col gap-2">
+      <span className="text-sm font-bold tracking-[0.12em] text-kl-teal uppercase">Administration</span>
+      <h1 className="m-0 text-4xl">Tableau de bord</h1>
+    </div>
+    <div className="flex flex-wrap gap-3">
+      <Button size="sm" to="/admin/utilisateurs">Gérer les comptes</Button>
+      <Button size="sm" variant="outline" to="/clients">Clients</Button>
+    </div>
+  </div>
+
+  {/* chiffres clés */}
+  <section aria-label="Chiffres clés" className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+    <StatCard tone="teal" … />
+    <StatCard … />
+  </section>
+
+  {/* une section par liste : titre h2 + lien « Voir tout » à droite */}
+  <section className="flex flex-col gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <h2 className="m-0 text-2xl">Prochaines séances</h2>
+      <Button size="sm" variant="ghost" arrow to="/planning">Voir tout</Button>
+    </div>
+    <Table … />
+  </section>
+</main>
+```
+
+- Un tableau de bord **résume** : quelques lignes par tableau, et un « Voir tout » vers la page complète.
+- Chaque bloc charge ses données **séparément** : si une requête échoue, seule sa partie affiche l'erreur.
+- Les calculs sur les dates (aujourd'hui, 7 prochains jours…) sont dans [`src/utils/dashboard.ts`](../src/utils/dashboard.ts).
+- L'heure de référence est figée au premier affichage (`const [now] = useState(() => new Date())`) :
+  les chiffres ne bougent pas pendant qu'on lit la page.
 
 ### Page formulaire
 

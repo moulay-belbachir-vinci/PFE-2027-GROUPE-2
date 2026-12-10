@@ -26,3 +26,13 @@ Content-Type: application/json
 GET http://localhost:8080/api/planning/id_activity?activity_id=bcbbcb33-7429-4025-9091-048d014e2ff4
 ###
 GET http://localhost:8080/api/planning
+###
+POST http://localhost:8080/api/closure
+Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIwMWEyM2M3Ny03YjcwLTczMDQtOWVjMS00YWZlYTk4ZjM4OWMiLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTY0NTY1NDR9._dW4LomkPGWd36V-xjJlfXpWZdE9CevSOnMQ_j07kfs
+Content-Type: application/json
+
+{
+  "start_date": "2027-02-01",
+  "end_date": "2027-02-5",
+  "reason": "conge"
+}

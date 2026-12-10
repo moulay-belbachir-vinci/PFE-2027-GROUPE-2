@@ -11,6 +11,7 @@ import {
   SectionHeading,
   SelectField,
   ServiceCard,
+  StatCard,
   Table,
   TextField,
   type FooterColumn,
@@ -146,6 +147,7 @@ const SECTIONS = [
   ['boutons', 'Boutons'],
   ['champs', 'Champs'],
   ['tableaux', 'Tableaux'],
+  ['chiffres', 'Chiffres clés'],
   ['headers', 'Headers'],
   ['titres', 'Titres de section'],
   ['hero', 'Hero'],
@@ -376,6 +378,25 @@ const columns: TableColumn<UserAccount>[] = [
 
 const rows = users.filter((u) => matchesSearch([u.first_name, u.last_name, u.email], search))
 <Table columns={columns} rows={rows} rowKey={(u) => u.id} caption="Comptes" emptyMessage="Aucun compte." />
+          `}</Code>
+        </Block>
+
+        <Block id="chiffres" title="Chiffres clés" description="StatCard : un chiffre clé de tableau de bord. Une seule carte teal (mise en avant) par rangée, les autres en gris clair, dans une grille auto-fit qui passe à la ligne sur mobile.">
+          <Stage label="Dans une grille">
+            <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+              <StatCard tone="teal" label="Prochaine séance" value="18:30" hint="Aquabike" />
+              <StatCard label="Séances aujourd'hui" value={4} hint="1 annulée" />
+              <StatCard label="En chargement" value={null} />
+              <StatCard label="Erreur" value="-" hint="Chargement impossible" />
+            </div>
+          </Stage>
+          <Code>{`
+import { StatCard } from '../components/kineline'
+
+<section aria-label="Chiffres clés" className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+  <StatCard tone="teal" label="Prochaine séance" value="18:30" hint="Aquabike" />
+  <StatCard label="Clients" value={clients} />   // null tant que ça charge -> « … »
+</section>
           `}</Code>
         </Block>
 

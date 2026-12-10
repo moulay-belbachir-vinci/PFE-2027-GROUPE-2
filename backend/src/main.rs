@@ -20,6 +20,7 @@ use seed::{create_admin_if_missing, create_demo_users_if_enabled, seed_activity_
 
 use crate::config::Config;
 use crate::seed::seed_single_session_prices;
+use crate::services::storage_service::S3Storage;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -36,7 +37,9 @@ async fn main() -> anyhow::Result<()> {
     seed_formulas(&db).await?;
     seed_single_session_prices(&db).await?;
 
-    let app = app::build_router(AppState::new(db, config));
+    let storage = S3Storage::connect(&config.s3).await?;
+
+    let app = app::build_router(AppState::new(db, config, std::sync::Arc::new(storage)));
 
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;
     tracing::info!("API sur http://localhost:{port}/api");

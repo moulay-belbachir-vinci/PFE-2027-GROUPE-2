@@ -12,7 +12,7 @@ const GenerateSessions = ({ onPlanningSessionAdd, activities }: Props) => {
     const [activity_id, setSelectedActivityId] = useState("");
     const [start_date, setStart] = useState("");
     const [end_date, setEnd] = useState("");
-    const [capacity, setCapacity] = useState(16)
+    const [error, setError] = useState<string | null>(null);
 
     const activitiesMap = Array.from(
         new Map(
@@ -23,12 +23,22 @@ const GenerateSessions = ({ onPlanningSessionAdd, activities }: Props) => {
         ),
         ([id, name]) => ({ id, name })
     );
+    
 
-    const handleSubmit = (e: SyntheticEvent) => {
+    const handleSubmit = async(e: SyntheticEvent) => {
         e.preventDefault();
-        onPlanningSessionAdd({
-            activity_id, start_date, end_date, capacity
-        })
+        const activityIds = activity_id
+        ? [activity_id]
+        : activitiesMap.map(activity => activity.id);
+        try {
+        await onPlanningSessionAdd({
+            activity_id:activityIds, start_date, end_date
+        });
+        } catch (error) {
+        if (error instanceof Error) {
+            setError(error.message);
+        }
+         }
     }
 
     return (
@@ -75,6 +85,7 @@ const GenerateSessions = ({ onPlanningSessionAdd, activities }: Props) => {
                             name="start"
                             id="start"
                             onChange={(e) => setStart(e.target.value)}
+                            required
                             className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         />
                     </div>
@@ -89,28 +100,16 @@ const GenerateSessions = ({ onPlanningSessionAdd, activities }: Props) => {
                             name="end"
                             id="end"
                             onChange={(e) => setEnd(e.target.value)}
+                            required
                             className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                         />
                     </div>
                 </div>
-
-                <div className="space-y-2">
-                    <label htmlFor="capacity" className="block text-sm font-medium text-gray-700">
-                        Capacité maximale
-                    </label>
-                    <input
-                        type="number"
-                        value={capacity}
-                        name="capacity"
-                        id="capacity"
-                        onChange={(e) => setCapacity(parseInt(e.target.value))}
-                        className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                    />
-                    <p className="text-xs text-gray-500">
-                        Nombre maximum de participants par séance.
+                {error && (
+                    <p className="text-sm text-red-600">
+                        {error}
                     </p>
-                </div>
-
+                )}
                 <div className="flex justify-end border-t border-gray-100 pt-4">
                     <button
                         type="submit"

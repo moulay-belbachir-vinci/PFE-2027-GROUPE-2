@@ -1,5 +1,6 @@
 import type { CanceledSession, Participant, Reservation } from '../types/reservation'
 import { apiFetch } from './apiClient'
+import { triggerNotificationsRefresh } from './notifications'
 
 /**
  * GET /api/reservations/me : les réservations de l'utilisateur connecté
@@ -16,10 +17,12 @@ async function getMyReservations(): Promise<Reservation[]> {
  * dans `ApiError.message` ; séance inconnue -> 404.
  */
 async function createReservation(sessionId: string, withSubscription: boolean): Promise<Reservation> {
-    return apiFetch<Reservation>('/reservations', {
+    const reservation = await apiFetch<Reservation>('/reservations', {
         method: 'POST',
         body: JSON.stringify({ session_id: sessionId, with_subscription: withSubscription }),
     })
+    triggerNotificationsRefresh()
+    return reservation
 }
 
 /**

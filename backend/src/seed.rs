@@ -11,19 +11,19 @@ pub async fn create_admin_if_missing(pool: &PgPool) -> anyhow::Result<()> {
 
     let password_hash = hash_password(&password)?;
 
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO users (id, first_name, last_name, email, password_hash, birth_date, role)
         VALUES ($1, 'Admin', 'Kineline', $2, $3, '2000-01-01', $4)
         ON CONFLICT (email) DO NOTHING
         "#,
-        Uuid::now_v7(),
-        email,
-        password_hash,
-        Role::Admin.as_str(),
     )
-        .execute(pool)
-        .await?;
+    .bind(Uuid::now_v7())
+    .bind(email)
+    .bind(password_hash)
+    .bind(Role::Admin.as_str())
+    .execute(pool)
+    .await?;
 
     Ok(())
 }
@@ -39,21 +39,22 @@ pub async fn create_demo_users_if_enabled(pool: &PgPool) -> anyhow::Result<()> {
     let demo_users = [
         ("client@kineline.be", "client", "Client", Role::Client),
         ("student@kineline.be", "student", "Etudiant", Role::Student),
+        ("jawadtemsa@gmail.com", "client", "Jawad", Role::Client),
     ];
 
     for (email, password, first_name, role) in demo_users {
-        sqlx::query!(
+        sqlx::query(
             r#"
             INSERT INTO users (id, first_name, last_name, email, password_hash, birth_date, role)
             VALUES ($1, $2, 'Demo', $3, $4, '2000-01-01', $5)
             ON CONFLICT (email) DO NOTHING
             "#,
-            Uuid::now_v7(),
-            first_name,
-            email,
-            hash_password(password)?,
-            role.as_str(),
         )
+        .bind(Uuid::now_v7())
+        .bind(first_name)
+        .bind(email)
+        .bind(hash_password(password)?)
+        .bind(role.as_str())
         .execute(pool)
         .await?;
     }
@@ -66,7 +67,7 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
     let mut tx = pool.begin().await?;
 
     // Insert activities without creating duplicates
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO activity (name)
         SELECT v.name
@@ -74,13 +75,13 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
         WHERE NOT EXISTS (
             SELECT 1 FROM activity a WHERE a.name = v.name
         )
-        "#
+        "#,
     )
-        .execute(&mut *tx)
-        .await?;
+    .execute(&mut *tx)
+    .await?;
 
     // Insert Aquapower schedules
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO schedule (
             activity_id,
@@ -107,12 +108,12 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
             start_time,
             end_time
         ) DO NOTHING
-        "#
+        "#,
     )
-        .execute(&mut *tx)
-        .await?;
+    .execute(&mut *tx)
+    .await?;
     // Insert Aquagym schedules
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO schedule (
             activity_id,
@@ -141,12 +142,12 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
             start_time,
             end_time
         ) DO NOTHING
-        "#
+        "#,
     )
-        .execute(&mut *tx)
-        .await?;
+    .execute(&mut *tx)
+    .await?;
     // Insert Aquabike schedules
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO schedule (
             activity_id,
@@ -180,16 +181,16 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
             start_time,
             end_time
         ) DO NOTHING
-        "#
+        "#,
     )
-        .execute(&mut *tx)
-        .await?;
+    .execute(&mut *tx)
+    .await?;
 
     // Insert demo sessions for February 2027
     let start_date = NaiveDate::from_ymd_opt(2027, 2, 1).unwrap();
     let end_date = NaiveDate::from_ymd_opt(2027, 2, 28).unwrap();
 
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO session (
             schedule_id,
@@ -218,11 +219,11 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
           )
         ON CONFLICT (schedule_id, start_datetime) DO NOTHING
         "#,
-        start_date,
-        end_date
     )
-        .execute(&mut *tx)
-        .await?;
+    .bind(start_date)
+    .bind(end_date)
+    .execute(&mut *tx)
+    .await?;
 
     tx.commit().await?;
 
@@ -230,7 +231,7 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
 }
 
 pub async fn seed_formulas(pool: &PgPool) -> anyhow::Result<()> {
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO formula (activity_id, description, session_count, price_cents, validity)
         SELECT a.id, v.description, v.session_count, v.price_cents, v.validity::interval

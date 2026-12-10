@@ -1,0 +1,89 @@
+# Tests d'intégration — certificats médicaux (stockés dans MinIO)
+# Prérequis : docker compose up db minio, backend lancé, SEED_DEMO_USERS=true.
+# Environnement : "dev". Exécuter le fichier EN ENTIER : l'ordre compte.
+# @reservationId : une réservation CONFIRMED du client de démo (voir reservations.http).
+
+@reservationId = 00000000-0000-0000-0000-000000000000
+
+### Préparation : token client
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{clientEmail}}", "password": "{{clientPassword}}" }
+
+> {% client.global.set("clientToken", response.body.token); %}
+
+### Préparation : token admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+> {% client.global.set("adminToken", response.body.token); %}
+
+### Le client dépose un certificat -> 201, réservation annulée, crédit rendu
+POST {{baseUrl}}/certificates
+Authorization: Bearer {{clientToken}}
+Content-Type: multipart/form-data; boundary=kineline
+
+--kineline
+Content-Disposition: form-data; name="reservation_id"
+
+{{reservationId}}
+--kineline
+Content-Disposition: form-data; name="file"; filename="certificat.pdf"
+Content-Type: application/pdf
+
+%PDF-1.4
+1 0 obj<<>>endobj
+trailer<<>>
+%%EOF
+--kineline--
+
+> {%
+    client.test("Dépôt OK", () => client.assert(response.status === 201, "status = " + response.status));
+    client.test("En attente", () => client.assert(response.body.status === "PENDING"));
+    client.global.set("certificateId", response.body.id);
+%}
+
+### Le client ne peut pas lister les certificats -> 403
+GET {{baseUrl}}/certificates
+Authorization: Bearer {{clientToken}}
+
+> {% client.test("403", () => client.assert(response.status === 403)); %}
+
+### L'admin liste les certificats en attente
+GET {{baseUrl}}/certificates?status=PENDING
+Authorization: Bearer {{adminToken}}
+
+> {% client.test("200", () => client.assert(response.status === 200)); %}
+
+### L'admin consulte un certificat
+GET {{baseUrl}}/certificates/{{certificateId}}
+Authorization: Bearer {{adminToken}}
+
+> {% client.test("200", () => client.assert(response.status === 200)); %}
+
+### L'admin télécharge le fichier
+GET {{baseUrl}}/certificates/{{certificateId}}/file
+Authorization: Bearer {{adminToken}}
+
+> {% client.test("PDF", () => client.assert(response.contentType.mimeType === "application/pdf")); %}
+
+### L'admin refuse le certificat -> réservation rétablie, crédit repris
+PATCH {{baseUrl}}/certificates/{{certificateId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "status": "REJECTED" }
+
+> {% client.test("Refusé", () => client.assert(response.body.status === "REJECTED")); %}
+
+### Déjà vérifié -> 400
+PATCH {{baseUrl}}/certificates/{{certificateId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "status": "ACCEPTED" }
+
+> {% client.test("400", () => client.assert(response.status === 400)); %}

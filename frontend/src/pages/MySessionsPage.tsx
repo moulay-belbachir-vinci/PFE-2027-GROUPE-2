@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 
+import CertificateUploadForm from '../components/CertificateUploadForm'
 import { Button, Table, type TableColumn } from '../components/kineline'
 import { cancelReservation, getMyReservations } from '../services/reservations'
 import type { Context } from '../types/context'
@@ -45,6 +46,7 @@ const MySessionsPage = () => {
   const [cancelingId, setCancelingId] = useState<string | null>(null) // réservation en cours d'annulation
   const [cancelError, setCancelError] = useState('')
   const [status, setStatus] = useState('') // confirmation de la dernière annulation
+  const [certificateFor, setCertificateFor] = useState<Reservation | null>(null) // absence à justifier
 
   useEffect(() => {
     let ignore = false
@@ -89,6 +91,34 @@ const MySessionsPage = () => {
     }
   }
 
+  // Certificat médical accepté par le backend : la réservation est annulée (crédit rendu)
+  const onCertificateUploaded = (reservation: Reservation) => {
+    setReservations((reservations) =>
+      reservations.map((r) => (r.id === reservation.id ? { ...r, status: 'CANCELED' } : r)),
+    )
+    setCertificateFor(null)
+    setStatus(
+      `Certificat envoyé : votre séance ${reservation.activity_name} du ${formatDate(reservation.start_datetime)} est annulée` +
+        (reservation.with_subscription ? ' et rendue à votre abonnement.' : '.'),
+    )
+  }
+
+  /** Bouton qui ouvre le formulaire « Justifier mon absence » pour cette réservation. */
+  const certificateButton = (r: Reservation) => (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => {
+        setStatus('')
+        setCancelError('')
+        setCertificateFor(r)
+      }}
+      aria-label={`Envoyer un certificat médical pour la séance ${r.activity_name} du ${formatDate(r.start_datetime)}`}
+    >
+      Certificat
+    </Button>
+  )
+
   // Séances à venir : toutes confirmées, donc la colonne « Statut » laisse sa place à l'annulation
   const upcomingColumns: TableColumn<Reservation>[] = [
     ...COLUMNS.filter((column) => column.key !== 'status'),
@@ -98,7 +128,15 @@ const MySessionsPage = () => {
       className: 'w-40 sm:w-56',
       render: (r) => {
         // matin : jusqu'à la veille 20h ; après-midi et soir : jusqu'à 12h le jour même
-        if (!canCancel(r.start_datetime, now)) return <span className="text-sm">Délai dépassé</span>
+        // délai dépassé : seul un certificat médical permet encore d'annuler
+        if (!canCancel(r.start_datetime, now)) {
+          return (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm">Délai dépassé</span>
+              {certificateButton(r)}
+            </div>
+          )
+        }
         if (confirmId !== r.id) {
           return (
             <Button
@@ -125,8 +163,19 @@ const MySessionsPage = () => {
     },
   ]
 
+  // Historique : une séance passée encore confirmée (le client n'est pas venu) peut être justifiée
+  const historyColumns: TableColumn<Reservation>[] = [
+    ...COLUMNS,
+    {
+      key: 'certificate',
+      header: 'Absence',
+      className: 'w-32',
+      render: (r) => (r.status === 'CONFIRMED' ? certificateButton(r) : null),
+    },
+  ]
+
   return (
-    <main className="mx-auto flex max-w-kl flex-col gap-10 px-6 py-16">
+    <main className="flex flex-col gap-10 px-6 py-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
           <span className="text-sm font-bold tracking-[0.12em] text-kl-teal uppercase">Bonjour {user?.first_name}</span>
@@ -157,6 +206,15 @@ const MySessionsPage = () => {
             {status}
           </p>
 
+          {certificateFor && (
+            <CertificateUploadForm
+              key={certificateFor.id}
+              reservation={certificateFor}
+              onUploaded={() => onCertificateUploaded(certificateFor)}
+              onClose={() => setCertificateFor(null)}
+            />
+          )}
+
           <section className="flex flex-col gap-4">
             <h2 className="text-[23px]">À venir</h2>
             <Table
@@ -171,7 +229,7 @@ const MySessionsPage = () => {
           <section className="flex flex-col gap-4">
             <h2 className="text-[23px]">Historique</h2>
             <Table
-              columns={COLUMNS}
+              columns={historyColumns}
               rows={history}
               rowKey={(r) => r.id}
               caption="Séances passées ou annulées"
