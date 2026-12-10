@@ -7,6 +7,8 @@ interface Props {
     activities: ActivitySchedule[]
     /** Affiche un bouton « Annuler » (popup de la page Activités) */
     onCancel?: () => void
+    /** Activité choisie au départ (bouton « Ajouter » d'une activité) ; sinon la première */
+    defaultActivityId?: string
 }
 
 interface FieldErrors {
@@ -22,9 +24,9 @@ const DAY_OPTIONS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"
  * Formulaire d'ajout d'un créneau (UC admin) : activité, jour et plage horaire.
  * Le titre et le cadre sont donnés par la popup (Modal) de la page Activités.
  */
-const ScheduleForm = ({ onScheduleAdd, activities, onCancel }: Props) => {
+const ScheduleForm = ({ onScheduleAdd, activities, onCancel, defaultActivityId }: Props) => {
     // vide = « la première activité » : les activités peuvent arriver après le premier rendu
-    const [activityId, setActivityId] = useState("");
+    const [activityId, setActivityId] = useState(defaultActivityId ?? "");
     const [day, setDay] = useState("1");
     const [start_time, setStart] = useState("");
     const [end_time, setEnd] = useState("");

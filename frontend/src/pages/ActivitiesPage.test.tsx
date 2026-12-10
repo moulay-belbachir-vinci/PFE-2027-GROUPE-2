@@ -30,11 +30,50 @@ describe('ActivitiesPage', () => {
   it("l'admin ouvre la popup « Ajouter un créneau » sans changer de page", () => {
     const { router } = renderActivities('admin')
 
-    fireEvent.click(screen.getByRole('button', { name: /Ajouter un créneau/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un créneau' }))
 
     expect(screen.getByRole('dialog', { name: 'Ajouter un créneau' })).toBeTruthy()
     expect(router.state.location.pathname).toBe('/activities')
     expect(router.state.location.search).toBe('?creneau=')
+  })
+
+  it("le bouton d'une activité ouvre la popup avec cette activité présélectionnée", () => {
+    const { router } = renderActivities('admin')
+
+    fireEvent.click(screen.getByRole('button', { name: "Ajouter un créneau d'Aquagym" }))
+
+    expect(router.state.location.search).toBe('?creneau=aquagym')
+    expect(screen.getByRole('combobox', { name: 'Activité' }).textContent).toBe('Aquagym')
+  })
+
+  it("affiche les créneaux de chaque activité dans un tableau, et le total en chiffre clé", () => {
+    renderActivities('admin')
+
+    const table = screen.getByRole('table', { name: 'Créneaux de Aquabike' })
+    expect(table.textContent).toContain('Lundi')
+    expect(table.textContent).toContain('18:30 – 19:15')
+    expect(screen.getByText('Créneaux par semaine').parentElement?.textContent).toContain('1')
+  })
+
+  it('« Supprimer » demande une confirmation avant de supprimer', async () => {
+    const onScheduleDelete = vi.fn().mockResolvedValue(undefined)
+    renderWithContext([{ path: 'activities', element: <ActivitiesPage /> }], {
+      context: { user: userWithRole('admin'), activities, onScheduleDelete },
+      initialPath: '/activities',
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer le créneau du lundi 18:30' }))
+    expect(onScheduleDelete).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }))
+
+    await waitFor(() =>
+      expect(onScheduleDelete).toHaveBeenCalledWith({
+        id_activity: 'aquabike',
+        day_of_week: 1,
+        start_time: '18:30:00',
+        end_time: '19:15:00',
+      }),
+    )
   })
 
   it('envoie le créneau choisi', async () => {
@@ -93,15 +132,14 @@ describe('ActivitiesPage', () => {
     renderActivities(role, '/activities?creneau')
 
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.queryByRole('button', { name: /Ajouter un créneau/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ajouter un créneau' })).toBeNull()
   })
 
   describe('modification d’un créneau', () => {
-    it('« Modifier » dans le menu du créneau ouvre la popup avec ses heures', () => {
+    it('« Modifier » sur la ligne du créneau ouvre la popup avec ses heures', () => {
       const { router } = renderActivities('admin')
 
-      fireEvent.click(screen.getByRole('button', { name: 'Actions du créneau' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Modifier' }))
+      fireEvent.click(screen.getByRole('link', { name: 'Modifier le créneau du lundi 18:30' }))
 
       expect(screen.getByRole('dialog', { name: 'Modifier un créneau' }).textContent).toContain('Aquabike - Lundi')
       expect(router.state.location.search).toBe('?modifier=s1')
