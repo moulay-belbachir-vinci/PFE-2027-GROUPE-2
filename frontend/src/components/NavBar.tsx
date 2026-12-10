@@ -10,6 +10,10 @@ interface Props {
     onLogout: () => void;
 }
 
+/** Les liens du menu : un seul espace par rôle (client, étudiant ou administration), + les clients pour le personnel. */
+function menuItems(user: User | null): NavItem[] {
+    const items: NavItem[] = [{ label: "Activités", to: "/activities" },{label: "Planning", to: "/planning"},{label: "Closure", to: "/closure"}];
+    if (!user) return items;
 /** Les liens du menu : les mêmes pour tout le monde (partie vitrine du site). */
 const MENU_ITEMS: NavItem[] = [
     { label: "Activités", to: "/activities" },

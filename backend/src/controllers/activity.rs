@@ -5,6 +5,8 @@ use crate::{
     repositories::schedule_repository,
     state::AppState,
 };
+use crate::errors::AppError;
+use crate::services::activity_service;
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -14,34 +16,10 @@ pub fn router() -> Router<AppState> {
 
 pub async fn get_activities_with_schedules(
     State(state): State<AppState>,
-) -> Result<Json<Vec<ActivitySchedule>>, StatusCode> {
+) -> Result<Json<Vec<ActivitySchedule>>, AppError> {
 
-    let horaires = schedule_repository::get_all(&state.db)
-        .await
-        .map_err(|error| {
-            tracing::error!("Erreur lors de la récupération des horaires : {error}");
-            StatusCode::INTERNAL_SERVER_ERROR
-        })?;
-
-    let mut activities: Vec<ActivitySchedule> = Vec::new();
-
-    for horaire in horaires {
-        let activity_id = horaire.activity_id;
-        let activity_name = horaire.activity_name.clone();
-
-        if let Some(activity) = activities
-            .iter_mut()
-            .find(|a| a.activity_id == activity_id)
-        {
-            activity.schedules.push(horaire);
-        } else {
-            activities.push(ActivitySchedule {
-                activity_id,
-                activity_name,
-                schedules: vec![horaire],
-            });
-        }
-    }
+    let activities = activity_service::get_activities_with_schedules(&state.db)
+        .await?;
 
     Ok(Json(activities))
 }

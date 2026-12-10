@@ -4,6 +4,8 @@ pub mod auth;
 pub mod users;
 pub mod session;
 pub mod reservations;
+pub mod closure;
+pub mod schedule;
 pub mod notifications;
 pub mod subscription;
 pub mod formula;

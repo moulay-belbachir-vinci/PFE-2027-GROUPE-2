@@ -1,6 +1,7 @@
 use axum::Router;
 use tower_http::cors::CorsLayer;
 
+use crate::controllers::{closure, schedule};
 use crate::controllers::{activity, auth, formula, health, medical_certificate, notifications, payment, reservations, session, subscription, users, webhook};
 use crate::errors::route_not_found;
 use crate::state::AppState;
@@ -15,6 +16,8 @@ pub fn build_router(state: AppState) -> Router {
         .merge(activity::router())
         .merge(session::router())
         .merge(reservations::router())
+        .merge(closure::router())
+        .merge(schedule::router());
         .merge(notifications::router())
         .merge(subscription::router())
         .merge(formula::router())
