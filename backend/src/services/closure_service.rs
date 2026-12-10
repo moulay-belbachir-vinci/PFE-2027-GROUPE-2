@@ -1,3 +1,4 @@
+use chrono::NaiveDate;
 use crate::dtos::closure_request::ClosureRequest;
 use crate::dtos::closure_update_or_delete_request::ClosureUpdateOrDeleteRequest;
 use crate::dtos::schedule_request::ScheduleRequest;
@@ -17,6 +18,46 @@ pub async fn get_all_closures(state: &AppState,) -> Result<Vec<Closure>, AppErro
 
     Ok(closures)
 }
+async fn cancel_sessions_in_period(
+    state: &AppState,
+    start_date: NaiveDate,
+    end_date: NaiveDate,
+) -> Result<(), AppError> {
+
+    let session_ids = find_planned_ids_in_period(
+        &state.db,
+        start_date,
+        end_date
+    ).await?;
+
+    for session_id in session_ids {
+        let reservations = reservation_repository::find_confirmed_by_session(
+            &state.db,
+            session_id
+        ).await?;
+
+        reservation_repository::cancel_session(
+            &state.db,
+            session_id
+        ).await?;
+
+        for reservation in &reservations {
+            if let Some(subscription_id) = reservation.subscription_id {
+                subscription_repository::refund_session(
+                    &state.db,
+                    subscription_id
+                ).await?;
+            }
+        }
+
+        notification_service::notify_session_canceled(
+            state,
+            &reservations
+        ).await;
+    }
+
+    Ok(())
+}
 pub async fn add_closure(state: &AppState, request: ClosureRequest,) -> Result<(), AppError>{
     if request.start_date > request.end_date {
         return Err(AppError::BadRequest(
@@ -25,19 +66,15 @@ pub async fn add_closure(state: &AppState, request: ClosureRequest,) -> Result<(
     }
 
 
-    let session_ids = find_planned_ids_in_period(&state.db, request.start_date, request.end_date).await?;
-    for session_id in session_ids {
-        let reservations = reservation_repository::find_confirmed_by_session(&state.db, session_id).await?;
-        reservation_repository::cancel_session(&state.db, session_id).await?;
-        for reservation in &reservations {
-            if let Some(subscription_id) = reservation.subscription_id {
-                subscription_repository::refund_session(&state.db, subscription_id).await?;
-            }
-        }
-        notification_service::notify_session_canceled(state, &reservations).await;
-    }
+
 
     create_closure(&state.db,request.start_date,request.end_date,request.reason).await?;
+
+    cancel_sessions_in_period(
+        state,
+        request.start_date,
+        request.end_date
+    ).await?;
 
     Ok(())
 }
@@ -61,6 +98,7 @@ pub async fn update_closure(state: &AppState, closure: ClosureUpdateOrDeleteRequ
             "La date de début doit être antérieure ou égale à la date de fin.".to_string()
         ));
     }
+    
     let rows = update_closure_repo(
         &state.db,
         closure.id,
@@ -74,6 +112,14 @@ pub async fn update_closure(state: &AppState, closure: ClosureUpdateOrDeleteRequ
             "Cette fermeture n'existe pas.".to_string()
         ));
     }
+    println!("Nouvelle date début : {}", closure.start_date);
+    println!("Nouvelle date fin : {}", closure.end_date);
+    cancel_sessions_in_period(
+        state,
+        closure.start_date,
+        closure.end_date
+    ).await?;
+
 
     Ok(())
 }

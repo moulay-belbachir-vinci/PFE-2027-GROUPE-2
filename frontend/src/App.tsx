@@ -122,6 +122,7 @@ const App = () => {
       if(token == null) return;
       await editClosure(closure,token);
       await InitClosures();
+      await InitPlanningSessions();
       navigate(`/closure`);
     } catch (error) {
        console.error(error);
