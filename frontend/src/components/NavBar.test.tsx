@@ -40,14 +40,14 @@ describe('Navbar', () => {
   it('affiche le menu vitrine et « Connexion » quand personne n’est connecté', () => {
     renderNavbar(null)
 
-    expect(menuLinks()).toEqual(['Activités', 'Planning', 'Connexion'])
+    expect(menuLinks()).toEqual(['Activités', 'Planning', 'Closure', 'Connexion'])
     expect(screen.queryByRole('button', { name: /Menu du profil/ })).toBeNull()
   })
 
   it('remplace « Connexion » par le bouton profil (initiales) une fois connecté', () => {
     renderNavbar(userWithRole('client'))
 
-    expect(menuLinks()).toEqual(['Activités', 'Planning'])
+    expect(menuLinks()).toEqual(['Activités', 'Planning', 'Closure'])
     expect(profileButton().textContent).toContain('JD')
     expect(profileButton().getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('menu')).toBeNull()

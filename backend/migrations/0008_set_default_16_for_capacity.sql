@@ -1,2 +1,0 @@
-ALTER TABLE session
-    ALTER COLUMN capacity SET DEFAULT 16;
