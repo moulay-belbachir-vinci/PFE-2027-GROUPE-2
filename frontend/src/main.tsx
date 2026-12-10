@@ -16,7 +16,6 @@ import PlanningPages from './pages/PlanningPages.tsx';
 import AdminUsersPage from './pages/AdminUsersPage.tsx';
 import ClientsPage from './pages/ClientsPage.tsx';
 import ClosurePage from './pages/ClosurePage.tsx';
-import ClosureCreatePage from './pages/ClosureCreatePage.tsx';
 import ScheduleEditPage from './pages/ScheduleEditPage.tsx';
 import ClosureEditPage from './pages/ClosureEditPage.tsx';
 import HomePage from './pages/HomePage.tsx';
@@ -104,8 +103,9 @@ const router = createBrowserRouter([
         element: <Navigate to="/planning?generer" replace />,
       },
       {
+        // ancienne page d'ajout de fermeture : le formulaire est maintenant une popup de la page des fermetures
         path: "closure/create",
-        element: <ProtectedRoute minRole="admin"><ClosureCreatePage /></ProtectedRoute>,
+        element: <Navigate to="/closure?fermeture" replace />,
       },
       {
         // ancienne page d'ajout de créneau : le formulaire est maintenant une popup de la page Activités
