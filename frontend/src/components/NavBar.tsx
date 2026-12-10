@@ -36,7 +36,7 @@ function profileItems(user: User): ProfileMenuItem[] {
                 { label: "Comptes", to: "/admin/utilisateurs" },
                 { label: "Certificats médicaux", to: "/admin/certificats" },
                 { label: "Clients", to: "/clients" },
-                { label: "Générer le planning", to: "/planning/generate" },
+                { label: "Générer le planning", to: "/planning?generer" },
             ];
     }
 }

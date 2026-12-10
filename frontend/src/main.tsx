@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import ActivitiesPages from './pages/ActivitiesPage.tsx';
 import LoginPage from './pages/LoginPage.tsx';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx';
@@ -15,7 +15,6 @@ import AdminDashboardPage from './pages/AdminDashboardPage.tsx';
 import PlanningPages from './pages/PlanningPages.tsx';
 import AdminUsersPage from './pages/AdminUsersPage.tsx';
 import ClientsPage from './pages/ClientsPage.tsx';
-import GeneratePage from './pages/GeneratePage.tsx';
 import ClosurePage from './pages/ClosurePage.tsx';
 import ClosureCreatePage from './pages/ClosureCreatePage.tsx';
 import ScheduleCreatePage from './pages/ScheduleCreatePage.tsx';
@@ -101,8 +100,9 @@ const router = createBrowserRouter([
         element: <ProtectedRoute minRole="admin"><AdminCertificatesPage /></ProtectedRoute>,
       },
       {
+        // ancienne page de génération : le formulaire est maintenant une popup du planning
         path: "planning/generate",
-        element: <ProtectedRoute minRole="admin"><GeneratePage /></ProtectedRoute>,
+        element: <Navigate to="/planning?generer" replace />,
       },
       {
         path: "closure/create",

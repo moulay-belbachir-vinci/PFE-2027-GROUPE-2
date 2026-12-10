@@ -187,7 +187,7 @@ const AdminDashboardPage = () => {
           <Button size="sm" to="/admin/utilisateurs">
             Gérer les comptes
           </Button>
-          <Button size="sm" variant="secondary" to="/planning/generate">
+          <Button size="sm" variant="secondary" to="/planning?generer">
             Générer le planning
           </Button>
           <Button size="sm" variant="outline" to="/clients">
