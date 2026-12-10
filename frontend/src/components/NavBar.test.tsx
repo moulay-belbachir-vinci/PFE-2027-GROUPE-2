@@ -54,9 +54,9 @@ describe('Navbar', () => {
   })
 
   it.each([
-    ['client', ['Mes séances', 'Mon espace', 'Abonnements', 'Mes abonnements', 'Déconnexion']],
-    ['student', ['Espace étudiant', 'Clients', 'Déconnexion']],
-    ['admin', ['Administration', 'Comptes', 'Certificats médicaux', 'Clients', 'Générer le planning', 'Tarifs', 'Déconnexion']],
+    ['client', ['Mon profil', 'Mes séances', 'Mon espace', 'Abonnements', 'Mes abonnements', 'Déconnexion']],
+    ['student', ['Mon profil', 'Espace étudiant', 'Clients', 'Déconnexion']],
+    ['admin', ['Mon profil', 'Administration', 'Comptes', 'Certificats médicaux', 'Clients', 'Générer le planning', 'Tarifs', 'Déconnexion']],
   ] as const)('le menu profil d’un %s contient ses liens', (role, expected) => {
     renderNavbar(userWithRole(role))
 
@@ -64,6 +64,8 @@ describe('Navbar', () => {
   })
 
   it.each([
+    ['Mon profil', 'client', '/profil'],
+    ['Mon profil', 'admin', '/profil'],
     ['Mes séances', 'client', '/mes-seances'],
     ['Mon espace', 'client', '/espace'],
     ['Espace étudiant', 'student', '/etudiant'],

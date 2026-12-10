@@ -29,6 +29,7 @@ import ClientDetailPage from './pages/ClientDetailPage.tsx';
 import NotFoundPage from './pages/NotFoundPage.tsx';
 import AdminCertificatesPage from './pages/AdminCertificatesPage.tsx';
 import AdminPricingPage from './pages/AdminPricingPage.tsx';
+import ProfilePage from './pages/ProfilePage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -66,6 +67,11 @@ const router = createBrowserRouter([
       },
       // Espaces protégés : connexion obligatoire, puis rôle.
       // L'espace client est réservé aux clients ; le personnel suit la hiérarchie student < admin.
+      {
+        // profil : tout utilisateur connecté (ProtectedRoute vaut `client` minimum par défaut)
+        path: "profil",
+        element: <ProtectedRoute><ProfilePage /></ProtectedRoute>,
+      },
       {
         path: "espace",
         element: <ProtectedRoute roles={['client']}><ClientSpacePage /></ProtectedRoute>,

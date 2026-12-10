@@ -17,8 +17,15 @@ const MENU_ITEMS: NavItem[] = [
     { label: "Fermeture", to: "/closure" },
 ];
 
-/** Les liens du menu profil : la partie « plateforme », selon le rôle. */
+/** Le lien « Mon profil » (infos du compte, mot de passe) : pour tous les rôles. */
+const PROFILE_ITEM: ProfileMenuItem = { label: "Mon profil", to: "/profil" };
+
+/** Les liens du menu profil : « Mon profil » puis la partie « plateforme », selon le rôle. */
 function profileItems(user: User): ProfileMenuItem[] {
+    return [PROFILE_ITEM, ...roleItems(user)];
+}
+
+function roleItems(user: User): ProfileMenuItem[] {
     switch (user.role) {
         case "client":
             return [
