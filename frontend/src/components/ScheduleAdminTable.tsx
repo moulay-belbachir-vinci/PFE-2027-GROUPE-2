@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { Button, Table, type TableColumn } from './kineline'
 import type { Schedule, SchedulRequest } from '../types/scheduleType'
+import { toMinutes } from '../utils/scheduleTime'
 
 interface Props {
   /** Le nom de l'activité, pour les libellés des boutons et du tableau */
@@ -14,16 +15,12 @@ interface Props {
 
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
 
-/** "18:30:00" -> 1110 (minutes depuis minuit) */
-const toMinutes = (time: string) => {
-  const [hours, minutes] = time.split(':').map(Number)
-  return hours * 60 + minutes
-}
-
 interface Row {
   schedule: Schedule
-  /** Minutes de pause depuis le créneau précédent du même jour, `null` pour le premier du jour */
-  pause: number | null
+  /** Premier créneau de son jour : le nom du jour n'est affiché que sur celui-là */
+  firstOfDay: boolean
+  /** Minutes de pause depuis le créneau précédent du même jour (0 : ils s'enchaînent, ou premier du jour) */
+  pause: number
 }
 
 /** Les créneaux actifs triés par jour puis par heure, avec la pause depuis le créneau précédent du même jour. */
@@ -34,12 +31,17 @@ function toRows(schedules: readonly Schedule[]): Row[] {
   return sorted.map((schedule, index) => {
     const previous = sorted[index - 1]
     const sameDay = previous && previous.day_of_week === schedule.day_of_week
-    return { schedule, pause: sameDay ? toMinutes(schedule.start_time) - toMinutes(previous.end_time) : null }
+    return {
+      schedule,
+      firstOfDay: !sameDay,
+      pause: sameDay ? toMinutes(schedule.start_time) - toMinutes(previous.end_time) : 0,
+    }
   })
 }
 
 /**
- * Les créneaux d'une activité côté admin : un tableau Kineline (jour, horaire, pause) avec
+ * Les créneaux d'une activité côté admin : un tableau Kineline (jour, horaire), une ligne
+ * « Pause de N min » entre deux créneaux du même jour qui ne s'enchaînent pas, et
  * « Modifier » (popup) et « Supprimer » (confirmation en deux clics) sur chaque ligne.
  */
 const ScheduleAdminTable = ({ activityName, schedules, editLink, onScheduleDelete }: Props) => {
@@ -68,24 +70,17 @@ const ScheduleAdminTable = ({ activityName, schedules, editLink, onScheduleDelet
   const label = (s: Schedule) => `${DAYS[s.day_of_week - 1].toLowerCase()} ${s.start_time.slice(0, 5)}`
 
   const columns: TableColumn<Row>[] = [
-    { key: 'day', header: 'Jour', className: 'w-32', render: ({ schedule }) => DAYS[schedule.day_of_week - 1] },
+    {
+      key: 'day',
+      header: 'Jour',
+      className: 'w-32',
+      // le jour n'est écrit qu'une fois, sur son premier créneau : les suivants se lisent comme un bloc
+      render: ({ schedule, firstOfDay }) => (firstOfDay ? DAYS[schedule.day_of_week - 1] : ''),
+    },
     {
       key: 'time',
       header: 'Horaire',
       render: ({ schedule }) => `${schedule.start_time.slice(0, 5)} – ${schedule.end_time.slice(0, 5)}`,
-    },
-    {
-      key: 'pause',
-      header: 'Pause avant',
-      secondary: true,
-      render: ({ pause }) =>
-        pause === null ? (
-          <span className="text-kl-grey-500">-</span>
-        ) : pause > 0 ? (
-          <span className="bg-kl-lime px-2 py-0.5 text-xs font-bold text-kl-teal">{pause} min</span>
-        ) : (
-          'Aucune'
-        ),
     },
     {
       key: 'actions',
@@ -138,6 +133,11 @@ const ScheduleAdminTable = ({ activityName, schedules, editLink, onScheduleDelet
         columns={columns}
         rows={toRows(schedules)}
         rowKey={({ schedule }) => schedule.id}
+        rowSeparator={({ pause }) =>
+          pause > 0 && (
+            <span className="inline-block bg-kl-lime px-2 py-0.5 text-xs font-bold text-kl-teal">Pause de {pause} min</span>
+          )
+        }
         caption={`Créneaux de ${activityName}`}
         emptyMessage="Aucun créneau pour cette activité."
       />

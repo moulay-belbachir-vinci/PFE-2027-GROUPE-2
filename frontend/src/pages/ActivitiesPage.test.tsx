@@ -55,6 +55,30 @@ describe('ActivitiesPage', () => {
     expect(screen.getByText('Créneaux par semaine').parentElement?.textContent).toContain('1')
   })
 
+  it('affiche une ligne « Pause de N min » entre deux créneaux du même jour qui ne se suivent pas', () => {
+    renderWithContext([{ path: 'activities', element: <ActivitiesPage /> }], {
+      context: {
+        user: userWithRole('admin'),
+        activities: [
+          {
+            activity_id: 'bike',
+            activity_name: 'Aquabike',
+            schedules: [
+              { id: '1', activity_id: 'bike', day_of_week: 1, start_time: '18:30:00', end_time: '19:15:00', active: true },
+              { id: '2', activity_id: 'bike', day_of_week: 1, start_time: '19:30:00', end_time: '20:15:00', active: true },
+              { id: '3', activity_id: 'bike', day_of_week: 1, start_time: '20:15:00', end_time: '21:00:00', active: true },
+            ],
+          },
+        ],
+      },
+      initialPath: '/activities',
+    })
+
+    expect(screen.getAllByText(/Pause de/).map((el) => el.textContent)).toEqual(['Pause de 15 min'])
+    // le jour n'est écrit qu'une fois
+    expect(screen.getAllByText('Lundi')).toHaveLength(1)
+  })
+
   it('« Supprimer » demande une confirmation avant de supprimer', async () => {
     const onScheduleDelete = vi.fn().mockResolvedValue(undefined)
     renderWithContext([{ path: 'activities', element: <ActivitiesPage /> }], {
