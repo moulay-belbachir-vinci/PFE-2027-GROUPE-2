@@ -11,7 +11,7 @@ pub struct NewFormula {
     pub activity_id: Uuid,
     pub description: String,
     /// None = unlimited sessions case (1 year subscription)
-    pub session_count: Option<i32>,
+    pub session_count: i32,
     pub price_cents: i32,
     /// PostgreSQL interval as text, e.g. "12 weeks", "5 months", "1 year".
     pub validity: String,

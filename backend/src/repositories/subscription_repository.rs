@@ -141,10 +141,10 @@ pub async fn consume_session(
                AND sub.user_id = $1
                AND sub.status = 'active'
                AND se.start_datetime::date BETWEEN sub.start_date AND sub.end_date
-               AND (sub.remaining_sessions IS NULL OR sub.remaining_sessions > 0)
+               AND sub.remaining_sessions > 0
              LIMIT 1
          )
-         AND (s.remaining_sessions IS NULL OR s.remaining_sessions > 0)
+         AND s.remaining_sessions > 0
          RETURNING s.id",
     )
     .bind(user_id)

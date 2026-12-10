@@ -19,6 +19,10 @@ import HomePage from './pages/HomePage.tsx';
 import MySessionsPage from './pages/MySessionsPage.tsx';
 import BookSessionPage from './pages/BookSessionPage.tsx';
 import AdminSessionPage from './pages/AdminSessionPage.tsx';
+import BuySubscriptionPage from './pages/BuySubscriptionPage.tsx';
+import PaymentResultPage from './pages/PaymentResultPage.tsx';
+import MySubscriptionsPage from './pages/MySubscriptionsPage.tsx';
+import ClientDetailPage from './pages/ClientDetailPage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -59,6 +63,27 @@ const router = createBrowserRouter([
       {
         path: "planning/:sessionId/reserver",
         element: <ProtectedRoute roles={['client']}><BookSessionPage /></ProtectedRoute>,
+      },
+      {
+        path: "abonnements",
+        element: <ProtectedRoute roles={['client']}><BuySubscriptionPage /></ProtectedRoute>,
+      },
+      // Retours de Stripe après un paiement (abonnement ou séance à l'unité)
+      {
+        path: "payment/success",
+        element: <ProtectedRoute roles={['client']}><PaymentResultPage success /></ProtectedRoute>,
+      },
+      {
+        path: "payment/cancel",
+        element: <ProtectedRoute roles={['client']}><PaymentResultPage success={false} /></ProtectedRoute>,
+      },
+      {
+        path: "mes-abonnements",
+         element: <ProtectedRoute roles={['client']}><MySubscriptionsPage /></ProtectedRoute>,
+      },
+      {
+        path: "clients/:clientId",
+        element: <ProtectedRoute minRole="student"><ClientDetailPage /></ProtectedRoute>,
       },
       {
         path: "etudiant",

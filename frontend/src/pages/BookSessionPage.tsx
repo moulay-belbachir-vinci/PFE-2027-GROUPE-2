@@ -21,7 +21,7 @@ const formatDate = (isoDate: string) => isoDate.split('-').reverse().join('/')
 /** « 9 séances restantes, valable jusqu'au 07/05/2027 » */
 function subscriptionSummary(subscription: Subscription): string {
   const count = subscription.remaining_sessions
-  const credits = count === null ? 'séances illimitées' : `${count} séance${count > 1 ? 's' : ''} restante${count > 1 ? 's' : ''}`
+  const credits = `${count} séance${count > 1 ? 's' : ''} restante${count > 1 ? 's' : ''}`
   return subscription.end_date ? `${credits}, valable jusqu'au ${formatDate(subscription.end_date)}` : credits
 }
 

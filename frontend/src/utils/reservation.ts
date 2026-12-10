@@ -48,15 +48,23 @@ export function usableSubscription(
 ): Subscription | undefined {
   // "2026-12-10T18:30:00" -> "2026-12-10" : au format AAAA-MM-JJ, les dates se comparent comme du texte
   const day = startDatetime.slice(0, 10)
-  return subscriptions.find(
+  const usable = subscriptions.find(
     (subscription) =>
       subscription.status === 'active' &&
       subscription.activity_id === activityId &&
       subscription.start_date !== null &&
       subscription.start_date <= day &&
       (subscription.end_date === null || day <= subscription.end_date) &&
-      subscription.remaining_sessions !== 0, // null = illimité
+      subscription.remaining_sessions > 0, 
   )
+  if (usable) return usable
+  const today = new Date().toLocaleDateString('sv-SE') // "AAAA-MM-JJ", à l'heure locale
+  const active = subscriptions.find((s) => s.status === 'active' && s.activity_id === activityId)
+  const activeFinished =
+    active === undefined || active.remaining_sessions === 0 || (active.end_date !== null && active.end_date < today)
+  if (!activeFinished) return undefined
+
+  return subscriptions.find((s) => s.status === 'pending_activation' && s.activity_id === activityId)
 }
 
 /** Message affiché quand une action sur une réservation ou une séance échoue. */

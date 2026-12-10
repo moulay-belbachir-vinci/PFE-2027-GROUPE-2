@@ -68,10 +68,6 @@ describe('usableSubscription', () => {
     expect(find({}, start)).toBeDefined()
   })
 
-  it('accepte un abonnement illimité', () => {
-    expect(find({ remaining_sessions: null })).toBeDefined()
-  })
-
   it.each([
     ['une autre activité', { activity_id: 'aquagym' }],
     ['plus de crédit', { remaining_sessions: 0 }],

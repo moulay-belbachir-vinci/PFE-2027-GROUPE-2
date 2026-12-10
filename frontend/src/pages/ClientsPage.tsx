@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { Table, TextField, type TableColumn } from '../components/kineline'
 import { getClients } from '../services/users'
@@ -9,8 +10,7 @@ import { matchesSearch } from '../utils/search'
 const formatDate = (isoDate: string) => isoDate.split('-').reverse().join('/')
 
 const COLUMNS: TableColumn<UserAccount>[] = [
-  { key: 'name', header: 'Nom', render: (client) => <span>{`${client.first_name} ${client.last_name}`}</span> },
-  { key: 'email', header: 'Email', secondary: true, render: (client) => client.email },
+  { key: 'name', header: 'Nom', render: (client) => <Link to={`/clients/${client.id}`} className="font-semibold text-kl-teal">{`${client.first_name} ${client.last_name}`}</Link> },  { key: 'email', header: 'Email', secondary: true, render: (client) => client.email },
   { key: 'birth_date', header: 'Naissance', className: 'w-28 sm:w-40', render: (client) => formatDate(client.birth_date) },
 ]
 

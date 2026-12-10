@@ -22,8 +22,7 @@ pub struct Subscription {
     pub activity_id: Uuid,
     /// The price paid will be in cents because it's easier to stock the value and compatible with stripe.
     pub price_paid_cents: i32,
-    /// For the 420€ annual plan; No sessions noted, we took it like it was unlimited; none = unlimited.
-    pub remaining_sessions: Option<i32>,
+    pub remaining_sessions: i32,
     pub start_date: Option<NaiveDate>,
     pub end_date: Option<NaiveDate>,
     pub status: SubscriptionStatus,
@@ -49,7 +48,7 @@ impl Subscription {
 
     /// When not an unlimited, help to know if there is still sessions left.
     pub fn all_sessions_used(&self) -> bool {
-        self.remaining_sessions == Some(0)
+        self.remaining_sessions == 0
     }
 
     /// This method will be useful for the C part UC06, if you need help, contact Lucas

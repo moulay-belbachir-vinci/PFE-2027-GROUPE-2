@@ -137,13 +137,6 @@ describe('BookSessionPage', () => {
     expect(screen.getByRole('status').textContent).toContain('avec votre abonnement')
   })
 
-  it('affiche un abonnement illimité', async () => {
-    vi.mocked(getMySubscriptions).mockResolvedValue([{ ...SUBSCRIPTION, remaining_sessions: null }])
-    renderPage()
-
-    expect(await screen.findByText(/Votre abonnement : séances illimitées, valable/)).toBeTruthy()
-  })
-
   it('laisse le client garder ses crédits et réserver à l’unité', async () => {
     vi.mocked(getMySubscriptions).mockResolvedValue([SUBSCRIPTION])
     vi.mocked(createReservation).mockResolvedValue(reservation(false))
