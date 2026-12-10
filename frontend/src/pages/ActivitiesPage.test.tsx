@@ -7,13 +7,22 @@ import type { ActivitySchedule } from '../types/scheduleType'
 import ActivitiesPage from './ActivitiesPage'
 
 const activities: ActivitySchedule[] = [
-  { activity_id: 'aquabike', activity_name: 'Aquabike', schedules: [] },
+  {
+    activity_id: 'aquabike',
+    activity_name: 'Aquabike',
+    schedules: [{ id: 's1', activity_id: 'aquabike', day_of_week: 1, start_time: '18:30:00', end_time: '19:15:00', active: true }],
+  },
   { activity_id: 'aquagym', activity_name: 'Aquagym', schedules: [] },
 ]
 
-const renderActivities = (role: Role | null, initialPath = '/activities', onScheduleAdd = vi.fn()) =>
+const renderActivities = (
+  role: Role | null,
+  initialPath = '/activities',
+  onScheduleAdd = vi.fn(),
+  onScheduleUpdate = vi.fn(),
+) =>
   renderWithContext([{ path: 'activities', element: <ActivitiesPage /> }], {
-    context: { user: role ? userWithRole(role) : null, activities, onScheduleAdd },
+    context: { user: role ? userWithRole(role) : null, activities, onScheduleAdd, onScheduleUpdate },
     initialPath,
   })
 
@@ -85,5 +94,58 @@ describe('ActivitiesPage', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByRole('button', { name: /Ajouter un créneau/ })).toBeNull()
+  })
+
+  describe('modification d’un créneau', () => {
+    it('« Modifier » dans le menu du créneau ouvre la popup avec ses heures', () => {
+      const { router } = renderActivities('admin')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Actions du créneau' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier' }))
+
+      expect(screen.getByRole('dialog', { name: 'Modifier un créneau' }).textContent).toContain('Aquabike - Lundi')
+      expect(router.state.location.search).toBe('?modifier=s1')
+      expect((screen.getByLabelText('Heure de début') as HTMLInputElement).value).toBe('18:30')
+      expect((screen.getByLabelText('Heure de fin') as HTMLInputElement).value).toBe('19:15')
+    })
+
+    it('envoie les nouvelles heures en gardant l’activité et le jour', async () => {
+      const onScheduleUpdate = vi.fn().mockResolvedValue(undefined)
+      renderActivities('admin', '/activities?modifier=s1', vi.fn(), onScheduleUpdate)
+
+      fireEvent.change(screen.getByLabelText('Heure de fin'), { target: { value: '19:30' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier' }))
+
+      await waitFor(() =>
+        expect(onScheduleUpdate).toHaveBeenCalledWith({
+          id: 's1',
+          id_activity: 'aquabike',
+          day_of_week: 1,
+          start_time: '18:30',
+          end_time: '19:30',
+        }),
+      )
+    })
+
+    it("refuse une heure de fin avant l'heure de début", () => {
+      const onScheduleUpdate = vi.fn()
+      renderActivities('admin', '/activities?modifier=s1', vi.fn(), onScheduleUpdate)
+
+      fireEvent.change(screen.getByLabelText('Heure de fin'), { target: { value: '18:00' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier' }))
+
+      expect(screen.getByText("L'heure de fin doit être après l'heure de début.")).toBeTruthy()
+      expect(onScheduleUpdate).not.toHaveBeenCalled()
+    })
+
+    it("n'ouvre rien pour un créneau inconnu", () => {
+      renderActivities('admin', '/activities?modifier=inconnu')
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it.each(['client', 'student'] as const)('ne montre pas la popup à un %s', (role) => {
+      renderActivities(role, '/activities?modifier=s1')
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
   })
 })
