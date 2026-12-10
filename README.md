@@ -22,10 +22,10 @@ Remettre la base et les fichiers à zéro : `docker compose down -v`
 docker compose up db minio
 
 # 2. Backend
-cd backend && cp .env .env && cargo run
+cd backend && cp .env.example .env && cargo run
 
 # 3. Frontend (Vite, http://localhost:5173)
-cd frontend && cp .env .env
+cd frontend && cp .env.example .env
 npm install
 npm run dev
 ```
@@ -35,9 +35,9 @@ En Docker, c'est nginx (`frontend/nginx.conf`) qui fait ce relais vers le servic
 
 ## Variables d'environnement
 
-Chaque composant a son propre `.env`. Copiez-le en `.env` pour personnaliser les valeurs ; sans `.env`, les valeurs par défaut sont utilisées.
+Chaque composant a son propre `.env.example`. Copiez-le en `.env` pour personnaliser les valeurs ; sans `.env`, les valeurs par défaut sont utilisées.
 
-### Racine (`.env`) — PostgreSQL via Docker Compose
+### Racine (`.env.example`) — PostgreSQL via Docker Compose
 
 | Variable            | Défaut      | Rôle                                  |
 | ------------------- | ----------- | ------------------------------------- |
