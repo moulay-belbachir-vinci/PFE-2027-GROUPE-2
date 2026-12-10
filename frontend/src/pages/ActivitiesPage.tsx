@@ -45,10 +45,7 @@ const ActivitiesPages = () => {
                 title="Ajouter un créneau"
                 description="Sélectionnez une activité, un jour et une plage horaire."
             >
-                {/* key : si la page est ouverte directement sur ?creneau, les activités arrivent après :
-                    on recrée le formulaire pour qu'il présélectionne la première */}
                 <ScheduleForm
-                    key={activities.length}
                     onScheduleAdd={onScheduleAdd}
                     activities={activities}
                     onCancel={closeNewSchedule}

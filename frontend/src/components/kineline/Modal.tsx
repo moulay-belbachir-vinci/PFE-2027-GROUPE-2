@@ -51,7 +51,9 @@ export function Modal({ open, onClose, title, description, children, className }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-kl-grey-900/60 p-4"
+      // c'est le fond qui défile si la popup est plus haute que l'écran, pas le panneau :
+      // un panneau qui défile (overflow) couperait les listes déroulantes qui dépassent en bas
+      className="fixed inset-0 z-50 flex overflow-y-auto bg-kl-grey-900/60 p-4"
       // mousedown (et pas click) : sélectionner du texte dans la popup puis relâcher à côté ne la ferme pas
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose()
@@ -64,7 +66,8 @@ export function Modal({ open, onClose, title, description, children, className }
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          'relative max-h-[90vh] w-full max-w-2xl overflow-y-auto border-t-6 border-kl-lime bg-white p-8 shadow-xl outline-none',
+          // m-auto : centré quand il tient dans l'écran, sinon collé en haut et on fait défiler le fond
+          'relative m-auto w-full max-w-2xl border-t-6 border-kl-lime bg-white p-8 shadow-xl outline-none',
           className,
         )}
       >

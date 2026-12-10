@@ -32,7 +32,8 @@ describe('ActivitiesPage', () => {
     const onScheduleAdd = vi.fn().mockResolvedValue(undefined)
     renderActivities('admin', '/activities?creneau', onScheduleAdd)
 
-    fireEvent.change(screen.getByLabelText('Jour'), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Jour' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Mercredi' }))
     fireEvent.change(screen.getByLabelText('Heure de début'), { target: { value: '09:00' } })
     fireEvent.change(screen.getByLabelText('Heure de fin'), { target: { value: '10:00' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter le créneau' }))
@@ -45,6 +46,29 @@ describe('ActivitiesPage', () => {
         end_time: '10:00',
       }),
     )
+  })
+
+  it("refuse une heure de fin avant l'heure de début, sans rien envoyer", () => {
+    const onScheduleAdd = vi.fn()
+    renderActivities('admin', '/activities?creneau', onScheduleAdd)
+
+    fireEvent.change(screen.getByLabelText('Heure de début'), { target: { value: '12:00' } })
+    fireEvent.change(screen.getByLabelText('Heure de fin'), { target: { value: '11:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter le créneau' }))
+
+    expect(screen.getByText("L'heure de fin doit être après l'heure de début.")).toBeTruthy()
+    expect(onScheduleAdd).not.toHaveBeenCalled()
+  })
+
+  it('affiche le message du backend quand l’ajout échoue', async () => {
+    const onScheduleAdd = vi.fn().mockRejectedValue(new Error('Ce créneau chevauche un créneau existant.'))
+    renderActivities('admin', '/activities?creneau', onScheduleAdd)
+
+    fireEvent.change(screen.getByLabelText('Heure de début'), { target: { value: '09:00' } })
+    fireEvent.change(screen.getByLabelText('Heure de fin'), { target: { value: '10:00' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter le créneau' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Ce créneau chevauche un créneau existant.')
   })
 
   it("« Annuler » ferme la popup et retire ?creneau de l'adresse", () => {
