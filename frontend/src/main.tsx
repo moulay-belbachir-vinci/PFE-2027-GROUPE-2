@@ -144,6 +144,7 @@ const router = createBrowserRouter([
       {
         path: "closure/edit/:id",
         element: <ProtectedRoute minRole="admin"><ClosureEditPage /></ProtectedRoute>,
+      },
       // Toute autre URL : page 404, avec le header (enfant de <App />)
       {
         path: "*",
