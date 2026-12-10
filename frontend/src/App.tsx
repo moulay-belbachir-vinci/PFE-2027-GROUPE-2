@@ -121,6 +121,7 @@ const App = () => {
       const token = getToken();
       if(token == null) return;
       await editClosure(closure,token);
+      await InitPlanningSessions(); // la nouvelle période a pu annuler des séances
       await InitClosures();
       navigate(`/closure`);
     } catch (error) {

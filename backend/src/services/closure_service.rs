@@ -61,5 +61,8 @@ pub async fn update_closure(state: &AppState, closure: ClosureUpdateOrDeleteRequ
         ));
     }
 
+    // Comme add_closure : les séances prévues dans la nouvelle période sont annulées
+    cancel_sessions_in_period(&state.db, closure.start_date, closure.end_date).await?;
+
     Ok(())
 }
