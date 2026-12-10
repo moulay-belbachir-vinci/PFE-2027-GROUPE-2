@@ -92,6 +92,8 @@ const INFO: Record<string, ActivityInfo> = {
     text: "Cardio, renfo et gainage : la version tonique de l'aquagym.",
   },
   aquabike: {
+    image: `${IMG}/service-aquabike.jpg`,
+    imageAlt: "Cours d'aquabike : une rangée de vélos dans le bassin",
     audience: 'Aussi le samedi',
     intensity: 3,
     text: "Pédaler dans l'eau : jambes toniques, sans impact sur les articulations.",
