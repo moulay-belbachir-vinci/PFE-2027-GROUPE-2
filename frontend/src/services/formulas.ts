@@ -1,6 +1,11 @@
 import type { Formula, FormulaInput, SingleSessionPrice } from '../types/formula'
 import { apiFetch } from './apiClient'
 
+/** GET /api/activities/:id/formulas : les formules en vente d'une activité (route publique). */
+async function getActivityFormulas(activityId: string): Promise<Formula[]> {
+  return apiFetch<Formula[]>(`/activities/${activityId}/formulas`)
+}
+
 /** POST /api/formulas : nouvelle formule pour une activité (admin). */
 async function createFormula(activityId: string, input: FormulaInput): Promise<Formula> {
     return apiFetch<Formula>('/formulas', {
@@ -32,4 +37,4 @@ async function updateSingleSessionPrice(activityId: string, priceCents: number):
     })
 }
 
-export { createFormula, deactivateFormula, getSingleSessionPrices, updateFormula, updateSingleSessionPrice }
+export { createFormula, getActivityFormulas, deactivateFormula, getSingleSessionPrices, updateFormula, updateSingleSessionPrice }

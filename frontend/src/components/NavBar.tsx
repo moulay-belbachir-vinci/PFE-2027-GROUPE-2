@@ -10,10 +10,6 @@ interface Props {
     onLogout: () => void;
 }
 
-// TODO (closure) : fonction incomplète arrivée avec la PR #36, elle cassait le build ("'}' expected").
-// function menuItems(user: User | null): NavItem[] {
-//     const items: NavItem[] = [{ label: "Activités", to: "/activities" },{label: "Planning", to: "/planning"},{label: "Closure", to: "/closure"}];
-//     if (!user) return items;
 /** Les liens du menu : les mêmes pour tout le monde (partie vitrine du site). */
 const MENU_ITEMS: NavItem[] = [
     { label: "Activités", to: "/activities" },
@@ -42,7 +38,7 @@ function profileItems(user: User): ProfileMenuItem[] {
                 { label: "Comptes", to: "/admin/utilisateurs" },
                 { label: "Certificats médicaux", to: "/admin/certificats" },
                 { label: "Clients", to: "/clients" },
-                { label: "Générer le planning", to: "/planning/generate" },
+                { label: "Générer le planning", to: "/planning?generer" },
                 { label: "Tarifs", to: "/admin/tarifs" },
             ];
     }

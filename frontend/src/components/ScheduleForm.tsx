@@ -1,153 +1,131 @@
-
 import { useState, type SyntheticEvent } from "react"
 import type { ActivitySchedule, SchedulRequest } from "../types/scheduleType";
+import { Button, SelectField, TextField } from "./kineline";
 
 interface Props {
     onScheduleAdd: (schedule: SchedulRequest) => Promise<void>;
     activities: ActivitySchedule[]
+    /** Affiche un bouton « Annuler » (popup de la page Activités) */
+    onCancel?: () => void
+    /** Activité choisie au départ (bouton « Ajouter » d'une activité) ; sinon la première */
+    defaultActivityId?: string
 }
 
-const ScheduleForm = ({ onScheduleAdd, activities }: Props) => {
-    const [activity_id, setSelectedActivityId] = useState(activities[0]?.activity_id);
+interface FieldErrors {
+    start?: string
+    end?: string
+}
+
+/** Les jours proposés : 1 = lundi … 6 = samedi (le centre est fermé le dimanche). */
+const DAY_OPTIONS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"]
+    .map((day, index) => ({ value: String(index + 1), label: day }));
+
+/**
+ * Formulaire d'ajout d'un créneau (UC admin) : activité, jour et plage horaire.
+ * Le titre et le cadre sont donnés par la popup (Modal) de la page Activités.
+ */
+const ScheduleForm = ({ onScheduleAdd, activities, onCancel, defaultActivityId }: Props) => {
+    // vide = « la première activité » : les activités peuvent arriver après le premier rendu
+    const [activityId, setActivityId] = useState(defaultActivityId ?? "");
+    const [day, setDay] = useState("1");
     const [start_time, setStart] = useState("");
     const [end_time, setEnd] = useState("");
-    const [day_id, setDayId] = useState(1);
-    const [error, setError] = useState<string | null>(null);
+    const [errors, setErrors] = useState<FieldErrors>({});
+    const [error, setError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
-    const activitiesMap = Array.from(
-        new Map(
-            activities.map(activitie => [
-                activitie.activity_id,
-                activitie.activity_name
-            ])
-        ),
-        ([id, name]) => ({ id, name })
-    );
-    const daysOfWeek = [
-    "Lundi",
-    "Mardi",
-    "Mercredi",
-    "Jeudi",
-    "Vendredi",
-    "Samedi"
-    ];
-    const handleSubmit = async(e: SyntheticEvent) => {
+    const selectedActivity = activityId || activities[0]?.activity_id || "";
+    const activityOptions = activities.map((activity) => ({ value: activity.activity_id, label: activity.activity_name }));
+
+    const validate = (): FieldErrors => {
+        const errors: FieldErrors = {};
+        if (!start_time) errors.start = "Choisissez une heure de début.";
+        if (!end_time) errors.end = "Choisissez une heure de fin.";
+        // "09:00" < "10:00" : des heures au même format se comparent comme du texte
+        else if (start_time && end_time <= start_time) errors.end = "L'heure de fin doit être après l'heure de début.";
+        return errors;
+    }
+
+    const handleSubmit = async (e: SyntheticEvent) => {
         e.preventDefault();
-        try{
-        await onScheduleAdd({
-            id_activity: activity_id,
-            day_of_week: day_id,
-            start_time: start_time,
-            end_time: end_time
-        })
+        setError("");
+        const fieldErrors = validate();
+        setErrors(fieldErrors);
+        if (Object.keys(fieldErrors).length > 0) return;
+
+        setSubmitting(true);
+        try {
+            // après un ajout réussi, App renvoie vers /activities, ce qui ferme la popup
+            await onScheduleAdd({
+                id_activity: selectedActivity,
+                day_of_week: Number(day),
+                start_time,
+                end_time,
+            });
         } catch (error) {
-        if (error instanceof Error) {
-            setError(error.message);
+            setError(error instanceof Error && error.message ? error.message : "Ajout impossible pour le moment, réessayez plus tard.");
+        } finally {
+            setSubmitting(false);
         }
-         };
     }
 
     return (
-        <div className="mx-auto max-w-xl rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <div className="mb-6">
-                <h2 className="text-xl font-semibold text-gray-800">
-                     Ajouter un créneau
-                </h2>
-                <p className="mt-1 text-sm text-gray-500">
-                    Sélectionnez une activité, un jour et une plage horaire.
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+            {error && (
+                <p role="alert" className="m-0 border-l-6 border-red-700 bg-red-50 px-4 py-3 font-medium text-red-700">
+                    {error}
                 </p>
+            )}
+
+            <SelectField
+                label="Activité"
+                options={activityOptions}
+                value={selectedActivity}
+                onChange={setActivityId}
+                disabled={submitting}
+            />
+
+            <SelectField
+                label="Jour"
+                options={DAY_OPTIONS}
+                value={day}
+                onChange={setDay}
+                disabled={submitting}
+            />
+
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <TextField
+                    label="Heure de début"
+                    type="time"
+                    value={start_time}
+                    onChange={(e) => setStart(e.target.value)}
+                    error={errors.start}
+                    disabled={submitting}
+                    required
+                />
+                <TextField
+                    label="Heure de fin"
+                    type="time"
+                    value={end_time}
+                    min={start_time || undefined}
+                    onChange={(e) => setEnd(e.target.value)}
+                    error={errors.end}
+                    disabled={submitting}
+                    required
+                />
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-
-                <div className="space-y-2">
-                    <label htmlFor="activity" className="block text-sm font-medium text-gray-700">
-                        Activité
-                    </label>
-                    <select
-                        id="activity"
-                        value={activity_id}
-                        onChange={(e) => setSelectedActivityId(e.target.value)}
-                        required
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                    >
-
-                        {activitiesMap.map(activity => (
-                            <option key={activity.id} value={activity.id}>
-                                {activity.name}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-
-                <div className="space-y-2">
-                    <label htmlFor="day" className="block text-sm font-medium text-gray-700">
-                        Jour
-                    </label>
-                    <select
-                        id="day"
-                        value={day_id}
-                        onChange={(e) => setDayId(parseInt(e.target.value))}
-                        required
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                    >
-
-                        {daysOfWeek.map((day, index) => (
-                                <option key={index + 1} value={index + 1}>
-                                    {day}
-                                </option>
-                    ))}
-                    </select>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                        <label htmlFor="start" className="block text-sm font-medium text-gray-700">
-                            Heure de début
-                        </label>
-                        <input
-                            type="time"
-                            value={start_time}
-                            name="start"
-                            id="start"
-                            onChange={(e) => setStart(e.target.value)}
-                            required
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                        />
-                    </div>
-
-                    <div className="space-y-2">
-                        <label htmlFor="end" className="block text-sm font-medium text-gray-700">
-                            Heure de fin
-                        </label>
-                        <input
-                            type="time"
-                            value={end_time}
-                            name="end"
-                            id="end"
-                            onChange={(e) => setEnd(e.target.value)}
-                            required
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                        />
-                    </div>
-                </div>
-
-                   {error && (
-                    <p className="text-sm text-red-600">
-                        {error}
-                    </p>
+            <div className="flex flex-wrap gap-3">
+                <Button type="submit" disabled={submitting}>
+                    {submitting ? "Ajout…" : "Ajouter le créneau"}
+                </Button>
+                {onCancel && (
+                    <Button variant="outline" onClick={onCancel} disabled={submitting}>
+                        Annuler
+                    </Button>
                 )}
-                <div className="flex justify-end border-t border-gray-100 pt-4">
-                    <button
-                        type="submit"
-                        className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                    >
-                        Générer le créneau
-                    </button>
-                </div>
-
-            </form>
-        </div>
+            </div>
+        </form>
     )
 }
 

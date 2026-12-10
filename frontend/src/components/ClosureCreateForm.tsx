@@ -4,8 +4,10 @@ import { TextField, Button } from "./kineline";
 
 interface Props{
     onClosureAdd: (closure: NewClosure) => Promise<void>;
+    /** Affiche un bouton « Annuler » (popup de la page des fermetures) */
+    onCancel?: () => void;
 }
-const ClosureCreateForm = ({onClosureAdd}:Props) => {
+const ClosureCreateForm = ({onClosureAdd, onCancel}:Props) => {
 
         const [start_date, setStart] = useState("");
         const [end_date, setEnd] = useState("");
@@ -26,10 +28,8 @@ const ClosureCreateForm = ({onClosureAdd}:Props) => {
         }
          };
         }
+    // le titre et le cadre sont donnés par la popup (Modal) de la page des fermetures
     return(
-        <main className="mx-auto flex max-w-md flex-col gap-8 px-6 py-16">
-              <h1 className="text-4xl">Ajouter une fermeture</h1>
-        
               <form onSubmit={handleSubmit} className="flex flex-col gap-6">
                 
         
@@ -59,11 +59,17 @@ const ClosureCreateForm = ({onClosureAdd}:Props) => {
                         {error}
                     </p>
                 )}
-                <Button type="submit">
-                  Créer
-                </Button>
+                <div className="flex flex-wrap gap-3">
+                  <Button type="submit">
+                    Créer
+                  </Button>
+                  {onCancel && (
+                    <Button variant="outline" onClick={onCancel}>
+                      Annuler
+                    </Button>
+                  )}
+                </div>
               </form>
-            </main>
     )
 }
 
