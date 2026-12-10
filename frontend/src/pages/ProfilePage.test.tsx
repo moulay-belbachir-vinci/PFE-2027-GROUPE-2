@@ -48,6 +48,8 @@ describe('ProfilePage', () => {
     )
     // en lecture seule : la page ne modifie que le mot de passe
     expect((screen.getByLabelText('Adresse e-mail') as HTMLInputElement).readOnly).toBe(true)
+    // le rôle est grisé : il ne dépend pas de l'utilisateur
+    expect((screen.getByLabelText('Rôle') as HTMLInputElement).disabled).toBe(true)
   })
 
   it('renvoie vers la connexion si personne n’est connecté', () => {

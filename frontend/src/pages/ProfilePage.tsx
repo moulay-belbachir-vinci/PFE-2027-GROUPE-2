@@ -30,7 +30,8 @@ const ProfilePage = () => {
             <TextField label="Prénom" value={user.first_name} readOnly />
             <TextField label="Nom" value={user.last_name} readOnly />
             <TextField label="Adresse e-mail" type="email" value={user.email} readOnly className="sm:col-span-2" />
-            <TextField label="Rôle" value={ROLE_LABELS[user.role]} readOnly />
+            {/* le rôle est grisé (disabled) : l'utilisateur ne peut pas le changer */}
+            <TextField label="Rôle" value={ROLE_LABELS[user.role]} disabled />
           </div>
         </section>
 
