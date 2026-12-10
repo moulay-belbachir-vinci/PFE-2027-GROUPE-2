@@ -474,6 +474,7 @@ mod tests {
             notifications: Arc::new(notifications),
             password_resets: Arc::new(MockPasswordResetRepository::new()),
             email: Arc::new(email),
+            storage: Arc::new(crate::services::storage_service::MockFileStorage::new()),
         }
     }
 

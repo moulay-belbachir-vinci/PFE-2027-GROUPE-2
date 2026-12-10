@@ -17,6 +17,35 @@ pub struct Config {
     pub stripe_secret_key: Option<String>,
     pub stripe_webhook_secret: Option<String>,
     pub frontend_url: String,
+    pub s3: S3Config,
+}
+
+/// Connexion au stockage de fichiers compatible S3 (MinIO en dev / Docker).
+#[derive(Clone)]
+pub struct S3Config {
+    pub endpoint: String,
+    pub region: String,
+    pub bucket: String,
+    pub access_key: String,
+    pub secret_key: String,
+}
+
+impl S3Config {
+    /// Valeurs par défaut = le service `minio` du docker-compose, joint depuis la machine hôte.
+    pub fn from_env() -> Self {
+        let var = |name: &str, default: &str| {
+            std::env::var(name)
+                .map(|v| v.trim().to_string())
+                .unwrap_or_else(|_| default.to_string())
+        };
+        Self {
+            endpoint: var("S3_ENDPOINT", "http://localhost:9000"),
+            region: var("S3_REGION", "us-east-1"),
+            bucket: var("S3_BUCKET", "kineline"),
+            access_key: var("S3_ACCESS_KEY", "kineline"),
+            secret_key: var("S3_SECRET_KEY", "kineline-secret"),
+        }
+    }
 }
 
 fn non_empty_env(name: &str) -> Option<String> {
@@ -77,6 +106,7 @@ impl Config {
             stripe_secret_key,
             stripe_webhook_secret,
             frontend_url,
+            s3: S3Config::from_env(),
         })
     }
 }

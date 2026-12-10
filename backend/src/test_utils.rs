@@ -10,13 +10,14 @@ use tower::ServiceExt;
 use uuid::Uuid;
 
 use crate::app::build_router;
-use crate::config::Config;
+use crate::config::{Config, S3Config};
 use crate::models::role::Role;
 use crate::repositories::health_repository::MockHealthRepository;
 use crate::repositories::notification_repository::MockNotificationRepository;
 use crate::repositories::password_reset_repository::MockPasswordResetRepository;
 use crate::repositories::user_repository::MockUserRepository;
 use crate::services::email_service::MockEmailService;
+use crate::services::storage_service::MockFileStorage;
 use crate::state::AppState;
 use crate::utils::jwt::create_token;
 
@@ -31,6 +32,13 @@ pub fn test_config() -> Config {
         stripe_secret_key: None,
         stripe_webhook_secret: None,
         frontend_url: "http://localhost:5173".to_owned(),
+        s3: S3Config {
+            endpoint: "http://localhost:1".to_owned(),
+            region: "us-east-1".to_owned(),
+            bucket: "test".to_owned(),
+            access_key: "test".to_owned(),
+            secret_key: "test".to_owned(),
+        },
     }
 }
 
@@ -79,6 +87,7 @@ pub fn test_app_with_all_services(
         notifications: Arc::new(notifications),
         password_resets: Arc::new(password_resets),
         email: Arc::new(email),
+        storage: Arc::new(MockFileStorage::new()),
     })
 }
 

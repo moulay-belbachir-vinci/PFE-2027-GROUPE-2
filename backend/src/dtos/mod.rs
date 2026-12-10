@@ -10,3 +10,4 @@ pub mod create_staff_request;
 pub mod reservation_request;
 pub mod admin_reservation_request;
 pub mod password_request;
+pub mod review_certificate_request;
