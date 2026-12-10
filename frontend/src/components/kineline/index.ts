@@ -1,4 +1,6 @@
 // Point d'entrée unique : import { Button, Logo } from './components/kineline'
+export { ActionMenu } from './ActionMenu'
+export type { ActionMenuItem, ActionMenuProps } from './ActionMenu'
 export { Button } from './Button'
 export type { ButtonProps, ButtonSize, ButtonVariant } from './Button'
 export { FeatureBlock } from './FeatureBlock'
