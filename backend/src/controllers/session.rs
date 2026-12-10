@@ -9,6 +9,7 @@ use crate::dtos::activity_request::ActivityRequest;
 use crate::dtos::session_request::SessionRequest;
 use crate::errors::AppError;
 use crate::extractors::auth_user::AuthUser;
+use crate::extractors::json::AppJson;
 use crate::models::role::Role;
 use crate::services::session_service::get_by_activity_id_session;
 use crate::services::session_service;
@@ -32,7 +33,7 @@ pub async fn get_by_activity_id_sessions(State(state): State<AppState>, Query(re
     Ok(Json(sessions))
 
 }
-pub async fn create(State(state): State<AppState>,auth: AuthUser, Json(request): Json<SessionRequest>,) -> Result<StatusCode, AppError>{
+pub async fn create(State(state): State<AppState>,auth: AuthUser, AppJson(request): AppJson<SessionRequest>,) -> Result<StatusCode, AppError>{
     auth.require_min_role(Role::Admin)?;
     session_service::create(&state, request).await?;
 

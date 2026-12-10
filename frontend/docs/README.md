@@ -12,7 +12,7 @@ Stack : **React 19 + TypeScript**, **Vite**, **React Router 7**, **Tailwind CSS 
 ## Démarrer
 
 ```bash
-cp .env.example .env     # BACKEND_URL, défaut http://localhost:8080
+cp .env .env     # BACKEND_URL, défaut http://localhost:8080
 npm install
 npm run dev              # http://localhost:5173
 ```

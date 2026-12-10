@@ -46,6 +46,8 @@ services:
   backend:
     build: ./backend
     restart: unless-stopped
+    env_file:
+      - ./backend/.env
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-kineline}:${POSTGRES_PASSWORD:-kineline}@db:5432/${POSTGRES_DB:-kineline}
       PORT: 8080

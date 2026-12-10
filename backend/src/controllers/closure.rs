@@ -8,6 +8,7 @@ use crate::dtos::schedule_request::ScheduleRequest;
 use crate::dtos::schedule_update_request::ScheduleUpdateRequest;
 use crate::errors::AppError;
 use crate::extractors::auth_user::AuthUser;
+use crate::extractors::json::AppJson;
 use crate::models::closure::Closure;
 use crate::models::role::Role::Admin;
 use crate::models::session::Session;
@@ -29,19 +30,19 @@ pub async fn get_closures(State(state): State<AppState>) -> Result<Json<Vec<Clos
 
     Ok(Json(closures))
 }
-pub async fn create_closure(State(state): State<AppState>, auth: AuthUser, Json(request): Json<ClosureRequest> ) -> Result<StatusCode,AppError>{
+pub async fn create_closure(State(state): State<AppState>, auth: AuthUser, AppJson(request): AppJson<ClosureRequest> ) -> Result<StatusCode,AppError>{
     auth.require_min_role(Admin)?;
     add_closure(&state, request).await?;
     Ok(StatusCode::CREATED)
 }
 
-pub async fn remove_closure(State(state): State<AppState>,auth: AuthUser, Json(request): Json<ClosureUpdateOrDeleteRequest>,) -> Result<StatusCode, AppError>{
+pub async fn remove_closure(State(state): State<AppState>,auth: AuthUser, AppJson(request): AppJson<ClosureUpdateOrDeleteRequest>,) -> Result<StatusCode, AppError>{
     auth.require_min_role(Admin)?;
     disable_closure(&state,request).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub async fn update_closure(State(state): State<AppState>,auth: AuthUser, Json(request): Json<ClosureUpdateOrDeleteRequest>,) -> Result<StatusCode, AppError>{
+pub async fn update_closure(State(state): State<AppState>,auth: AuthUser, AppJson(request): AppJson<ClosureUpdateOrDeleteRequest>,) -> Result<StatusCode, AppError>{
     auth.require_min_role(Admin)?;
     update_closure_service(&state, request).await?;
     Ok(StatusCode::NO_CONTENT)
