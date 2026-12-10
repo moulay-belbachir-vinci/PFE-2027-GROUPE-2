@@ -98,7 +98,7 @@ pub async fn update_closure(state: &AppState, closure: ClosureUpdateOrDeleteRequ
             "La date de début doit être antérieure ou égale à la date de fin.".to_string()
         ));
     }
-    panic!("TEST UPDATE CLOSURE");
+    
     let rows = update_closure_repo(
         &state.db,
         closure.id,

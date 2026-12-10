@@ -79,7 +79,11 @@ async function editClosure(closure:ClosureUpdateRequest, token: string) {
                 "Authorization": `Bearer ${token}`
             }
         }
-        const response = await fetch("/api/closure/update", options)
+        console.log("EDIT CLOSURE : requête envoyée", closure);
+
+const response = await fetch("/api/closure/update", options);
+
+console.log("EDIT CLOSURE : réponse reçue", response.status);
         if(!response.ok){
             const error = await response.json();
             throw new Error(error.message);
