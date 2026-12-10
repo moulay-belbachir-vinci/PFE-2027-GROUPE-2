@@ -3,9 +3,17 @@ interface Closure {
     start_date: string;
     end_date: string;
     reason: string
+    active: boolean
 }
 
-type NewClosure = Omit<Closure,"id">
+export interface ClosureUpdateRequest {
+    id: string;
+    start_date: string;
+    end_date: string;
+    reason: string;
+}
+
+type NewClosure = Omit<Closure,"id" | "active">
 
 
 export type {Closure, NewClosure}

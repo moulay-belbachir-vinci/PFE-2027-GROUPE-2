@@ -1,7 +1,7 @@
-import type { ActivitySchedule } from "./scheduleType";
+import type { ActivitySchedule, ScheduleUpdateRequest, SchedulRequest } from "./scheduleType";
 import type { User } from "./auth";
 import type { NewSessionPlanning, SessionPlanning } from "./sessionType";
-import type { Closure, NewClosure } from "./closureType";
+import type { Closure, ClosureUpdateRequest, NewClosure } from "./closureType";
 
 interface Context {
     activities: ActivitySchedule[];
@@ -9,6 +9,11 @@ interface Context {
     closures: Closure[]
     onPlanningSessionAdd: (session: NewSessionPlanning) => Promise<void>;
     onClosureAdd: (closure: NewClosure) => Promise<void>;
+    onClosureDelete: (closure: Closure) => Promise<void>;
+    onClosureUpdate: (closure: ClosureUpdateRequest) => Promise<void>;
+    onScheduleDelete: (schedule: SchedulRequest) => Promise<void>;
+    onScheduleAdd: (schedule: SchedulRequest) => Promise<void>;
+    onScheduleUpdate: (schedule: ScheduleUpdateRequest) => Promise<void>;
 
     /** L'utilisateur connecté, ou `null` si personne ne l'est. */
     user: User | null;

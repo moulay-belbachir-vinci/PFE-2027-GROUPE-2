@@ -4,6 +4,7 @@ import SessionCard from "./SessionCard";
 import type { ActivitySchedule } from "../types/scheduleType";
 import { useNavigate } from "react-router";
 import type { User } from "../types/auth";
+import { Button } from "./kineline";
 
 interface Props {
     sessions: SessionPlanning[];
@@ -14,6 +15,7 @@ interface Props {
 const PlanningList = ({ sessions, activities, user }: Props) => {
 
     const [selectedActivityId, setSelectedActivityId] = useState("");
+    const [showCanceled, setShowCanceled] = useState(false);
     const navigate = useNavigate()
 
     // Récupérer les activités disponibles
@@ -29,10 +31,20 @@ const PlanningList = ({ sessions, activities, user }: Props) => {
 
     console.log("User :", user);
 console.log("Role :", user?.role);
-    // Filtrer les sessions selon l'activité sélectionnée
-    const filteredSessions = selectedActivityId
-        ? sessions.filter(session => session.activity_id === selectedActivityId)
-        : sessions;
+
+    const filteredSessions = sessions.filter(session => {
+    const matchesActivity = selectedActivityId
+        ? session.activity_id === selectedActivityId
+        : true;
+
+    const isCanceled = session.status === "CANCELED";
+
+    const matchesStatus = user?.role === "admin" && showCanceled
+        ? true
+        : !isCanceled;
+
+    return matchesActivity && matchesStatus;
+});
 
     // Regrouper les sessions par date
     const groupedSessions = filteredSessions.reduce(
@@ -75,10 +87,25 @@ console.log("Role :", user?.role);
                     ))}
                 </select>
             </div>
+
             {user?.role == "admin" &&(
-                    <button onClick={() => navigate("/planning/generate")}>
-                        Génerer séance
-                    </button>
+                 <div className="flex items-center justify-between">
+                    <label className="flex items-center gap-2 text-sm font-medium text-kl-teal">
+                        <input
+                            type="checkbox"
+                            checked={showCanceled}
+                            onChange={(e) => setShowCanceled(e.target.checked)}
+                            className="h-4 w-4 accent-kl-teal"
+                        />
+                        Afficher les séances annulées
+                    </label>
+                    
+                    <Button onClick={() => navigate("/planning/generate")}>
+                        Générer séance
+                    </Button>
+
+                    
+                 </div>
             )}       
             
 

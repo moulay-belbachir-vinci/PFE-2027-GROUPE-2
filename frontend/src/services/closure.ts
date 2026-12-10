@@ -1,4 +1,4 @@
-import type { Closure, NewClosure } from "../types/closureType";
+import type { Closure, ClosureUpdateRequest, NewClosure } from "../types/closureType";
 
 async function getAllClosures(): Promise<Closure[]> {
     try {
@@ -33,10 +33,9 @@ async function onClosureCreate(closure: NewClosure, token: string) {
 
         const response = await fetch("/api/closure/create",option);
 
-        if(!response.ok){
-             const errorBody = await response.text();
-             console.error("Erreur API :", response.status, errorBody);
-             throw new Error(errorBody);
+       if(!response.ok){
+            const error = await response.json();
+            throw new Error(error.message);
         }
     } catch (error) {
         console.error(error);
@@ -44,4 +43,51 @@ async function onClosureCreate(closure: NewClosure, token: string) {
     }
 }
 
-export {onClosureCreate, getAllClosures}
+
+async function deleteClosure(closure: Closure, token: string) {
+    try {
+        const options = {
+            method: "PATCH",
+            body: JSON.stringify(closure),
+            headers: {
+                "Content-type": "application/json",
+                "Authorization": `Bearer ${token}`
+            }
+        }
+        console.log("Envoi vers le backend :", closure);
+
+
+        const response = await fetch("/api/closure/disable", options);
+
+        if(!response.ok){
+            const error = await response.json();
+            throw new Error(error.message);
+        }
+    } catch (error) {
+        console.error(error);
+        throw error
+    }
+}
+
+async function editClosure(closure:ClosureUpdateRequest, token: string) {
+    try {
+        const options = {
+            method: "PATCH",
+            body: JSON.stringify(closure),
+            headers : {
+                "Content-type": "application/json",
+                "Authorization": `Bearer ${token}`
+            }
+        }
+        const response = await fetch("/api/closure/update", options)
+        if(!response.ok){
+            const error = await response.json();
+            throw new Error(error.message);
+        }
+    } catch (error) {
+        console.error(error);
+    throw error;
+    }
+    
+}
+export {onClosureCreate, getAllClosures, editClosure, deleteClosure}

@@ -8,3 +8,4 @@ pub struct ClosureRequest{
     pub end_date: NaiveDate,
     pub reason: String
 }
+

@@ -46,20 +46,18 @@ pub async fn get_by_activity_id_sessions(db: &PgPool,id_activity: Uuid) -> Resul
 
     Ok(sessions)
 }
-pub async fn create_sessions(db: &PgPool, session_request: &SessionRequest,
+pub async fn create_sessions(db: &PgPool,
                              schedule_id: Uuid, current_date_start: NaiveDateTime,
                              current_date_end: NaiveDateTime) -> Result<u64, sqlx::Error> {
     let result = sqlx::query("INSERT INTO session (
             schedule_id,
             start_datetime,
-            end_datetime,
-            capacity
-        ) VALUES ($1, $2, $3, $4)
+            end_datetime
+        ) VALUES ($1, $2, $3)
          ON CONFLICT (schedule_id, start_datetime) DO NOTHING"
     ).bind(schedule_id)
         .bind(current_date_start)
         .bind(current_date_end)
-        .bind(session_request.capacity)
         .execute(db)
         .await?;
     let rows = result.rows_affected();

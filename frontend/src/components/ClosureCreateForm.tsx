@@ -9,14 +9,22 @@ const ClosureCreateForm = ({onClosureAdd}:Props) => {
 
         const [start_date, setStart] = useState("");
         const [end_date, setEnd] = useState("");
-        const [reason, setReason] = useState("")
+        const [reason, setReason] = useState("");
+        
+    const [error, setError] = useState<string | null>(null);
     
     
-        const handleSubmit = (e: SyntheticEvent) => {
+        const handleSubmit = async(e: SyntheticEvent) => {
             e.preventDefault();
-            onClosureAdd({
+            try {
+            await onClosureAdd({
                 start_date, end_date, reason
             })
+            } catch (error) {
+        if (error instanceof Error) {
+            setError(error.message);
+        }
+         };
         }
     return(
         <main className="mx-auto flex max-w-md flex-col gap-8 px-6 py-16">
@@ -46,7 +54,11 @@ const ClosureCreateForm = ({onClosureAdd}:Props) => {
                   onChange={(e) => setReason(e.target.value)}
                   required
                 />
-        
+                 {error && (
+                    <p className="text-sm text-red-600">
+                        {error}
+                    </p>
+                )}
                 <Button type="submit">
                   Créer
                 </Button>

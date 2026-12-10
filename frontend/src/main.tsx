@@ -17,6 +17,9 @@ import ClientsPage from './pages/ClientsPage.tsx';
 import GeneratePage from './pages/GeneratePage.tsx';
 import ClosurePage from './pages/ClosurePage.tsx';
 import ClosureCreatePage from './pages/ClosureCreatePage.tsx';
+import ScheduleCreatePage from './pages/ScheduleCreatePage.tsx';
+import ScheduleEditPage from './pages/ScheduleEditPage.tsx';
+import ClosureEditPage from './pages/ClosureEditPage.tsx';
 
 const router = createBrowserRouter([
   {
@@ -31,6 +34,10 @@ const router = createBrowserRouter([
       {
         path: "planning",
         element: <PlanningPages />,
+      },
+      {
+        path: "closure",
+        element: <ClosurePage />,
       },
       {
         path: "login",
@@ -67,13 +74,22 @@ const router = createBrowserRouter([
         element: <ProtectedRoute minRole="admin"><GeneratePage /></ProtectedRoute>,
       },
       {
-        path: "closure",
-        element: <ProtectedRoute minRole="admin"><ClosurePage /></ProtectedRoute>,
-      },
-      {
         path: "closure/create",
         element: <ProtectedRoute minRole="admin"><ClosureCreatePage /></ProtectedRoute>,
+      },
+      {
+        path: "schedule/create",
+        element: <ProtectedRoute minRole="admin"><ScheduleCreatePage /></ProtectedRoute>,
+      },
+      {
+        path: "schedule/edit/:id",
+        element: <ProtectedRoute minRole="admin"><ScheduleEditPage /></ProtectedRoute>,
+      },
+      {
+        path: "closure/edit/:id",
+        element: <ProtectedRoute minRole="admin"><ClosureEditPage /></ProtectedRoute>,
       }
+      
     ],
   },
 ]);

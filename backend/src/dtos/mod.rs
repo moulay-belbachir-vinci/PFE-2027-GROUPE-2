@@ -10,3 +10,6 @@ pub mod create_staff_request;
 pub mod reservation_request;
 pub mod admin_reservation_request;
 pub mod closure_request;
+pub mod schedule_request;
+pub mod  schedule_update_request;
+pub mod closure_update_or_delete_request;
