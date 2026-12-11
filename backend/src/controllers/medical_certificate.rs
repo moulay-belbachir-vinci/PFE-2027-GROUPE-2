@@ -30,7 +30,9 @@ use crate::repositories::medical_certificate_repository::{
     self as repository, CreateOutcome, NewCertificate, RejectOutcome,
 };
 use crate::repositories::{reservation_repository, subscription_repository};
+use crate::services::notification_service;
 use crate::state::AppState;
+use crate::utils::upload::{self, FileKind as SharedFileKind};
 
 /// Taille maximale d'un certificat : 5 Mo.
 const MAX_FILE_SIZE: usize = 5 * 1024 * 1024;
@@ -123,6 +125,8 @@ async fn upload_certificate(
 
     let certificate = find_certificate(&state, id).await?;
 
+    notification_service::notify_admins_certificate_submitted(&state, &certificate).await;
+
     Ok((StatusCode::CREATED, Json(certificate)))
 }
 
@@ -209,7 +213,10 @@ async fn review_certificate(
         },
     }
 
-    Ok(Json(find_certificate(&state, id).await?))
+    let reviewed = find_certificate(&state, id).await?;
+    notification_service::notify_medical_certificate_reviewed(&state, &reviewed).await;
+
+    Ok(Json(reviewed))
 }
 
 // ---------- Outils ----------
@@ -276,14 +283,10 @@ async fn read_upload(mut multipart: Multipart) -> Result<Upload, AppError> {
 }
 
 fn multipart_error(error: axum::extract::multipart::MultipartError) -> AppError {
-    if error.status() == StatusCode::PAYLOAD_TOO_LARGE {
-        AppError::Validation("Le fichier dépasse 5 Mo".into())
-    } else {
-        AppError::BadRequest(error.body_text())
-    }
+    upload::multipart_error(error, "Le fichier dépasse 5 Mo")
 }
 
-/// Types de fichiers acceptés.
+/// Types de fichiers acceptés pour les certificats d'absence (PDF, JPEG, PNG).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum FileKind {
     Pdf,
@@ -292,56 +295,38 @@ enum FileKind {
 }
 
 impl FileKind {
-    /// Le type est deviné à partir des premiers octets du fichier ("magic bytes"),
-    /// pas du Content-Type envoyé par le navigateur, qui peut mentir.
     fn detect(content: &[u8]) -> Option<Self> {
-        if content.starts_with(b"%PDF-") {
-            Some(FileKind::Pdf)
-        } else if content.starts_with(&[0xFF, 0xD8, 0xFF]) {
-            Some(FileKind::Jpeg)
-        } else if content.starts_with(b"\x89PNG\r\n\x1a\n") {
-            Some(FileKind::Png)
-        } else {
-            None
+        match SharedFileKind::detect(content)? {
+            SharedFileKind::Pdf => Some(FileKind::Pdf),
+            SharedFileKind::Jpeg => Some(FileKind::Jpeg),
+            SharedFileKind::Png => Some(FileKind::Png),
+            SharedFileKind::Webp => None,
+        }
+    }
+
+    fn as_shared(self) -> SharedFileKind {
+        match self {
+            FileKind::Pdf => SharedFileKind::Pdf,
+            FileKind::Jpeg => SharedFileKind::Jpeg,
+            FileKind::Png => SharedFileKind::Png,
         }
     }
 
     fn content_type(&self) -> &'static str {
-        match self {
-            FileKind::Pdf => "application/pdf",
-            FileKind::Jpeg => "image/jpeg",
-            FileKind::Png => "image/png",
-        }
+        self.as_shared().content_type()
     }
 
     fn extension(&self) -> &'static str {
-        match self {
-            FileKind::Pdf => "pdf",
-            FileKind::Jpeg => "jpg",
-            FileKind::Png => "png",
-        }
+        self.as_shared().extension()
     }
 }
 
-/// Nom d'origine nettoyé : sans chemin ni caractères de contrôle, 255 caractères max.
-/// Vide -> "certificat.<ext>".
 fn clean_file_name(raw: &str, kind: FileKind) -> String {
-    let base = raw.rsplit(['/', '\\']).next().unwrap_or_default();
-    let cleaned: String = base.chars().filter(|c| !c.is_control()).take(255).collect();
-    let cleaned = cleaned.trim();
-
-    if cleaned.is_empty() {
-        format!("certificat.{}", kind.extension())
-    } else {
-        cleaned.to_owned()
-    }
+    upload::clean_file_name(raw, kind.extension())
 }
 
-/// Nom utilisable dans le header Content-Disposition : ASCII seulement, sans guillemets.
 fn header_safe_file_name(name: &str) -> String {
-    name.chars()
-        .map(|c| if c.is_ascii_graphic() && c != '"' && c != '\\' || c == ' ' { c } else { '_' })
-        .collect()
+    upload::header_safe_file_name(name)
 }
 
 #[cfg(test)]

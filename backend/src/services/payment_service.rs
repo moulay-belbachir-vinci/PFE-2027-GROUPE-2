@@ -7,6 +7,7 @@ use crate::models::payment::{Payment, PaymentStatus, PaymentType};
 use crate::models::reservation::STATUS_CONFIRMED;
 use crate::repositories::payment_repository::{self, NewPayment, SingleSessionToPay};
 use crate::repositories::reservation_repository;
+use crate::services::notification_service;
 use crate::state::AppState;
 use crate::utils::stripe;
 
@@ -104,8 +105,7 @@ pub async fn start_single_session_checkout(
     Ok(session.url)
 }
 
-/// The second step, called by the webhook once stripe confirm the payment
-pub async fn complete_single_session_checkout(
+async fn save_online_session_payment(
     state: &AppState,
     stripe_session_id: String,
     user_id: Uuid,
@@ -130,6 +130,33 @@ pub async fn complete_single_session_checkout(
         },
     )
     .await?;
+    Ok(())
+}
+
+async fn notify_online_reservation_paid(state: &AppState, reservation_id: Uuid) {
+    match reservation_repository::find_by_id(&state.db, reservation_id).await {
+        Ok(Some(reservation)) => {
+            notification_service::notify_reservation_created(state, &reservation, false).await;
+        }
+        Ok(None) => {
+            tracing::warn!("Réservation {reservation_id} introuvable après paiement Stripe");
+        }
+        Err(err) => {
+            tracing::error!("Erreur lecture réservation {reservation_id} pour notification: {err}");
+        }
+    }
+}
+
+/// The second step, called by the webhook once stripe confirm the payment
+pub async fn complete_single_session_checkout(
+    state: &AppState,
+    stripe_session_id: String,
+    user_id: Uuid,
+    reservation_id: Uuid,
+    amount_cents: i32,
+) -> Result<(), AppError> {
+    save_online_session_payment(state, stripe_session_id, user_id, reservation_id, amount_cents).await?;
+    notify_online_reservation_paid(state, reservation_id).await;
     Ok(())
 }
 
@@ -185,5 +212,7 @@ pub async fn complete_session_checkout(
     amount_cents: i32,
 ) -> Result<(), AppError> {
     let reservation_id = reservation_repository::create(&state.db, user_id, session_id, false, None).await?;
-    complete_single_session_checkout(state, stripe_session_id, user_id, reservation_id, amount_cents).await
+    save_online_session_payment(state, stripe_session_id, user_id, reservation_id, amount_cents).await?;
+    notify_online_reservation_paid(state, reservation_id).await;
+    Ok(())
 }

@@ -71,9 +71,9 @@ pub async fn create_subscription(
         .await
 }
 
-/// This method will update the subscription with the extended period
-pub async fn extend_subscription(
-    db: &PgPool,
+/// Prolonge un abonnement actif de `days` jours dans une connexion/transaction existante.
+pub async fn extend_subscription_in(
+    conn: &mut PgConnection,
     id: Uuid,
     days: i32,
 ) -> Result<Option<Subscription>, sqlx::Error> {
@@ -87,22 +87,43 @@ pub async fn extend_subscription(
     sqlx::query_as::<_, Subscription>(&sql)
         .bind(id)
         .bind(days)
+        .fetch_optional(conn)
+        .await
+}
+
+/// This method will update the subscription with the extended period
+pub async fn extend_subscription(
+    db: &PgPool,
+    id: Uuid,
+    days: i32,
+) -> Result<Option<Subscription>, sqlx::Error> {
+    let mut conn = db.acquire().await?;
+    extend_subscription_in(&mut conn, id, days).await
+}
+
+const SELECT_SUBSCRIPTION_DETAILS: &str = "SELECT s.id, s.user_id, s.formula_id, s.activity_id, s.price_paid_cents,
+                s.remaining_sessions, s.start_date, s.end_date, s.status, s.created_at,
+                a.name AS activity_name, f.description AS formula_description
+         FROM subscription s
+         JOIN activity a ON a.id = s.activity_id
+         JOIN formula f ON f.id = s.formula_id";
+
+/// Trouve un abonnement enrichi (activité + formule) par son id.
+pub async fn find_details_by_id(
+    db: &PgPool,
+    id: Uuid,
+) -> Result<Option<SubscriptionDetails>, sqlx::Error> {
+    let sql = format!("{SELECT_SUBSCRIPTION_DETAILS} WHERE s.id = $1");
+    sqlx::query_as::<_, SubscriptionDetails>(&sql)
+        .bind(id)
         .fetch_optional(db)
         .await
 }
 
 /// Find all subscription by a user detail (id)
 pub async fn find_by_user(db: &PgPool, user_id: Uuid) -> Result<Vec<SubscriptionDetails>, sqlx::Error> {
-    sqlx::query_as::<_, SubscriptionDetails>(
-        "SELECT s.id, s.user_id, s.formula_id, s.activity_id, s.price_paid_cents,
-                s.remaining_sessions, s.start_date, s.end_date, s.status, s.created_at,
-                a.name AS activity_name, f.description AS formula_description
-         FROM subscription s
-         JOIN activity a ON a.id = s.activity_id
-         JOIN formula f ON f.id = s.formula_id
-         WHERE s.user_id = $1
-         ORDER BY s.created_at DESC",
-    )
+    let sql = format!("{SELECT_SUBSCRIPTION_DETAILS} WHERE s.user_id = $1 ORDER BY s.created_at DESC");
+    sqlx::query_as::<_, SubscriptionDetails>(&sql)
         .bind(user_id)
         .fetch_all(db)
         .await

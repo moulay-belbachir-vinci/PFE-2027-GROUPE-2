@@ -10,6 +10,9 @@ use crate::repositories::notification_repository::{
 use crate::repositories::password_reset_repository::{
     PasswordResetRepository, PgPasswordResetRepository,
 };
+use crate::repositories::subscription_deferral_repository::{
+    PgSubscriptionDeferralRepository, SubscriptionDeferralRepository,
+};
 use crate::repositories::user_repository::{PgUserRepository, UserRepository};
 use crate::services::email_service::{EmailService, MailjetEmailService};
 use crate::services::storage_service::FileStorage;
@@ -22,6 +25,7 @@ pub struct AppState {
     pub health: Arc<dyn HealthRepository>,
     pub notifications: Arc<dyn NotificationRepository>,
     pub password_resets: Arc<dyn PasswordResetRepository>,
+    pub deferrals: Arc<dyn SubscriptionDeferralRepository>,
     pub email: Arc<dyn EmailService>,
     /// Stockage des fichiers (certificats médicaux) : MinIO / S3.
     pub storage: Arc<dyn FileStorage>,
@@ -36,6 +40,7 @@ impl AppState {
             health: Arc::new(PgHealthRepository::new(db.clone())),
             notifications: Arc::new(PgNotificationRepository::new(db.clone())),
             password_resets: Arc::new(PgPasswordResetRepository::new(db.clone())),
+            deferrals: Arc::new(PgSubscriptionDeferralRepository::new(db.clone())),
             email,
             storage,
             db,
