@@ -18,6 +18,8 @@ pub enum AppError {
     Unauthorized(String),
     /// 403 — authentifié mais pas le droit
     Forbidden,
+    /// 403 — identifiants corrects mais adresse e-mail pas encore confirmée (inscription)
+    EmailNotVerified,
     /// 404 — ressource introuvable
     NotFound(String),
     /// 409 — conflit avec l'état actuel (ex. email déjà utilisé)
@@ -39,6 +41,11 @@ impl AppError {
                 StatusCode::FORBIDDEN,
                 "forbidden",
                 "Vous n'avez pas les droits nécessaires".into(),
+            ),
+            AppError::EmailNotVerified => (
+                StatusCode::FORBIDDEN,
+                "email_not_verified",
+                "Veuillez confirmer votre adresse e-mail avant de vous connecter".into(),
             ),
             AppError::NotFound(m) => (StatusCode::NOT_FOUND, "not_found", m.clone()),
             AppError::Conflict(m) => (StatusCode::CONFLICT, "conflict", m.clone()),

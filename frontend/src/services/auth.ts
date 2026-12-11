@@ -42,4 +42,50 @@ async function changePassword(currentPassword: string, newPassword: string): Pro
     })
 }
 
-export { login, getMe, forgotPassword, resetPassword, changePassword }
+/** Données du formulaire d'inscription (date au format AAAA-MM-JJ). */
+interface RegisterPayload {
+    first_name: string
+    last_name: string
+    email: string
+    birth_date: string
+    password: string
+}
+
+/**
+ * POST /api/auth/register : crée un compte client NON confirmé et envoie le lien par e-mail.
+ * Email déjà utilisé -> `ApiError` 409 ; champ invalide -> 422.
+ */
+async function register(payload: RegisterPayload): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    })
+}
+
+/** POST /api/auth/verify-email : le jeton lu dans le lien. Invalide ou expiré -> `ApiError` 400. */
+async function verifyEmail(token: string): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>('/auth/verify-email', {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+    })
+}
+
+/** POST /api/auth/resend-verification : réponse identique que le compte existe ou non. */
+async function resendVerification(email: string): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>('/auth/resend-verification', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+    })
+}
+
+export type { RegisterPayload }
+export {
+    login,
+    getMe,
+    forgotPassword,
+    resetPassword,
+    changePassword,
+    register,
+    verifyEmail,
+    resendVerification,
+}

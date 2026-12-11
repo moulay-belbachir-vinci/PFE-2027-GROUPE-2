@@ -8,6 +8,8 @@ import ActivitiesPages from './pages/ActivitiesPage.tsx';
 import ScheduleEditRedirect from './components/ScheduleEditRedirect.tsx';
 import LoginPage from './pages/LoginPage.tsx';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx';
+import RegisterPage from './pages/RegisterPage.tsx';
+import VerifyEmailPage from './pages/VerifyEmailPage.tsx';
 import DesignPage from './pages/DesignPage.tsx';
 import ProtectedRoute from './components/ProtectedRoute.tsx';
 import ClientSpacePage from './pages/ClientSpacePage.tsx';
@@ -58,6 +60,15 @@ const router = createBrowserRouter([
       {
         path: "login",
         element: <LoginPage />,
+      },
+      {
+        path: "inscription",
+        element: <RegisterPage />,
+      },
+      {
+        // lien reçu par e-mail : /confirmer-email?token=...
+        path: "confirmer-email",
+        element: <VerifyEmailPage />,
       },
       {
         path: "mot-de-passe-oublie",

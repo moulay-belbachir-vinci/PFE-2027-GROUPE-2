@@ -17,3 +17,4 @@ pub mod password_request;
 pub mod review_certificate_request;
 pub mod subscription_deferral_dto;
 pub mod formula_dto;
+pub mod register_request;
