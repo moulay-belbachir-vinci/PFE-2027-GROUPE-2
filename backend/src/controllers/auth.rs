@@ -1,12 +1,14 @@
 use argon2::password_hash::rand_core::{OsRng, RngCore};
-use axum::{extract::State, routing::{get, patch, post}, Json, Router};
+use axum::{extract::State, http::StatusCode, routing::{get, patch, post}, Json, Router};
 use chrono::{Duration, Utc};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use uuid::Uuid;
 
 use crate::dtos::login_request::LoginRequest;
 use crate::dtos::login_response::LoginResponse;
 use crate::dtos::me_response::MeResponse;
+use crate::dtos::register_request::{RegisterRequest, ResendVerificationRequest, VerifyEmailRequest};
 use crate::dtos::password_request::{
     check_new_password, normalize_and_check_email, ChangePasswordRequest, ForgotPasswordRequest,
     ResetPasswordRequest,
@@ -14,6 +16,7 @@ use crate::dtos::password_request::{
 use crate::errors::AppError;
 use crate::extractors::{auth_user::AuthUser, json::AppJson};
 use crate::models::role::Role;
+use crate::repositories::user_repository::NewUser;
 use crate::services::notification_service;
 use crate::state::AppState;
 use crate::utils::{
@@ -22,11 +25,14 @@ use crate::utils::{
 };
 
 const RESET_CODE_TTL_MINUTES: i64 = 15;
+const EMAIL_VERIFICATION_TTL_HOURS: i64 = 24;
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/auth/login", post(login))
         .route("/auth/register", post(register))
+        .route("/auth/verify-email", post(verify_email))
+        .route("/auth/resend-verification", post(resend_verification))
         .route("/auth/me", get(me))
         .route("/auth/forgot-password", post(forgot_password))
         .route("/auth/reset-password", post(reset_password))
@@ -50,6 +56,12 @@ async fn login(
 
     if !verify_password(&payload.password, &user.password_hash) {
         return Err(invalid());
+    }
+
+    // mot de passe correct mais inscription pas encore confirmée : on le dit (pas de fuite,
+    // seul le titulaire du mot de passe voit ce message)
+    if !user.email_verified {
+        return Err(AppError::EmailNotVerified);
     }
 
     // la base garantit (CHECK) que le rôle est valide ; sinon c'est une erreur interne
@@ -77,8 +89,124 @@ async fn me(State(state): State<AppState>, auth: AuthUser) -> Result<Json<MeResp
     }))
 }
 
-async fn register(State(_state): State<AppState>) -> Json<Value> {
-    Json(json!({"": ""}))
+/// Inscription publique d'un client. Le compte est créé « non confirmé » et un lien de
+/// confirmation est envoyé par e-mail ; la connexion est refusée tant qu'il n'a pas été suivi.
+async fn register(
+    State(state): State<AppState>,
+    AppJson(payload): AppJson<RegisterRequest>,
+) -> Result<(StatusCode, Json<Value>), AppError> {
+    let request = payload.normalized_and_validated()?; // champs vides, email invalide... -> 422
+
+    let token = generate_verification_token();
+    let expires_at = Utc::now() + Duration::hours(EMAIL_VERIFICATION_TTL_HOURS);
+
+    let user = state
+        .users
+        .create_unverified_user(
+            NewUser {
+                id: Uuid::now_v7(),
+                first_name: request.first_name,
+                last_name: request.last_name,
+                email: request.email,
+                password_hash: hash_password(&request.password)?, // jamais stocké en clair
+                birth_date: request.birth_date,
+                role: Role::Client, // une inscription publique ne crée jamais de personnel
+            },
+            &hash_token(&token),
+            expires_at,
+        )
+        .await?
+        .ok_or_else(|| AppError::Conflict("Un compte existe déjà avec cet email".into()))?;
+
+    // compte créé même si l'envoi échoue : l'utilisateur pourra redemander le lien
+    if let Err(err) = notification_service::send_email_verification_email(
+        &state,
+        &user.email,
+        &user.first_name,
+        &user.last_name,
+        &token,
+    )
+    .await
+    {
+        tracing::error!("Erreur envoi email de confirmation vers {}: {err}", user.email);
+    }
+
+    Ok((
+        StatusCode::CREATED,
+        Json(json!({
+            "message": "Compte créé. Un e-mail de confirmation vient de vous être envoyé : cliquez sur le lien qu'il contient pour activer votre compte."
+        })),
+    ))
+}
+
+/// Suit le lien reçu par e-mail : confirme l'adresse si le jeton est valide.
+async fn verify_email(
+    State(state): State<AppState>,
+    AppJson(payload): AppJson<VerifyEmailRequest>,
+) -> Result<Json<Value>, AppError> {
+    let token = payload.token.trim();
+    if token.is_empty() {
+        return Err(AppError::Validation("Le lien de confirmation est incomplet".into()));
+    }
+
+    state
+        .users
+        .verify_email(&hash_token(token))
+        .await?
+        .ok_or_else(|| {
+            AppError::BadRequest("Lien de confirmation invalide ou expiré".into())
+        })?;
+
+    Ok(Json(json!({
+        "message": "Adresse e-mail confirmée. Vous pouvez maintenant vous connecter."
+    })))
+}
+
+/// Renvoie un nouveau lien de confirmation (l'ancien n'est plus valable).
+async fn resend_verification(
+    State(state): State<AppState>,
+    AppJson(payload): AppJson<ResendVerificationRequest>,
+) -> Result<Json<Value>, AppError> {
+    let email = normalize_and_check_email(&payload.email)?;
+
+    let token = generate_verification_token();
+    let expires_at = Utc::now() + Duration::hours(EMAIL_VERIFICATION_TTL_HOURS);
+
+    // None : email inconnu ou déjà confirmé -> rien à envoyer
+    if let Some(user) = state
+        .users
+        .refresh_email_verification(&email, &hash_token(&token), expires_at)
+        .await?
+    {
+        if let Err(err) = notification_service::send_email_verification_email(
+            &state,
+            &user.email,
+            &user.first_name,
+            &user.last_name,
+            &token,
+        )
+        .await
+        {
+            tracing::error!("Erreur envoi email de confirmation vers {}: {err}", user.email);
+        }
+    }
+
+    // Réponse identique dans tous les cas pour éviter l'énumération des comptes.
+    Ok(Json(json!({
+        "message": "Si un compte non confirmé existe avec cet e-mail, un nouveau lien vient d'être envoyé."
+    })))
+}
+
+/// Jeton aléatoire de 32 octets (64 caractères hexadécimaux) placé dans le lien de confirmation.
+fn generate_verification_token() -> String {
+    let mut bytes = [0u8; 32];
+    OsRng.fill_bytes(&mut bytes);
+    hex::encode(bytes)
+}
+
+/// Seul ce hash est stocké en base : une fuite de la base ne donne pas de lien utilisable.
+fn hash_token(token: &str) -> String {
+    hex::encode(Sha256::digest(token.as_bytes()))
 }
 
 fn hash_reset_code(code: &str) -> String {
@@ -208,12 +336,12 @@ mod tests {
     use crate::repositories::health_repository::MockHealthRepository;
     use crate::repositories::notification_repository::MockNotificationRepository;
     use crate::repositories::password_reset_repository::MockPasswordResetRepository;
-    use crate::repositories::user_repository::{MockUserRepository, UserCredentials};
+    use crate::repositories::user_repository::{MockUserRepository, NewUser, UserCredentials};
     use crate::services::email_service::MockEmailService;
     use crate::dtos::user_response::UserResponse;
     use crate::test_utils::{
         get, get_as, patch_json_as, post_json, send, test_app, test_app_with_all_services,
-        test_config, token_for, users_with_role,
+        test_app_with_services, test_config, token_for, users_with_role,
     };
     use crate::utils::{jwt::verify_token, password::hash_password};
 
@@ -231,6 +359,7 @@ mod tests {
                     id,
                     password_hash: hash.clone(),
                     role: role.to_owned(),
+                    email_verified: true,
                 }))
             });
         users
@@ -268,6 +397,7 @@ mod tests {
                     id: Uuid::now_v7(),
                     password_hash: hash.clone(),
                     role: "client".into(),
+                    email_verified: true,
                 }))
             });
         let app = test_app(users, MockHealthRepository::new());
@@ -315,6 +445,7 @@ mod tests {
                 id: Uuid::now_v7(),
                 password_hash: "not-a-phc-hash".into(),
                 role: "client".into(),
+                email_verified: true,
             }))
         });
         let app = test_app(users, MockHealthRepository::new());
@@ -692,5 +823,284 @@ mod tests {
         .await;
 
         assert_eq!(status, StatusCode::OK);
+    }
+    // ---------- Inscription / confirmation de l'e-mail ----------
+
+    fn register_body() -> serde_json::Value {
+        json!({
+            "first_name": " Jane ",
+            "last_name": "Doe",
+            "email": " Jane@KineLine.BE ",
+            "birth_date": "2000-01-01",
+            "password": "motdepasse",
+        })
+    }
+
+    fn created_from(user: &NewUser) -> UserResponse {
+        UserResponse {
+            id: user.id,
+            first_name: user.first_name.clone(),
+            last_name: user.last_name.clone(),
+            email: user.email.clone(),
+            birth_date: user.birth_date,
+            role: user.role.as_str().into(),
+        }
+    }
+
+    #[tokio::test]
+    async fn register_creates_unverified_client_and_sends_link() {
+        let mut users = MockUserRepository::new();
+        users
+            .expect_create_unverified_user()
+            .withf(|user, token_hash, _| {
+                user.first_name == "Jane"
+                    && user.email == "jane@kineline.be"
+                    && user.role == Role::Client
+                    && user.password_hash.starts_with("$argon2")
+                    && token_hash.len() == 64
+            })
+            .times(1)
+            .returning(|user, _, _| Ok(Some(created_from(&user))));
+
+        let mut email = MockEmailService::new();
+        email
+            .expect_send_email()
+            .withf(|to, _, subject, text, html| {
+                to == "jane@kineline.be"
+                    && subject.contains("Confirmez")
+                    && text.contains("/confirmer-email?token=")
+                    && html.contains("/confirmer-email?token=")
+            })
+            .times(1)
+            .returning(|_, _, _, _, _| Ok(()));
+
+        let app = test_app_with_services(
+            users,
+            MockHealthRepository::new(),
+            MockNotificationRepository::new(),
+            email,
+        );
+        let (status, body) = send(app, post_json("/api/auth/register", register_body())).await;
+
+        assert_eq!(status, StatusCode::CREATED);
+        assert!(body["message"].as_str().unwrap().contains("confirmation"));
+    }
+
+    #[tokio::test]
+    async fn register_sends_the_token_whose_hash_is_stored() {
+        use std::sync::{Arc, Mutex};
+        let stored = Arc::new(Mutex::new(String::new()));
+        let stored_in_repo = stored.clone();
+
+        let mut users = MockUserRepository::new();
+        users.expect_create_unverified_user().returning(move |user, hash, _| {
+            *stored_in_repo.lock().unwrap() = hash.to_owned();
+            Ok(Some(created_from(&user)))
+        });
+
+        let sent = Arc::new(Mutex::new(String::new()));
+        let sent_in_mail = sent.clone();
+        let mut email = MockEmailService::new();
+        email.expect_send_email().returning(move |_, _, _, text, _| {
+            *sent_in_mail.lock().unwrap() = text.to_owned();
+            Ok(())
+        });
+
+        let app = test_app_with_services(
+            users,
+            MockHealthRepository::new(),
+            MockNotificationRepository::new(),
+            email,
+        );
+        send(app, post_json("/api/auth/register", register_body())).await;
+
+        let text = sent.lock().unwrap().clone();
+        let token: String = text
+            .split("token=")
+            .nth(1)
+            .unwrap()
+            .chars()
+            .take_while(|c| c.is_ascii_hexdigit())
+            .collect();
+        assert_eq!(token.len(), 64);
+        assert_eq!(super::hash_token(&token), *stored.lock().unwrap());
+    }
+
+    #[tokio::test]
+    async fn register_returns_409_when_email_is_taken() {
+        let mut users = MockUserRepository::new();
+        users.expect_create_unverified_user().returning(|_, _, _| Ok(None));
+
+        // aucun e-mail ne doit partir (MockEmailService sans expect)
+        let (status, body) = send(
+            test_app(users, MockHealthRepository::new()),
+            post_json("/api/auth/register", register_body()),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::CONFLICT);
+        assert_eq!(body["code"], "conflict");
+    }
+
+    #[tokio::test]
+    async fn register_returns_422_on_invalid_fields() {
+        let mut body = register_body();
+        body["password"] = json!("court");
+
+        let (status, body) = send(
+            test_app(MockUserRepository::new(), MockHealthRepository::new()),
+            post_json("/api/auth/register", body),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(body["code"], "validation_error");
+    }
+
+    #[tokio::test]
+    async fn register_still_returns_201_when_email_sending_fails() {
+        let mut users = MockUserRepository::new();
+        users
+            .expect_create_unverified_user()
+            .returning(|user, _, _| Ok(Some(created_from(&user))));
+        let mut email = MockEmailService::new();
+        email
+            .expect_send_email()
+            .returning(|_, _, _, _, _| Err(anyhow::anyhow!("mailjet down")));
+
+        let app = test_app_with_services(
+            users,
+            MockHealthRepository::new(),
+            MockNotificationRepository::new(),
+            email,
+        );
+        let (status, _) = send(app, post_json("/api/auth/register", register_body())).await;
+
+        assert_eq!(status, StatusCode::CREATED);
+    }
+
+    #[tokio::test]
+    async fn verify_email_confirms_account_when_token_is_valid() {
+        let mut users = MockUserRepository::new();
+        users
+            .expect_verify_email()
+            .with(eq(super::hash_token("abc123")))
+            .times(1)
+            .returning(|_| Ok(Some(Uuid::now_v7())));
+
+        let (status, _) = send(
+            test_app(users, MockHealthRepository::new()),
+            post_json("/api/auth/verify-email", json!({ "token": "abc123" })),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn verify_email_returns_400_on_invalid_or_expired_token() {
+        let mut users = MockUserRepository::new();
+        users.expect_verify_email().returning(|_| Ok(None));
+
+        let (status, body) = send(
+            test_app(users, MockHealthRepository::new()),
+            post_json("/api/auth/verify-email", json!({ "token": "inconnu" })),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(body["code"], "bad_request");
+    }
+
+    #[tokio::test]
+    async fn verify_email_returns_422_on_empty_token() {
+        let (status, _) = send(
+            test_app(MockUserRepository::new(), MockHealthRepository::new()),
+            post_json("/api/auth/verify-email", json!({ "token": "  " })),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+
+    #[tokio::test]
+    async fn resend_verification_sends_new_link_for_unverified_account() {
+        let id = Uuid::now_v7();
+        let mut users = MockUserRepository::new();
+        users
+            .expect_refresh_email_verification()
+            .withf(|email, hash, _| email == "jane@kineline.be" && hash.len() == 64)
+            .times(1)
+            .returning(move |_, _, _| Ok(Some(db_user(id, "client"))));
+        let mut email = MockEmailService::new();
+        email.expect_send_email().times(1).returning(|_, _, _, _, _| Ok(()));
+
+        let app = test_app_with_services(
+            users,
+            MockHealthRepository::new(),
+            MockNotificationRepository::new(),
+            email,
+        );
+        let (status, _) = send(
+            app,
+            post_json("/api/auth/resend-verification", json!({ "email": "Jane@KineLine.be" })),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn resend_verification_returns_200_for_unknown_or_verified_email() {
+        let mut users = MockUserRepository::new();
+        users.expect_refresh_email_verification().returning(|_, _, _| Ok(None));
+
+        // aucun e-mail envoyé, même réponse
+        let (status, _) = send(
+            test_app(users, MockHealthRepository::new()),
+            post_json("/api/auth/resend-verification", json!({ "email": "x@kineline.be" })),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn login_returns_403_when_email_not_verified() {
+        let hash = hash_password(PASSWORD).unwrap();
+        let mut users = MockUserRepository::new();
+        users.expect_find_credentials_by_email().returning(move |_| {
+            Ok(Some(UserCredentials {
+                id: Uuid::now_v7(),
+                password_hash: hash.clone(),
+                role: "client".into(),
+                email_verified: false,
+            }))
+        });
+
+        let (status, body) = send(test_app(users, MockHealthRepository::new()), login(EMAIL, PASSWORD)).await;
+
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        assert_eq!(body["code"], "email_not_verified");
+        assert!(body.get("token").is_none());
+    }
+
+    #[tokio::test]
+    async fn login_returns_401_not_403_on_wrong_password_for_unverified_account() {
+        // on ne révèle pas qu'un compte non confirmé existe à quelqu'un qui n'a pas le mot de passe
+        let hash = hash_password(PASSWORD).unwrap();
+        let mut users = MockUserRepository::new();
+        users.expect_find_credentials_by_email().returning(move |_| {
+            Ok(Some(UserCredentials {
+                id: Uuid::now_v7(),
+                password_hash: hash.clone(),
+                role: "client".into(),
+                email_verified: false,
+            }))
+        });
+
+        let (status, _) = send(test_app(users, MockHealthRepository::new()), login(EMAIL, "wrong")).await;
+
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
     }
 }

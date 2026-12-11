@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { getAllActivitiesWithSchedules } from '../services/activities'
 import { ApiError } from '../services/apiClient'
-import { getMe, login } from '../services/auth'
+import { getMe, login, resendVerification } from '../services/auth'
 import { setToken } from '../services/tokenStorage'
 import type { Role, User } from '../types/auth'
 import LoginPage from './LoginPage'
@@ -165,5 +165,27 @@ describe('LoginPage', () => {
     renderLogin()
 
     expect(await screen.findByText('Accueil')).toBeTruthy()
+  })
+
+  it('propose de renvoyer le lien quand l’e-mail n’est pas confirmé', async () => {
+    vi.mocked(login).mockRejectedValue(
+      new ApiError(403, 'email_not_verified', 'Veuillez confirmer votre adresse e-mail'),
+    )
+    vi.mocked(resendVerification).mockResolvedValue({ message: 'Nouveau lien envoyé.' })
+    renderLogin()
+
+    fillAndSubmit('jane@kineline.be', 'motdepasse')
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/pas encore confirmée/)
+    fireEvent.click(screen.getByRole('button', { name: /renvoyer l'e-mail de confirmation/i }))
+
+    await screen.findByText('Nouveau lien envoyé.')
+    expect(resendVerification).toHaveBeenCalledWith('jane@kineline.be')
+  })
+
+  it('affiche un lien vers l’inscription', () => {
+    renderLogin()
+
+    expect(screen.getByRole('link', { name: "S'inscrire" }).getAttribute('href')).toBe('/inscription')
   })
 })

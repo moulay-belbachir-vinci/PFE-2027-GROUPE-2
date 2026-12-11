@@ -154,6 +154,53 @@ fn build_recap_html(
 }
 
 /// Envoie le code temporaire de réinitialisation de mot de passe par e-mail (charte Kineline).
+/// Inscription : envoie le lien de confirmation de l'adresse e-mail (valable 24 heures).
+pub async fn send_email_verification_email(
+    state: &AppState,
+    to_email: &str,
+    first_name: &str,
+    last_name: &str,
+    token: &str,
+) -> anyhow::Result<()> {
+    let subject = "Confirmez votre adresse e-mail — KineLine";
+    let intro = "Merci pour votre inscription chez KineLine ! Pour activer votre compte, confirmez votre adresse e-mail en cliquant sur le bouton ci-dessous (lien valable 24 heures) :";
+    let link = format!(
+        "{}/confirmer-email?token={}",
+        state.config.frontend_url.trim_end_matches('/'),
+        token
+    );
+    let text_body = format!(
+        "Bonjour {first_name},\n\n{intro}\n\n{link}\n\nSi vous n'êtes pas à l'origine de cette inscription, ignorez simplement cet e-mail.\n\nL'équipe KineLine"
+    );
+
+    let body_block = format!(
+        r#"<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f4f4;border-left:4px solid #005258;margin:0 0 24px;">
+          <tr>
+            <td style="padding:20px;font-size:13px;color:#666666;">
+              Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :<br>
+              <span style="color:#005258;word-break:break-all;">{link}</span>
+            </td>
+          </tr>
+        </table>"#,
+        link = escape_html(&link),
+    );
+    let html_body = render_kineline_email_shell(
+        "Bienvenue chez KineLine",
+        first_name,
+        intro,
+        &body_block,
+        "Confirmer mon adresse »",
+        &link,
+        "Si vous n'êtes pas à l'origine de cette inscription, ignorez simplement cet e-mail.",
+    );
+    let full_name = format!("{first_name} {last_name}");
+
+    state
+        .email
+        .send_email(to_email, &full_name, subject, &text_body, &html_body)
+        .await
+}
+
 pub async fn send_password_reset_code_email(
     state: &AppState,
     to_email: &str,

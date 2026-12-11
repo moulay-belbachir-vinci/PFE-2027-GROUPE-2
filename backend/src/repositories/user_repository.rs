@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -15,6 +15,8 @@ pub struct UserCredentials {
     pub id: Uuid,
     pub password_hash: String,
     pub role: String,
+    /// false tant que le client n'a pas cliqué sur le lien de confirmation reçu par e-mail
+    pub email_verified: bool,
 }
 
 /// Un compte à créer (le mot de passe est déjà hashé).
@@ -50,6 +52,25 @@ pub trait UserRepository: Send + Sync {
     /// Change le rôle d'un membre du personnel et renvoie le compte à jour.
     /// None si l'id n'existe pas OU si c'est un client (un client ne change jamais de rôle).
     async fn update_staff_role(&self, id: Uuid, role: StaffRole) -> Result<Option<UserResponse>, sqlx::Error>;
+    /// Inscription publique : crée un compte dont l'email n'est PAS encore confirmé,
+    /// avec le hash du jeton de confirmation. None si l'email est déjà utilisé.
+    async fn create_unverified_user(
+        &self,
+        user: NewUser,
+        token_hash: &str,
+        expires_at: DateTime<Utc>,
+    ) -> Result<Option<UserResponse>, sqlx::Error>;
+    /// Remplace le jeton de confirmation d'un compte NON confirmé (renvoi du lien).
+    /// None si l'email n'existe pas ou est déjà confirmé.
+    async fn refresh_email_verification(
+        &self,
+        email: &str,
+        token_hash: &str,
+        expires_at: DateTime<Utc>,
+    ) -> Result<Option<UserResponse>, sqlx::Error>;
+    /// Confirme l'email du compte qui possède ce jeton (non expiré) et efface le jeton.
+    /// None si le jeton est inconnu, expiré ou déjà utilisé.
+    async fn verify_email(&self, token_hash: &str) -> Result<Option<Uuid>, sqlx::Error>;
 }
 
 pub struct PgUserRepository {
@@ -134,7 +155,11 @@ impl UserRepository for PgUserRepository {
         email: &str,
     ) -> Result<Option<UserCredentials>, sqlx::Error> {
         sqlx::query_as::<_, UserCredentials>(
-            "SELECT id, password_hash, role FROM users WHERE email = $1",
+            r#"
+            SELECT id, password_hash, role, email_verified_at IS NOT NULL AS email_verified
+            FROM users
+            WHERE email = $1
+            "#,
         )
         .bind(email)
         .fetch_optional(&self.db)
@@ -184,6 +209,79 @@ impl UserRepository for PgUserRepository {
         )
         .bind(id)
         .bind(Role::from(role).as_str())
+        .fetch_optional(&self.db)
+        .await
+    }
+
+    async fn create_unverified_user(
+        &self,
+        user: NewUser,
+        token_hash: &str,
+        expires_at: DateTime<Utc>,
+    ) -> Result<Option<UserResponse>, sqlx::Error> {
+        // même principe que create_user (ON CONFLICT -> None), mais email_verified_at = NULL
+        sqlx::query_as::<_, UserResponse>(
+            r#"
+            INSERT INTO users (
+                id, first_name, last_name, email, password_hash, birth_date, role,
+                email_verified_at, email_verification_token_hash, email_verification_expires_at
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, $8, $9)
+            ON CONFLICT (email) DO NOTHING
+            RETURNING id, first_name, last_name, email, birth_date, role
+            "#,
+        )
+        .bind(user.id)
+        .bind(user.first_name)
+        .bind(user.last_name)
+        .bind(user.email)
+        .bind(user.password_hash)
+        .bind(user.birth_date)
+        .bind(user.role.as_str())
+        .bind(token_hash)
+        .bind(expires_at)
+        .fetch_optional(&self.db)
+        .await
+    }
+
+    async fn refresh_email_verification(
+        &self,
+        email: &str,
+        token_hash: &str,
+        expires_at: DateTime<Utc>,
+    ) -> Result<Option<UserResponse>, sqlx::Error> {
+        sqlx::query_as::<_, UserResponse>(
+            r#"
+            UPDATE users
+            SET email_verification_token_hash = $2,
+                email_verification_expires_at = $3,
+                updated_at = now()
+            WHERE email = $1 AND email_verified_at IS NULL
+            RETURNING id, first_name, last_name, email, birth_date, role
+            "#,
+        )
+        .bind(email)
+        .bind(token_hash)
+        .bind(expires_at)
+        .fetch_optional(&self.db)
+        .await
+    }
+
+    async fn verify_email(&self, token_hash: &str) -> Result<Option<Uuid>, sqlx::Error> {
+        sqlx::query_scalar(
+            r#"
+            UPDATE users
+            SET email_verified_at = now(),
+                email_verification_token_hash = NULL,
+                email_verification_expires_at = NULL,
+                updated_at = now()
+            WHERE email_verification_token_hash = $1
+              AND email_verification_expires_at > now()
+              AND email_verified_at IS NULL
+            RETURNING id
+            "#,
+        )
+        .bind(token_hash)
         .fetch_optional(&self.db)
         .await
     }

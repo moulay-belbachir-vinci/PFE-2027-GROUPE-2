@@ -43,7 +43,7 @@ fn invalid(message: impl Into<String>) -> AppError {
 }
 
 /// Obligatoire, 100 caractères maximum (colonne VARCHAR(100)).
-fn check_name(field: &str, value: &str) -> Result<(), AppError> {
+pub(crate) fn check_name(field: &str, value: &str) -> Result<(), AppError> {
     if value.is_empty() {
         return Err(invalid(format!("Le {field} est obligatoire")));
     }
@@ -55,7 +55,7 @@ fn check_name(field: &str, value: &str) -> Result<(), AppError> {
 
 /// Vérification simple : `quelque-chose@domaine.ext`, sans espace, 255 caractères maximum.
 /// (La seule vraie vérification d'un email, c'est d'y envoyer un message.)
-fn check_email(email: &str) -> Result<(), AppError> {
+pub(crate) fn check_email(email: &str) -> Result<(), AppError> {
     let valid = email.chars().count() <= 255
         && !email.contains(char::is_whitespace)
         && match email.split_once('@') {
@@ -75,7 +75,7 @@ fn check_email(email: &str) -> Result<(), AppError> {
     }
 }
 
-fn check_password(password: &str) -> Result<(), AppError> {
+pub(crate) fn check_password(password: &str) -> Result<(), AppError> {
     if password.chars().count() < MIN_PASSWORD_LENGTH {
         return Err(invalid(format!(
             "Le mot de passe doit contenir au moins {MIN_PASSWORD_LENGTH} caractères"
@@ -85,7 +85,7 @@ fn check_password(password: &str) -> Result<(), AppError> {
 }
 
 /// Ni dans le futur, ni avant 1900.
-fn check_birth_date(birth_date: NaiveDate) -> Result<(), AppError> {
+pub(crate) fn check_birth_date(birth_date: NaiveDate) -> Result<(), AppError> {
     let oldest = NaiveDate::from_ymd_opt(1900, 1, 1).expect("date valide");
     if birth_date > Local::now().date_naive() || birth_date < oldest {
         return Err(invalid("Date de naissance invalide"));
