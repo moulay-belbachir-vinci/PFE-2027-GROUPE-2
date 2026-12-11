@@ -3,11 +3,14 @@ import { Link, Navigate, useLocation, useOutletContext } from 'react-router-dom'
 
 import { Button, PasswordField, TextField } from '../components/kineline'
 import { ApiError } from '../services/apiClient'
+import { isRoleAllowed, type Role } from '../types/auth'
 import type { Context } from '../types/context'
 
 /** `state` posé par <ProtectedRoute> ou par la réinitialisation de mot de passe. */
 interface LoginState {
   from?: string
+  minRole?: Role
+  roles?: readonly Role[]
   passwordResetSuccess?: boolean
 }
 
@@ -19,9 +22,16 @@ const LoginPage = () => {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  // Déjà connecté (ou connexion réussie) : retour à la page demandée, sinon à l'accueil vitrine.
+  // Déjà connecté (ou connexion réussie) : retour à la page demandée si le rôle y a accès, sinon à l'accueil vitrine.
   // Pas de redirection vers l'espace du rôle : la plateforme est accessible via le bouton profil.
-  if (user) return <Navigate to={(location.state as LoginState | null)?.from ?? '/'} replace />
+  const loginState = location.state as LoginState | null
+  if (user) {
+    const target =
+      loginState?.from && isRoleAllowed(user.role, loginState.minRole, loginState.roles)
+        ? loginState.from
+        : '/'
+    return <Navigate to={target} replace />
+  }
   if (authLoading) return null
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {

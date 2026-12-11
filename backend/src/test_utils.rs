@@ -15,6 +15,7 @@ use crate::models::role::Role;
 use crate::repositories::health_repository::MockHealthRepository;
 use crate::repositories::notification_repository::MockNotificationRepository;
 use crate::repositories::password_reset_repository::MockPasswordResetRepository;
+use crate::repositories::subscription_deferral_repository::MockSubscriptionDeferralRepository;
 use crate::repositories::user_repository::MockUserRepository;
 use crate::services::email_service::MockEmailService;
 use crate::services::storage_service::MockFileStorage;
@@ -86,8 +87,34 @@ pub fn test_app_with_all_services(
         health: Arc::new(health),
         notifications: Arc::new(notifications),
         password_resets: Arc::new(password_resets),
+        deferrals: Arc::new(MockSubscriptionDeferralRepository::new()),
         email: Arc::new(email),
         storage: Arc::new(MockFileStorage::new()),
+    })
+}
+
+/// Construit l'application en injectant les mocks de stockage et de reports d'abonnement.
+pub fn test_app_with_deferrals(
+    users: MockUserRepository,
+    deferrals: MockSubscriptionDeferralRepository,
+    storage: MockFileStorage,
+    notifications: MockNotificationRepository,
+    email: MockEmailService,
+) -> Router {
+    let db = PgPoolOptions::new()
+        .connect_lazy("postgres://test:test@localhost:1/test")
+        .expect("lazy pool");
+
+    build_router(AppState {
+        db,
+        config: test_config(),
+        users: Arc::new(users),
+        health: Arc::new(MockHealthRepository::new()),
+        notifications: Arc::new(notifications),
+        password_resets: Arc::new(MockPasswordResetRepository::new()),
+        deferrals: Arc::new(deferrals),
+        email: Arc::new(email),
+        storage: Arc::new(storage),
     })
 }
 

@@ -55,9 +55,14 @@ const MySubscriptionsPage = () => {
           <span className="text-sm font-bold tracking-[0.12em] text-kl-teal uppercase">Bonjour {user?.first_name}</span>
           <h1 className="m-0 text-4xl">Mes abonnements</h1>
         </div>
-        <Button size="sm" to="/abonnements" arrow>
-          Acheter un abonnement
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button size="sm" to="/abonnements" arrow>
+            Acheter un abonnement
+          </Button>
+          <Button size="sm" variant="outline" to="/report-abonnement">
+            Demander un report
+          </Button>
+        </div>
       </div>
 
       {loading && <p className="m-0">Chargement de vos abonnements…</p>}

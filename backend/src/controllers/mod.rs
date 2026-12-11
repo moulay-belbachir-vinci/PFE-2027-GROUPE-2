@@ -12,3 +12,4 @@ pub mod formula;
 pub mod webhook;
 pub mod payment;
 pub mod medical_certificate;
+pub mod subscription_deferral;

@@ -9,3 +9,4 @@ pub mod formula;
 pub mod reservation;
 pub mod notification;
 pub mod medical_certificate;
+pub mod subscription_deferral;

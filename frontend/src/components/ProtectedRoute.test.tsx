@@ -78,4 +78,11 @@ describe('ProtectedRoute', () => {
     expect(screen.queryByText('Contenu protégé')).toBeNull()
     expect(router.state.location.pathname).toBe('/secret')
   })
+
+  it('transmet les rôles autorisés à /login pour éviter une 403 si un autre rôle se connecte', async () => {
+    const { router } = renderProtected({ user: null }, undefined, ['client'])
+
+    expect(await screen.findByText('Page de connexion')).toBeTruthy()
+    expect(router.state.location.state).toEqual({ from: '/secret', roles: ['client'] })
+  })
 })

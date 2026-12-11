@@ -1,7 +1,11 @@
 use std::collections::HashMap;
 use uuid::Uuid;
 
+use crate::models::medical_certificate::{MedicalCertificate, STATUS_ACCEPTED};
 use crate::models::reservation::Reservation;
+use crate::models::role::Role;
+use crate::models::subscription::{SubscriptionDetails, SubscriptionStatus};
+use crate::models::subscription_deferral::{SubscriptionDeferral, STATUS_APPROVED};
 use crate::state::AppState;
 
 fn format_slot(reservation: &Reservation) -> (String, String, String) {
@@ -202,6 +206,111 @@ pub async fn send_password_reset_code_email(
         .await
 }
 
+struct NotificationEmail<'a> {
+    user_id: Uuid,
+    title: &'a str,
+    message: &'a str,
+    subject: &'a str,
+    heading: &'a str,
+    intro: &'a str,
+    details: &'a [(&'a str, String)],
+    cta_label: &'a str,
+    cta_path: &'a str,
+    footer_note: &'a str,
+}
+
+async fn send_user_notification_and_email(state: &AppState, item: NotificationEmail<'_>) {
+    if let Err(err) = state
+        .notifications
+        .create_for_users(&[item.user_id], item.title, item.message)
+        .await
+    {
+        tracing::error!("Erreur création notification pour {}: {err}", item.user_id);
+    }
+
+    let user = match state.users.find_by_id(item.user_id).await {
+        Ok(Some(u)) => u,
+        Ok(None) => {
+            tracing::warn!("Impossible d'envoyer l'email : utilisateur {} introuvable", item.user_id);
+            return;
+        }
+        Err(err) => {
+            tracing::error!("Erreur lecture utilisateur {} pour email: {err}", item.user_id);
+            return;
+        }
+    };
+
+    let mut text_lines = vec![
+        format!("Bonjour {},", user.first_name),
+        String::new(),
+        item.intro.to_owned(),
+        String::new(),
+    ];
+    let mut rows = String::new();
+    for (label, val) in item.details {
+        text_lines.push(format!("- {label} : {val}"));
+        rows.push_str(&detail_row(label, val, *label == "Statut"));
+    }
+    text_lines.push(String::new());
+    text_lines.push("L'équipe KineLine".to_owned());
+
+    let body_block = format!(
+        r#"<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f4f4;border-left:4px solid #005258;margin:0 0 24px;">
+          {rows}
+        </table>"#
+    );
+    let cta_url = format!(
+        "{}{}",
+        state.config.frontend_url.trim_end_matches('/'),
+        item.cta_path
+    );
+    let html_body = render_kineline_email_shell(
+        item.heading,
+        &user.first_name,
+        item.intro,
+        &body_block,
+        item.cta_label,
+        &cta_url,
+        item.footer_note,
+    );
+    let full_name = format!("{} {}", user.first_name, user.last_name);
+
+    if let Err(err) = state
+        .email
+        .send_email(
+            &user.email,
+            &full_name,
+            item.subject,
+            &text_lines.join("\n"),
+            &html_body,
+        )
+        .await
+    {
+        tracing::error!("Erreur envoi email Mailjet vers {}: {err}", user.email);
+    }
+}
+
+async fn notify_admins_in_app(state: &AppState, title: &str, message: &str) {
+    let admins = match state.users.find_by_roles(vec![Role::Admin]).await {
+        Ok(list) => list,
+        Err(err) => {
+            tracing::error!("Erreur lecture admins pour alerte '{title}': {err}");
+            return;
+        }
+    };
+    let admin_ids: Vec<Uuid> = admins.into_iter().map(|u| u.id).collect();
+    if admin_ids.is_empty() {
+        return;
+    }
+    if let Err(err) = state
+        .notifications
+        .create_for_users(&admin_ids, title, message)
+        .await
+    {
+        tracing::error!("Erreur création alertes admin '{title}': {err}");
+    }
+}
+
 async fn persist_and_email(
     state: &AppState,
     user_id: Uuid,
@@ -213,63 +322,32 @@ async fn persist_and_email(
     reservation: &Reservation,
     extra_details: &[(&str, &str)],
 ) {
-    if let Err(err) = state
-        .notifications
-        .create_for_users(&[user_id], title, message)
-        .await
-    {
-        tracing::error!("Erreur création notification pour {user_id}: {err}");
-    }
-
-    let user = match state.users.find_by_id(user_id).await {
-        Ok(Some(u)) => u,
-        Ok(None) => {
-            tracing::warn!("Impossible d'envoyer l'email : utilisateur {user_id} introuvable");
-            return;
-        }
-        Err(err) => {
-            tracing::error!("Erreur lecture utilisateur {user_id} pour email: {err}");
-            return;
-        }
-    };
-
     let (date, start, end) = format_slot(reservation);
-    let mut text_lines = vec![
-        format!("Bonjour {},", user.first_name),
-        String::new(),
-        intro.to_owned(),
-        String::new(),
-        format!("- Cours : {}", reservation.activity_name),
-        format!("- Date : {date}"),
-        format!("- Horaire : {start} - {end}"),
+    let mut details: Vec<(&str, String)> = vec![
+        ("Cours", reservation.activity_name.clone()),
+        ("Date", date),
+        ("Horaire", format!("{start} - {end}")),
     ];
     for (label, val) in extra_details {
-        text_lines.push(format!("- {label} : {val}"));
+        details.push((*label, (*val).to_owned()));
     }
-    text_lines.push(String::new());
-    text_lines.push("L'équipe KineLine".to_owned());
 
-    let text_body = text_lines.join("\n");
-    let html_body = build_recap_html(
-        &user.first_name,
-        heading,
-        intro,
-        &reservation.activity_name,
-        &date,
-        &start,
-        &end,
-        &state.config.frontend_url,
-        extra_details,
-    );
-    let full_name = format!("{} {}", user.first_name, user.last_name);
-
-    if let Err(err) = state
-        .email
-        .send_email(&user.email, &full_name, subject, &text_body, &html_body)
-        .await
-    {
-        tracing::error!("Erreur envoi email Mailjet vers {}: {err}", user.email);
-    }
+    send_user_notification_and_email(
+        state,
+        NotificationEmail {
+            user_id,
+            title,
+            message,
+            subject,
+            heading,
+            intro,
+            details: &details,
+            cta_label: "Voir mes séances »",
+            cta_path: "/mes-seances",
+            footer_note: "Cet e-mail a été envoyé automatiquement suite à une mise à jour de votre planning.",
+        },
+    )
+    .await;
 }
 
 /// Notifie le client (in-app + email récapitulatif) lors d'une nouvelle réservation.
@@ -440,6 +518,319 @@ pub async fn notify_session_canceled(state: &AppState, reservations: &[Reservati
     }
 }
 
+/// Notifie le client (in-app + email) quand l'admin approuve ou refuse sa demande de report.
+pub async fn notify_subscription_deferral_reviewed(
+    state: &AppState,
+    deferral: &SubscriptionDeferral,
+) {
+    let start_fr = deferral.incapacity_start_date.format("%d/%m/%Y").to_string();
+    let end_fr = deferral.incapacity_end_date.format("%d/%m/%Y").to_string();
+    let period = format!("du {start_fr} au {end_fr}");
+    let days_label = format!(
+        "{} jour{}",
+        deferral.incapacity_days,
+        if deferral.incapacity_days > 1 { "s" } else { "" }
+    );
+    let new_end_fr = deferral
+        .subscription_end_date
+        .map(|d| d.format("%d/%m/%Y").to_string());
+    let approved = deferral.status == STATUS_APPROVED;
+
+    let (title, message, subject, heading, intro, status_label) = if approved {
+        let end_note = new_end_fr
+            .as_ref()
+            .map(|d| format!(" Votre abonnement est prolongé jusqu'au {d}."))
+            .unwrap_or_default();
+        (
+            "Demande de report approuvée",
+            format!(
+                "Votre demande de report pour {} ({period}, {days_label}) a été approuvée.{end_note}",
+                deferral.activity_name
+            ),
+            format!("Report d'abonnement approuvé — {}", deferral.activity_name),
+            "Demande de report approuvée",
+            "Bonne nouvelle : votre certificat médical a été validé et votre abonnement a été prolongé.",
+            "Approuvée",
+        )
+    } else {
+        (
+            "Demande de report refusée",
+            format!(
+                "Votre demande de report pour {} ({period}) a été refusée. Votre abonnement reste inchangé.",
+                deferral.activity_name
+            ),
+            format!("Demande de report refusée — {}", deferral.activity_name),
+            "Demande de report refusée",
+            "Après vérification, votre demande de report d'abonnement n'a pas pu être validée.",
+            "Refusée",
+        )
+    };
+
+    send_user_notification_and_email(
+        state,
+        NotificationEmail {
+            user_id: deferral.user_id,
+            title,
+            message: &message,
+            subject: &subject,
+            heading,
+            intro,
+            details: &{
+                let mut details: Vec<(&str, String)> = vec![
+                    ("Activité", deferral.activity_name.clone()),
+                    ("Formule", deferral.formula_description.clone()),
+                    ("Période", format!("Du {start_fr} au {end_fr}")),
+                ];
+                if approved {
+                    details.push(("Prolongation", format!("+{days_label}")));
+                    if let Some(ref end_date) = new_end_fr {
+                        details.push(("Nouvelle date de fin", end_date.clone()));
+                    }
+                }
+                details.push(("Statut", status_label.to_owned()));
+                details
+            },
+            cta_label: "Voir mes abonnements »",
+            cta_path: "/mes-abonnements",
+            footer_note: "Cet e-mail a été envoyé automatiquement suite au traitement de votre demande de report.",
+        },
+    )
+    .await;
+}
+
+/// Alerte les admins (dans la cloche) lorsqu'un client dépose un certificat médical d'absence.
+pub async fn notify_admins_certificate_submitted(
+    state: &AppState,
+    certificate: &MedicalCertificate,
+) {
+    let date = certificate.start_datetime.format("%d/%m/%Y").to_string();
+    let start = certificate.start_datetime.format("%H:%M").to_string();
+    let end = certificate.end_datetime.format("%H:%M").to_string();
+    let message = format!(
+        "{} {} a déposé un certificat médical pour {} du {} ({} - {}).",
+        certificate.first_name,
+        certificate.last_name,
+        certificate.activity_name,
+        date,
+        start,
+        end
+    );
+    notify_admins_in_app(state, "Nouveau certificat médical", &message).await;
+}
+
+/// Alerte les admins (dans la cloche) lorsqu'un client dépose ou modifie une demande de report.
+pub async fn notify_admins_deferral_submitted(
+    state: &AppState,
+    deferral: &SubscriptionDeferral,
+    is_update: bool,
+) {
+    let start_fr = deferral.incapacity_start_date.format("%d/%m/%Y").to_string();
+    let end_fr = deferral.incapacity_end_date.format("%d/%m/%Y").to_string();
+    let days_label = format!(
+        "{} jour{}",
+        deferral.incapacity_days,
+        if deferral.incapacity_days > 1 { "s" } else { "" }
+    );
+    let (title, action) = if is_update {
+        ("Demande de report modifiée", "a modifié sa demande de report")
+    } else {
+        ("Nouvelle demande de report", "a demandé un report")
+    };
+    let message = format!(
+        "{} {} {action} pour {} (du {start_fr} au {end_fr}, {days_label}).",
+        deferral.first_name, deferral.last_name, deferral.activity_name
+    );
+    notify_admins_in_app(state, title, &message).await;
+}
+
+/// Notifie le client (in-app + email) quand un admin valide ou refuse son certificat médical.
+pub async fn notify_medical_certificate_reviewed(
+    state: &AppState,
+    certificate: &MedicalCertificate,
+) {
+    let date = certificate.start_datetime.format("%d/%m/%Y").to_string();
+    let start = certificate.start_datetime.format("%H:%M").to_string();
+    let end = certificate.end_datetime.format("%H:%M").to_string();
+    let accepted = certificate.status == STATUS_ACCEPTED;
+    let has_sub = certificate.subscription_id.is_some();
+
+    let (title, message, subject, heading, intro, status_label) = if accepted {
+        (
+            "Certificat médical accepté",
+            format!(
+                "Votre certificat médical pour la séance de {} du {date} ({start} - {end}) a été accepté.",
+                certificate.activity_name
+            ),
+            format!("Certificat médical accepté — {}", certificate.activity_name),
+            "Certificat médical accepté",
+            "Votre justificatif d'absence a été vérifié et validé par l'administration.",
+            "Accepté",
+        )
+    } else {
+        let credit_note = if has_sub {
+            " et le crédit d'abonnement a été repris"
+        } else {
+            ""
+        };
+        (
+            "Certificat médical refusé",
+            format!(
+                "Votre certificat médical pour la séance de {} du {date} ({start} - {end}) a été refusé. Votre réservation a été rétablie{credit_note}.",
+                certificate.activity_name
+            ),
+            format!("Certificat médical refusé — {}", certificate.activity_name),
+            "Certificat médical refusé",
+            "Votre justificatif d'absence n'a pas pu être validé : votre réservation a été rétablie.",
+            "Refusé — réservation rétablie",
+        )
+    };
+
+    let mut details = vec![
+        ("Cours", certificate.activity_name.clone()),
+        ("Date", date),
+        ("Horaire", format!("{start} - {end}")),
+        ("Statut", status_label.to_owned()),
+    ];
+    if !accepted && has_sub {
+        details.push(("Crédit", "Crédit d'abonnement repris".to_owned()));
+    }
+
+    send_user_notification_and_email(
+        state,
+        NotificationEmail {
+            user_id: certificate.user_id,
+            title,
+            message: &message,
+            subject: &subject,
+            heading,
+            intro,
+            details: &details,
+            cta_label: "Voir mes séances »",
+            cta_path: "/mes-seances",
+            footer_note: "Cet e-mail a été envoyé automatiquement suite à la vérification de votre certificat médical.",
+        },
+    )
+    .await;
+}
+
+/// Notifie le client (in-app + email) lors de l'achat en ligne d'un abonnement (Stripe).
+pub async fn notify_subscription_purchased(
+    state: &AppState,
+    details: &SubscriptionDetails,
+) {
+    let sub = &details.subscription;
+    let sessions_label = format!("{} séance{}", sub.remaining_sessions, if sub.remaining_sessions > 1 { "s" } else { "" });
+    let is_active = sub.status == SubscriptionStatus::Active;
+
+    let (title, message, subject, heading, intro, status_label) = if is_active {
+        let validity = match (sub.start_date, sub.end_date) {
+            (Some(s), Some(e)) => format!("du {} au {}", s.format("%d/%m/%Y"), e.format("%d/%m/%Y")),
+            _ => "immédiatement".to_owned(),
+        };
+        (
+            "Abonnement activé",
+            format!(
+                "Votre abonnement {} ({}) est actif {validity}.",
+                details.activity_name, details.formula_description
+            ),
+            format!("Confirmation d'abonnement — {}", details.activity_name),
+            "Votre abonnement est actif",
+            "Votre paiement a bien été confirmé. Voici le récapitulatif de votre abonnement :",
+            "Actif",
+        )
+    } else {
+        (
+            "Abonnement enregistré",
+            format!(
+                "Votre abonnement {} ({}) est enregistré en attente d'activation (il démarrera automatiquement à la fin de votre abonnement en cours).",
+                details.activity_name, details.formula_description
+            ),
+            format!("Abonnement en attente d'activation — {}", details.activity_name),
+            "Votre abonnement est enregistré",
+            "Votre paiement a bien été confirmé. Votre nouvel abonnement démarrera automatiquement à la fin de votre abonnement en cours.",
+            "En attente d'activation",
+        )
+    };
+
+    let mut rows = vec![
+        ("Activité", details.activity_name.clone()),
+        ("Formule", details.formula_description.clone()),
+        ("Séances", sessions_label),
+    ];
+    if let (Some(start), Some(end)) = (sub.start_date, sub.end_date) {
+        rows.push((
+            "Validité",
+            format!("Du {} au {}", start.format("%d/%m/%Y"), end.format("%d/%m/%Y")),
+        ));
+    }
+    rows.push(("Statut", status_label.to_owned()));
+
+    send_user_notification_and_email(
+        state,
+        NotificationEmail {
+            user_id: sub.user_id,
+            title,
+            message: &message,
+            subject: &subject,
+            heading,
+            intro,
+            details: &rows,
+            cta_label: "Voir mes abonnements »",
+            cta_path: "/mes-abonnements",
+            footer_note: "Cet e-mail a été envoyé automatiquement suite à la confirmation de votre paiement.",
+        },
+    )
+    .await;
+}
+
+/// Notifie le client (in-app + email) lorsqu'un admin prolonge manuellement son abonnement.
+pub async fn notify_subscription_extended(
+    state: &AppState,
+    details: &SubscriptionDetails,
+    days: i32,
+) {
+    let sub = &details.subscription;
+    let days_label = format!("{days} jour{}", if days > 1 { "s" } else { "" });
+    let new_end = sub.end_date.map(|d| d.format("%d/%m/%Y").to_string());
+    let end_note = new_end
+        .as_ref()
+        .map(|d| format!(", jusqu'au {d}"))
+        .unwrap_or_default();
+
+    let message = format!(
+        "Votre abonnement {} ({}) a été prolongé de {days_label}{end_note}.",
+        details.activity_name, details.formula_description
+    );
+    let subject = format!("Abonnement prolongé — {}", details.activity_name);
+
+    let mut rows = vec![
+        ("Activité", details.activity_name.clone()),
+        ("Formule", details.formula_description.clone()),
+        ("Prolongation", format!("+{days_label}")),
+    ];
+    if let Some(end_date) = new_end {
+        rows.push(("Nouvelle date de fin", end_date));
+    }
+    rows.push(("Statut", "Prolongé".to_owned()));
+
+    send_user_notification_and_email(
+        state,
+        NotificationEmail {
+            user_id: sub.user_id,
+            title: "Abonnement prolongé",
+            message: &message,
+            subject: &subject,
+            heading: "Votre abonnement a été prolongé",
+            intro: "Un administrateur a prolongé la durée de validité de votre abonnement :",
+            details: &rows,
+            cta_label: "Voir mes abonnements »",
+            cta_path: "/mes-abonnements",
+            footer_note: "Cet e-mail a été envoyé automatiquement suite à la mise à jour de votre abonnement.",
+        },
+    )
+    .await;
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
@@ -454,6 +845,7 @@ mod tests {
     use crate::repositories::health_repository::MockHealthRepository;
     use crate::repositories::notification_repository::MockNotificationRepository;
     use crate::repositories::password_reset_repository::MockPasswordResetRepository;
+    use crate::repositories::subscription_deferral_repository::MockSubscriptionDeferralRepository;
     use crate::repositories::user_repository::MockUserRepository;
     use crate::services::email_service::MockEmailService;
     use crate::test_utils::test_config;
@@ -473,6 +865,7 @@ mod tests {
             health: Arc::new(MockHealthRepository::new()),
             notifications: Arc::new(notifications),
             password_resets: Arc::new(MockPasswordResetRepository::new()),
+            deferrals: Arc::new(MockSubscriptionDeferralRepository::new()),
             email: Arc::new(email),
             storage: Arc::new(crate::services::storage_service::MockFileStorage::new()),
         }
@@ -581,5 +974,382 @@ mod tests {
 
         let state = test_state(users, notifications, email);
         notify_session_canceled(&state, &[r1, r2]).await;
+    }
+
+    fn sample_deferral(user_id: Uuid, status: &str, end_date: Option<NaiveDate>) -> SubscriptionDeferral {
+        use crate::models::subscription::SubscriptionStatus;
+
+        SubscriptionDeferral {
+            id: Uuid::now_v7(),
+            subscription_id: Uuid::now_v7(),
+            user_id,
+            incapacity_start_date: NaiveDate::from_ymd_opt(2026, 12, 10).unwrap(),
+            incapacity_end_date: NaiveDate::from_ymd_opt(2026, 12, 19).unwrap(),
+            incapacity_days: 10,
+            comment: None,
+            file_name: "certif.pdf".into(),
+            content_type: "application/pdf".into(),
+            size_bytes: 1200,
+            status: status.into(),
+            reviewed_by: Some(Uuid::now_v7()),
+            reviewed_at: Some(Utc::now()),
+            created_at: Utc::now(),
+            first_name: "Alice".into(),
+            last_name: "Dupont".into(),
+            email: "alice@kineline.be".into(),
+            activity_name: "Aquagym".into(),
+            formula_description: "10 séances (15 semaines)".into(),
+            subscription_start_date: Some(NaiveDate::from_ymd_opt(2026, 11, 1).unwrap()),
+            subscription_end_date: end_date,
+            subscription_status: SubscriptionStatus::Active,
+            file_key: "subscription-deferrals/test.pdf".into(),
+        }
+    }
+
+    #[tokio::test]
+    async fn notify_subscription_deferral_approved_persists_notification_and_sends_email() {
+        let user_id = Uuid::now_v7();
+        let deferral = sample_deferral(
+            user_id,
+            "APPROVED",
+            Some(NaiveDate::from_ymd_opt(2027, 2, 3).unwrap()),
+        );
+
+        let mut notifications = MockNotificationRepository::new();
+        notifications
+            .expect_create_for_users()
+            .withf(move |ids, title, msg| {
+                ids == [user_id]
+                    && title == "Demande de report approuvée"
+                    && msg.contains("Aquagym")
+                    && msg.contains("10/12/2026")
+                    && msg.contains("19/12/2026")
+                    && msg.contains("10 jours")
+                    && msg.contains("03/02/2027")
+            })
+            .returning(|_, _, _| Ok(vec![]));
+
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_id()
+            .with(eq(user_id))
+            .returning(|id| Ok(Some(sample_user(id))));
+
+        let mut email = MockEmailService::new();
+        email
+            .expect_send_email()
+            .withf(|to_email, to_name, subject, text, html| {
+                to_email == "alice@kineline.be"
+                    && to_name == "Alice Dupont"
+                    && subject.contains("approuvé")
+                    && text.contains("+10 jours")
+                    && text.contains("03/02/2027")
+                    && html.contains("/mes-abonnements")
+                    && html.contains("cid:kineline-logo")
+            })
+            .returning(|_, _, _, _, _| Ok(()));
+
+        let state = test_state(users, notifications, email);
+        notify_subscription_deferral_reviewed(&state, &deferral).await;
+    }
+
+    #[tokio::test]
+    async fn notify_subscription_deferral_rejected_persists_notification_and_sends_email() {
+        let user_id = Uuid::now_v7();
+        let deferral = sample_deferral(user_id, "REJECTED", None);
+
+        let mut notifications = MockNotificationRepository::new();
+        notifications
+            .expect_create_for_users()
+            .withf(move |ids, title, msg| {
+                ids == [user_id]
+                    && title == "Demande de report refusée"
+                    && msg.contains("Aquagym")
+                    && msg.contains("refusée")
+            })
+            .returning(|_, _, _| Ok(vec![]));
+
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_id()
+            .with(eq(user_id))
+            .returning(|id| Ok(Some(sample_user(id))));
+
+        let mut email = MockEmailService::new();
+        email
+            .expect_send_email()
+            .withf(|to_email, _, subject, text, html| {
+                to_email == "alice@kineline.be"
+                    && subject.contains("refusée")
+                    && text.contains("Refusée")
+                    && html.contains("Refusée")
+            })
+            .returning(|_, _, _, _, _| Ok(()));
+
+        let state = test_state(users, notifications, email);
+        notify_subscription_deferral_reviewed(&state, &deferral).await;
+    }
+
+    fn sample_certificate(user_id: Uuid, status: &str, subscription_id: Option<Uuid>) -> MedicalCertificate {
+        MedicalCertificate {
+            id: Uuid::now_v7(),
+            reservation_id: Uuid::now_v7(),
+            user_id,
+            file_name: "certif.pdf".into(),
+            content_type: "application/pdf".into(),
+            size_bytes: 1024,
+            status: status.into(),
+            reviewed_by: Some(Uuid::now_v7()),
+            reviewed_at: Some(Utc::now()),
+            created_at: Utc::now(),
+            first_name: "Alice".into(),
+            last_name: "Dupont".into(),
+            email: "alice@kineline.be".into(),
+            session_id: Uuid::now_v7(),
+            activity_name: "Aquapower".into(),
+            start_datetime: NaiveDate::from_ymd_opt(2027, 2, 12)
+                .unwrap()
+                .and_hms_opt(10, 0, 0)
+                .unwrap(),
+            end_datetime: NaiveDate::from_ymd_opt(2027, 2, 12)
+                .unwrap()
+                .and_hms_opt(10, 45, 0)
+                .unwrap(),
+            file_key: "medical-certificates/test.pdf".into(),
+            subscription_id,
+        }
+    }
+
+    fn sample_subscription_details(user_id: Uuid, status: SubscriptionStatus) -> SubscriptionDetails {
+        use crate::models::subscription::Subscription;
+
+        let (start_date, end_date) = match status {
+            SubscriptionStatus::Active => (
+                Some(NaiveDate::from_ymd_opt(2026, 12, 1).unwrap()),
+                Some(NaiveDate::from_ymd_opt(2027, 3, 15).unwrap()),
+            ),
+            _ => (None, None),
+        };
+        SubscriptionDetails {
+            subscription: Subscription {
+                id: Uuid::now_v7(),
+                user_id,
+                formula_id: Uuid::now_v7(),
+                activity_id: Uuid::now_v7(),
+                price_paid_cents: 10500,
+                remaining_sessions: 10,
+                start_date,
+                end_date,
+                status,
+                created_at: Utc::now(),
+            },
+            activity_name: "Aquabike".into(),
+            formula_description: "10 séances (15 semaines)".into(),
+        }
+    }
+
+    #[tokio::test]
+    async fn notify_medical_certificate_reviewed_sends_notification_and_email() {
+        let user_id = Uuid::now_v7();
+        let accepted = sample_certificate(user_id, "ACCEPTED", None);
+
+        let mut notifications = MockNotificationRepository::new();
+        notifications
+            .expect_create_for_users()
+            .withf(move |ids, title, msg| {
+                ids == [user_id]
+                    && title == "Certificat médical accepté"
+                    && msg.contains("Aquapower")
+                    && msg.contains("12/02/2027")
+            })
+            .returning(|_, _, _| Ok(vec![]));
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_id()
+            .with(eq(user_id))
+            .returning(|id| Ok(Some(sample_user(id))));
+        let mut email = MockEmailService::new();
+        email
+            .expect_send_email()
+            .withf(|to, _, subject, text, html| {
+                to == "alice@kineline.be"
+                    && subject.contains("accepté")
+                    && text.contains("Accepté")
+                    && html.contains("/mes-seances")
+            })
+            .returning(|_, _, _, _, _| Ok(()));
+
+        notify_medical_certificate_reviewed(&test_state(users, notifications, email), &accepted).await;
+
+        let rejected = sample_certificate(user_id, "REJECTED", Some(Uuid::now_v7()));
+        let mut notifications = MockNotificationRepository::new();
+        notifications
+            .expect_create_for_users()
+            .withf(move |ids, title, msg| {
+                ids == [user_id]
+                    && title == "Certificat médical refusé"
+                    && msg.contains("rétablie")
+                    && msg.contains("crédit d'abonnement a été repris")
+            })
+            .returning(|_, _, _| Ok(vec![]));
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_id()
+            .with(eq(user_id))
+            .returning(|id| Ok(Some(sample_user(id))));
+        let mut email = MockEmailService::new();
+        email
+            .expect_send_email()
+            .withf(|_, _, subject, text, _| {
+                subject.contains("refusé") && text.contains("Crédit d'abonnement repris")
+            })
+            .returning(|_, _, _, _, _| Ok(()));
+
+        notify_medical_certificate_reviewed(&test_state(users, notifications, email), &rejected).await;
+    }
+
+    #[tokio::test]
+    async fn notify_subscription_purchased_handles_active_and_pending() {
+        let user_id = Uuid::now_v7();
+        let active = sample_subscription_details(user_id, SubscriptionStatus::Active);
+
+        let mut notifications = MockNotificationRepository::new();
+        notifications
+            .expect_create_for_users()
+            .withf(move |ids, title, msg| {
+                ids == [user_id]
+                    && title == "Abonnement activé"
+                    && msg.contains("01/12/2026")
+                    && msg.contains("15/03/2027")
+            })
+            .returning(|_, _, _| Ok(vec![]));
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_id()
+            .with(eq(user_id))
+            .returning(|id| Ok(Some(sample_user(id))));
+        let mut email = MockEmailService::new();
+        email
+            .expect_send_email()
+            .withf(|_, _, subject, text, html| {
+                subject.contains("Confirmation d'abonnement")
+                    && text.contains("10 séances")
+                    && html.contains("/mes-abonnements")
+            })
+            .returning(|_, _, _, _, _| Ok(()));
+
+        notify_subscription_purchased(&test_state(users, notifications, email), &active).await;
+
+        let pending = sample_subscription_details(user_id, SubscriptionStatus::PendingActivation);
+        let mut notifications = MockNotificationRepository::new();
+        notifications
+            .expect_create_for_users()
+            .withf(move |ids, title, msg| {
+                ids == [user_id]
+                    && title == "Abonnement enregistré"
+                    && msg.contains("en attente d'activation")
+            })
+            .returning(|_, _, _| Ok(vec![]));
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_id()
+            .with(eq(user_id))
+            .returning(|id| Ok(Some(sample_user(id))));
+        let mut email = MockEmailService::new();
+        email
+            .expect_send_email()
+            .withf(|_, _, subject, text, _| {
+                subject.contains("en attente d'activation") && text.contains("En attente d'activation")
+            })
+            .returning(|_, _, _, _, _| Ok(()));
+
+        notify_subscription_purchased(&test_state(users, notifications, email), &pending).await;
+    }
+
+    #[tokio::test]
+    async fn notify_subscription_extended_persists_notification_and_sends_email() {
+        let user_id = Uuid::now_v7();
+        let details = sample_subscription_details(user_id, SubscriptionStatus::Active);
+
+        let mut notifications = MockNotificationRepository::new();
+        notifications
+            .expect_create_for_users()
+            .withf(move |ids, title, msg| {
+                ids == [user_id]
+                    && title == "Abonnement prolongé"
+                    && msg.contains("14 jours")
+                    && msg.contains("15/03/2027")
+            })
+            .returning(|_, _, _| Ok(vec![]));
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_id()
+            .with(eq(user_id))
+            .returning(|id| Ok(Some(sample_user(id))));
+        let mut email = MockEmailService::new();
+        email
+            .expect_send_email()
+            .withf(|_, _, subject, text, html| {
+                subject.contains("Abonnement prolongé")
+                    && text.contains("+14 jours")
+                    && text.contains("15/03/2027")
+                    && html.contains("/mes-abonnements")
+            })
+            .returning(|_, _, _, _, _| Ok(()));
+
+        notify_subscription_extended(&test_state(users, notifications, email), &details, 14).await;
+    }
+
+    #[tokio::test]
+    async fn notify_admins_alerts_all_admins_in_bell() {
+        let admin1 = Uuid::now_v7();
+        let admin2 = Uuid::now_v7();
+        let cert = sample_certificate(Uuid::now_v7(), "PENDING", None);
+        let deferral = sample_deferral(Uuid::now_v7(), "PENDING", None);
+
+        let mut users = MockUserRepository::new();
+        users
+            .expect_find_by_roles()
+            .with(eq(vec![Role::Admin]))
+            .times(3)
+            .returning(move |_| {
+                Ok(vec![
+                    UserResponse { role: "admin".into(), ..sample_user(admin1) },
+                    UserResponse { role: "admin".into(), ..sample_user(admin2) },
+                ])
+            });
+
+        let mut notifications = MockNotificationRepository::new();
+        notifications
+            .expect_create_for_users()
+            .withf(move |ids, title, msg| {
+                ids == [admin1, admin2]
+                    && title == "Nouveau certificat médical"
+                    && msg.contains("Alice Dupont")
+                    && msg.contains("Aquapower")
+            })
+            .returning(|_, _, _| Ok(vec![]));
+        notifications
+            .expect_create_for_users()
+            .withf(move |ids, title, msg| {
+                ids == [admin1, admin2]
+                    && title == "Nouvelle demande de report"
+                    && msg.contains("Alice Dupont")
+                    && msg.contains("Aquagym")
+            })
+            .returning(|_, _, _| Ok(vec![]));
+        notifications
+            .expect_create_for_users()
+            .withf(move |ids, title, msg| {
+                ids == [admin1, admin2]
+                    && title == "Demande de report modifiée"
+                    && msg.contains("modifié sa demande")
+            })
+            .returning(|_, _, _| Ok(vec![]));
+
+        let state = test_state(users, notifications, MockEmailService::new());
+        notify_admins_certificate_submitted(&state, &cert).await;
+        notify_admins_deferral_submitted(&state, &deferral, false).await;
+        notify_admins_deferral_submitted(&state, &deferral, true).await;
     }
 }

@@ -54,9 +54,9 @@ describe('Navbar', () => {
   })
 
   it.each([
-    ['client', ['Mon profil : Jane Doe', 'Mes séances', 'Mon espace', 'Abonnements', 'Mes abonnements', 'Déconnexion']],
+    ['client', ['Mon profil : Jane Doe', 'Mes séances', 'Mon espace', 'Abonnements', 'Mes abonnements', 'Reporter un abonnement', 'Déconnexion']],
     ['student', ['Mon profil : Jane Doe', 'Espace étudiant', 'Clients', 'Déconnexion']],
-    ['admin', ['Mon profil : Jane Doe', 'Administration', 'Comptes', 'Certificats médicaux', 'Clients', 'Générer le planning', 'Tarifs', 'Déconnexion']],
+    ['admin', ['Mon profil : Jane Doe', 'Administration', 'Comptes', 'Certificats médicaux', "Reports d'abonnements", 'Clients', 'Générer le planning', 'Tarifs', 'Déconnexion']],
   ] as const)('le menu profil d’un %s contient ses liens', (role, expected) => {
     renderNavbar(userWithRole(role))
 
@@ -68,9 +68,11 @@ describe('Navbar', () => {
     ['Mon profil : Jane Doe', 'admin', '/profil'],
     ['Mes séances', 'client', '/mes-seances'],
     ['Mon espace', 'client', '/espace'],
+    ['Reporter un abonnement', 'client', '/report-abonnement'],
     ['Espace étudiant', 'student', '/etudiant'],
     ['Clients', 'student', '/clients'],
     ['Administration', 'admin', '/admin'],
+    ["Reports d'abonnements", 'admin', '/admin/reports'],
   ] as const)('« %s » (%s) mène à %s et ferme le menu', (label, role, path) => {
     const { router } = renderNavbar(userWithRole(role))
     openProfileMenu()

@@ -133,5 +133,48 @@ describe('AdminDashboardPage', () => {
 
     expect(await screen.findByText('Impossible de charger les certificats pour le moment.')).toBeTruthy()
     expect(screen.getByText('Certificats indisponibles')).toBeTruthy()
+    expect(screen.getByText('Impossible de charger les demandes de report pour le moment.')).toBeTruthy()
+    expect(screen.getByText('Reports indisponibles')).toBeTruthy()
+  })
+
+  it('compte les demandes de report à vérifier et montre les plus récentes', async () => {
+    mockApi({
+      '/api/clients': [],
+      '/api/users': [],
+      '/api/certificates': [],
+      '/api/subscription-deferrals': [
+        {
+          id: 'def-1',
+          subscription_id: 'sub-1',
+          user_id: 'u1',
+          incapacity_start_date: '2026-12-08',
+          incapacity_end_date: '2026-12-12',
+          incapacity_days: 5,
+          comment: null,
+          file_name: 'certif.pdf',
+          content_type: 'application/pdf',
+          size_bytes: 1200,
+          status: 'PENDING',
+          reviewed_by: null,
+          reviewed_at: null,
+          created_at: '2026-12-09T10:00:00Z',
+          first_name: 'Lucie',
+          last_name: 'Bernard',
+          email: 'lucie@kineline.be',
+          activity_name: 'Aquagym',
+          formula_description: '10 séances',
+          subscription_start_date: '2026-11-01',
+          subscription_end_date: '2027-01-24',
+          subscription_status: 'active',
+        },
+      ],
+    })
+    renderPage([])
+
+    const table = await screen.findByRole('table', { name: 'Dernières demandes de report reçues' })
+    expect(within(table).getByText('Lucie Bernard')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Vérifier les reports (1)' }).getAttribute('href')).toBe(
+      '/admin/reports',
+    )
   })
 })

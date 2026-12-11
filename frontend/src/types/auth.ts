@@ -61,5 +61,9 @@ interface LoginResponse {
 const hasMinRole = (role: Role, minRole: Role): boolean =>
     ROLES.indexOf(role) >= ROLES.indexOf(minRole)
 
-export { ROLES, STAFF_ROLES, ROLE_LABELS, hasMinRole, isStaffRole }
+/** `true` si `role` satisfait `roles` (liste exacte) ou, à défaut, `minRole`. */
+const isRoleAllowed = (role: Role, minRole: Role = 'client', roles?: readonly Role[]): boolean =>
+    roles ? roles.includes(role) : hasMinRole(role, minRole)
+
+export { ROLES, STAFF_ROLES, ROLE_LABELS, hasMinRole, isRoleAllowed, isStaffRole }
 export type { Role, StaffRole, User, UserAccount, NewStaffAccount, LoginResponse }

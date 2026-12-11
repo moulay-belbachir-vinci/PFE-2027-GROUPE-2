@@ -4,6 +4,7 @@ import { Button, SelectField, Table, type TableColumn } from '../components/kine
 import { ApiError } from '../services/apiClient'
 import { getCertificateFile, getCertificates, reviewCertificate } from '../services/certificates'
 import type { CertificateDecision, CertificateStatus, MedicalCertificate } from '../types/certificate'
+import { openBlobInNewTab } from '../utils/openBlob'
 import { formatDay, formatTime } from '../utils/reservation'
 
 /** Filtre « Tous » : pas de `?status=` envoyé au backend. */
@@ -83,23 +84,9 @@ const AdminCertificatesPage = () => {
   // Le fichier exige le token : on le télécharge puis on l'ouvre dans un nouvel onglet.
   const openFile = async (certificate: MedicalCertificate) => {
     setActionError('')
-    // l'onglet est ouvert TOUT DE SUITE (pendant le clic), sinon le navigateur bloque la popup
-    const tab = window.open('', '_blank')
     try {
-      const blob = await getCertificateFile(certificate.id)
-      const url = URL.createObjectURL(blob)
-      if (tab) {
-        tab.location.href = url
-      } else {
-        // popup bloquée : on télécharge le fichier plutôt que de quitter l'application
-        const link = document.createElement('a')
-        link.href = url
-        link.download = certificate.file_name
-        link.click()
-      }
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      await openBlobInNewTab(() => getCertificateFile(certificate.id), certificate.file_name)
     } catch {
-      tab?.close()
       setActionError(`Impossible d'ouvrir le certificat de ${fullName(certificate)}.`)
     }
   }

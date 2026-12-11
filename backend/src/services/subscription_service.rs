@@ -9,6 +9,7 @@ use crate::repositories::formula_repository;
 use crate::repositories::payment_repository::{self, NewPayment};
 use crate::repositories::reservation_repository;
 use crate::repositories::subscription_repository::{self, NewSubscription};
+use crate::services::notification_service;
 use crate::state::AppState;
 use crate::utils::stripe;
 
@@ -137,11 +138,21 @@ pub async fn extend(state: &AppState, id: Uuid, days: i32) -> Result<Subscriptio
         None => return Err(AppError::NotFound("Abonnement introuvable".into())),
     };
 
-    subscription_repository::extend_subscription(&state.db, subscription.id, days)
+    let updated = subscription_repository::extend_subscription(&state.db, subscription.id, days)
         .await?
         .ok_or_else(|| {
             AppError::Conflict("Seul un abonnement encore actif peut être prolongé.".into())
-        })
+        })?;
+
+    match subscription_repository::find_details_by_id(&state.db, updated.id).await {
+        Ok(Some(details)) => {
+            notification_service::notify_subscription_extended(state, &details, days).await;
+        }
+        Ok(None) => tracing::warn!("Abonnement {} introuvable après prolongation", updated.id),
+        Err(err) => tracing::error!("Erreur lecture abonnement {} pour notification: {err}", updated.id),
+    }
+
+    Ok(updated)
 }
 
 /// Method who used the repository method consume_session
@@ -205,7 +216,7 @@ pub async fn complete_subscription_checkout(
 ) -> Result<(), AppError> {
     let formula = find_formula_on_sale(state, formula_id).await?;
 
-    create_paid_subscription(
+    let subscription = create_paid_subscription(
         state,
         user_id,
         &formula,
@@ -215,7 +226,15 @@ pub async fn complete_subscription_checkout(
             recorded_by: None,
         },
     )
-        .await?;
+    .await?;
+
+    match subscription_repository::find_details_by_id(&state.db, subscription.id).await {
+        Ok(Some(details)) => {
+            notification_service::notify_subscription_purchased(state, &details).await;
+        }
+        Ok(None) => tracing::warn!("Abonnement {} introuvable après paiement Stripe", subscription.id),
+        Err(err) => tracing::error!("Erreur lecture abonnement {} pour notification: {err}", subscription.id),
+    }
 
     Ok(())
 }

@@ -4,12 +4,19 @@ import { useOutletContext } from 'react-router-dom'
 import { Button, StatCard, Table, type TableColumn } from '../components/kineline'
 import { getCertificates } from '../services/certificates'
 import { getSessionParticipants } from '../services/reservations'
+import { getSubscriptionDeferrals } from '../services/subscriptionDeferrals'
 import { getClients, getUsers } from '../services/users'
 import type { UserAccount } from '../types/auth'
 import type { CertificateStatus, MedicalCertificate } from '../types/certificate'
 import type { Context } from '../types/context'
 import type { SessionPlanning } from '../types/sessionType'
+import type { SubscriptionDeferral } from '../types/subscriptionDeferral'
 import { greeting, isPlanned, sessionsBetween } from '../utils/dashboard'
+import {
+  DEFERRAL_STATUS_META,
+  formatDeferralPeriod,
+  formatDeferralSentAt,
+} from '../utils/deferralDisplay'
 import { formatDay, formatTime } from '../utils/reservation'
 
 /** Période couverte par les chiffres du planning (aujourd'hui compris). */
@@ -45,6 +52,8 @@ const AdminDashboardPage = () => {
   // tous les certificats médicaux, les plus récents d'abord ; `null` tant que la requête n'a pas répondu
   const [certificates, setCertificates] = useState<MedicalCertificate[] | null>(null)
   const [certificatesError, setCertificatesError] = useState(false)
+  const [deferrals, setDeferrals] = useState<SubscriptionDeferral[] | null>(null)
+  const [deferralsError, setDeferralsError] = useState(false)
 
   useEffect(() => {
     let ignore = false
@@ -54,6 +63,9 @@ const AdminDashboardPage = () => {
     getCertificates()
       .then((list) => !ignore && setCertificates(list))
       .catch(() => !ignore && setCertificatesError(true))
+    getSubscriptionDeferrals()
+      .then((list) => !ignore && setDeferrals(list))
+      .catch(() => !ignore && setDeferralsError(true))
     return () => {
       ignore = true
     }
@@ -92,6 +104,10 @@ const AdminDashboardPage = () => {
   const recentReceived = certificates?.filter((c) => new Date(c.created_at).getTime() >= since) ?? []
   const recentRejected = recentReceived.filter((c) => c.status === 'REJECTED').length
   const latestCertificates = certificates?.slice(0, RECENT_CERTIFICATES) ?? []
+
+  const pendingDeferrals = deferrals?.filter((d) => d.status === 'PENDING').length ?? null
+  const recentDeferrals = deferrals?.filter((d) => new Date(d.created_at).getTime() >= since) ?? []
+  const latestDeferrals = deferrals?.slice(0, RECENT_CERTIFICATES) ?? []
 
   const students = accounts?.staff.filter((account) => account.role === 'student').length ?? 0
   const admins = accounts?.staff.filter((account) => account.role === 'admin').length ?? 0
@@ -173,6 +189,34 @@ const AdminDashboardPage = () => {
     },
   ]
 
+  const deferralColumns: TableColumn<SubscriptionDeferral>[] = [
+    { key: 'client', header: 'Client', render: (d) => `${d.first_name} ${d.last_name}` },
+    {
+      key: 'subscription',
+      header: 'Abonnement',
+      secondary: true,
+      render: (d) => (
+        <span>
+          {d.activity_name} — {formatDeferralPeriod(d.incapacity_start_date, d.incapacity_end_date, d.incapacity_days)}
+        </span>
+      ),
+    },
+    {
+      key: 'sent',
+      header: 'Reçue le',
+      secondary: true,
+      render: (d) => formatDeferralSentAt(d.created_at),
+    },
+    {
+      key: 'status',
+      header: 'Statut',
+      className: 'w-28 sm:w-32',
+      render: (d) => (
+        <span className={DEFERRAL_STATUS_META[d.status].className}>{DEFERRAL_STATUS_META[d.status].label}</span>
+      ),
+    },
+  ]
+
   return (
     <main className="flex flex-col gap-10 px-6 py-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -229,6 +273,15 @@ const AdminDashboardPage = () => {
           }
         />
         <StatCard
+          label="Reports à vérifier"
+          value={deferralsError ? '-' : pendingDeferrals}
+          hint={
+            deferralsError
+              ? 'Reports indisponibles'
+              : `${recentDeferrals.length} reçu(s) sur ${CERTIFICATE_DAYS} jours`
+          }
+        />
+        <StatCard
           label="Clients"
           value={accountsError ? '-' : (accounts?.clients.length ?? null)}
           hint={accountsError ? 'Chargement impossible' : 'Comptes clients'}
@@ -274,6 +327,28 @@ const AdminDashboardPage = () => {
             rowKey={(c) => c.id}
             caption="Derniers certificats médicaux reçus"
             emptyMessage="Aucun certificat médical reçu pour le moment."
+          />
+        )}
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="m-0 text-2xl">Demandes de report récentes</h2>
+          <Button size="sm" variant="ghost" arrow to="/admin/reports">
+            {pendingDeferrals ? `Vérifier les reports (${pendingDeferrals})` : 'Tous les reports'}
+          </Button>
+        </div>
+        {deferralsError ? (
+          <p className="m-0">Impossible de charger les demandes de report pour le moment.</p>
+        ) : deferrals === null ? (
+          <p className="m-0">Chargement des demandes de report…</p>
+        ) : (
+          <Table
+            columns={deferralColumns}
+            rows={latestDeferrals}
+            rowKey={(d) => d.id}
+            caption="Dernières demandes de report reçues"
+            emptyMessage="Aucune demande de report reçue pour le moment."
           />
         )}
       </section>

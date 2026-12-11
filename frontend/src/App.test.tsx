@@ -4,6 +4,8 @@ import { RouterProvider, createMemoryRouter, useOutletContext } from 'react-rout
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
+import ProtectedRoute from './components/ProtectedRoute'
+import LoginPage from './pages/LoginPage'
 import { getAllActivitiesWithSchedules } from './services/activities'
 import { ApiError, apiFetch } from './services/apiClient'
 import { getMe, login } from './services/auth'
@@ -142,5 +144,40 @@ describe('App : session', () => {
     expect(await screen.findByText('Page de connexion')).toBeTruthy()
     expect(router.state.location.pathname).toBe('/login')
     expect(getToken()).toBeNull()
+  })
+
+  it('se déconnecter depuis une page client (/report-abonnement) ramène à l’accueil (et non /login) puis se connecter en admin reste sur l’accueil', async () => {
+    setToken('client-token')
+    vi.mocked(getMe).mockResolvedValue({ ...jane, role: 'client' })
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/',
+          element: <App />,
+          children: [
+            { index: true, element: <p>Accueil vitrine</p> },
+            { path: 'login', element: <LoginPage /> },
+            {
+              path: 'report-abonnement',
+              element: (
+                <ProtectedRoute roles={['client']}>
+                  <p>Page report</p>
+                </ProtectedRoute>
+              ),
+            },
+          ],
+        },
+      ],
+      { initialEntries: ['/report-abonnement'] },
+    )
+    render(<RouterProvider router={router} />)
+
+    expect(await screen.findByText('Page report')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Menu du profil de Jane Doe' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Déconnexion' }))
+
+    expect(await screen.findByText('Accueil vitrine')).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/')
   })
 })
