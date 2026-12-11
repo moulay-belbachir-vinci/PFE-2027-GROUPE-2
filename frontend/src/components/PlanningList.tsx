@@ -14,10 +14,12 @@ interface Props {
     onGenerate?: () => void
 }
 
+type StatusFilter = "PLANNED" | "CANCELED" | "ALL";
+
 const PlanningList = ({ sessions, activities, user, onGenerate }: Props) => {
 
     const [selectedActivityId, setSelectedActivityId] = useState("");
-    const [showCanceled, setShowCanceled] = useState(false);
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>("PLANNED");
 
     // Récupérer les activités disponibles
     const activitiesMap = Array.from(
@@ -30,22 +32,22 @@ const PlanningList = ({ sessions, activities, user, onGenerate }: Props) => {
         ([id, name]) => ({ id, name })
     );
 
-    console.log("User :", user);
-console.log("Role :", user?.role);
-
     const filteredSessions = sessions.filter(session => {
-    const matchesActivity = selectedActivityId
-        ? session.activity_id === selectedActivityId
-        : true;
+        const matchesActivity = selectedActivityId
+            ? session.activity_id === selectedActivityId
+            : true;
 
-    const isCanceled = session.status === "CANCELED";
+        const isCanceled = session.status === "CANCELED";
+        const activeFilter: StatusFilter = user?.role === "admin" ? statusFilter : "PLANNED";
+        const matchesStatus =
+            activeFilter === "ALL"
+                ? true
+                : activeFilter === "CANCELED"
+                    ? isCanceled
+                    : !isCanceled;
 
-    const matchesStatus = user?.role === "admin" && showCanceled
-        ? true
-        : !isCanceled;
-
-    return matchesActivity && matchesStatus;
-});
+        return matchesActivity && matchesStatus;
+    });
 
     // Regrouper les sessions par date
     const groupedSessions = filteredSessions.reduce(
@@ -67,47 +69,56 @@ console.log("Role :", user?.role);
     return (
         <div className="space-y-6">
 
-            {/* Filtre par activité */}
-            <div>
-                <label htmlFor="activity" className="mr-2 font-medium">
-                    Activité :
-                </label>
+            {/* Filtres et actions */}
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-4">
+                    <div>
+                        <label htmlFor="activity" className="mr-2 font-medium">
+                            Activité :
+                        </label>
 
-                <select
-                    id="activity"
-                    value={selectedActivityId}
-                    onChange={(e) => setSelectedActivityId(e.target.value)}
-                    className="rounded border p-2"
-                >
-                    <option value="">Toutes les activités</option>
+                        <select
+                            id="activity"
+                            value={selectedActivityId}
+                            onChange={(e) => setSelectedActivityId(e.target.value)}
+                            className="rounded border p-2"
+                        >
+                            <option value="">Toutes les activités</option>
 
-                    {activitiesMap.map(activity => (
-                        <option key={activity.id} value={activity.id}>
-                            {activity.name}
-                        </option>
-                    ))}
-                </select>
-            </div>
+                            {activitiesMap.map(activity => (
+                                <option key={activity.id} value={activity.id}>
+                                    {activity.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
 
-            {user?.role == "admin" &&(
-                 <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 text-sm font-medium text-kl-teal">
-                        <input
-                            type="checkbox"
-                            checked={showCanceled}
-                            onChange={(e) => setShowCanceled(e.target.checked)}
-                            className="h-4 w-4 accent-kl-teal"
-                        />
-                        Afficher les séances annulées
-                    </label>
-                    
+                    {user?.role === "admin" && (
+                        <div>
+                            <label htmlFor="status-filter" className="mr-2 font-medium">
+                                Statut :
+                            </label>
+
+                            <select
+                                id="status-filter"
+                                value={statusFilter}
+                                onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+                                className="rounded border p-2"
+                            >
+                                <option value="PLANNED">Séances actives</option>
+                                <option value="CANCELED">Séances annulées</option>
+                                <option value="ALL">Toutes les séances</option>
+                            </select>
+                        </div>
+                    )}
+                </div>
+
+                {user?.role === "admin" && (
                     <Button onClick={onGenerate}>
                         Générer séance
                     </Button>
-
-                    
-                 </div>
-            )}       
+                )}
+            </div>       
             
 
             {/* Planning */}

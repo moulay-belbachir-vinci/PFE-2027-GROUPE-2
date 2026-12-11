@@ -40,7 +40,7 @@ const SessionCard = ({ session, action }: Props) => {
                     </p>
                 </div>
 
-                <span className="text-sm">
+                <span className={session.status === "CANCELED" ? "text-sm font-semibold text-red-700" : "text-sm"}>
                     {statusLabels[session.status] ?? session.status}
                 </span>
             </div>

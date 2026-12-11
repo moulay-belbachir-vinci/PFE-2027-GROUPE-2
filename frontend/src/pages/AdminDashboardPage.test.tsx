@@ -1,7 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { certificate } from '../test/certificateFixture'
 import { renderWithContext, userWithRole } from '../test/renderWithContext'
 import type { UserAccount } from '../types/auth'
 import type { SessionPlanning } from '../types/sessionType'
@@ -92,48 +91,13 @@ describe('AdminDashboardPage', () => {
     expect(screen.getByText('Aucune séance prévue dans les 7 prochains jours.')).toBeTruthy()
   })
 
-  // ---------- Certificats médicaux ----------
+  // ---------- Reports d'abonnements ----------
 
-  it('compte les certificats à vérifier et montre les plus récents', async () => {
-    mockApi({
-      '/api/clients': [],
-      '/api/users': [],
-      '/api/certificates': [
-        certificate({ first_name: 'Paul', last_name: 'Martin', created_at: '2026-12-09T10:00:00Z' }),
-        certificate({ first_name: 'Lina', last_name: 'Petit', status: 'REJECTED', created_at: '2026-12-01T10:00:00Z' }),
-        certificate({ status: 'ACCEPTED', created_at: '2026-12-02T10:00:00Z' }),
-        certificate({ status: 'PENDING', created_at: '2026-10-01T10:00:00Z' }), // plus de 30 jours
-        ...Array.from({ length: 3 }, () => certificate({ status: 'ACCEPTED', created_at: '2026-09-01T10:00:00Z' })),
-      ],
-    })
-    renderPage([])
-
-    const stats = screen.getByRole('region', { name: 'Chiffres clés' })
-    expect(await within(stats).findByText('3 reçu(s) sur 30 jours, 1 refusé(s)')).toBeTruthy()
-    expect(within(stats).getByText('2')).toBeTruthy() // 2 à vérifier
-
-    const table = screen.getByRole('table', { name: 'Derniers certificats médicaux reçus' })
-    expect(within(table).getAllByRole('row')).toHaveLength(6) // en-tête + 5 derniers
-    expect(within(table).getByText('Paul Martin')).toBeTruthy()
-    expect(within(table).getByText('Refusé')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Vérifier (2)' }).getAttribute('href')).toBe('/admin/certificats')
-  })
-
-  it('propose la liste complète quand rien n’est à vérifier', async () => {
-    mockApi({ '/api/clients': [], '/api/users': [], '/api/certificates': [] })
-    renderPage([])
-
-    expect(await screen.findByText('Aucun certificat médical reçu pour le moment.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Tous les certificats' })).toBeTruthy()
-  })
-
-  it('reste utilisable si les certificats ne se chargent pas', async () => {
+  it('reste utilisable si les demandes de report ne se chargent pas', async () => {
     mockApi({ '/api/clients': [], '/api/users': [] })
     renderPage([])
 
-    expect(await screen.findByText('Impossible de charger les certificats pour le moment.')).toBeTruthy()
-    expect(screen.getByText('Certificats indisponibles')).toBeTruthy()
-    expect(screen.getByText('Impossible de charger les demandes de report pour le moment.')).toBeTruthy()
+    expect(await screen.findByText('Impossible de charger les demandes de report pour le moment.')).toBeTruthy()
     expect(screen.getByText('Reports indisponibles')).toBeTruthy()
   })
 
@@ -141,7 +105,6 @@ describe('AdminDashboardPage', () => {
     mockApi({
       '/api/clients': [],
       '/api/users': [],
-      '/api/certificates': [],
       '/api/subscription-deferrals': [
         {
           id: 'def-1',

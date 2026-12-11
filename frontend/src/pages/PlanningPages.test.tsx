@@ -3,11 +3,35 @@ import { describe, expect, it } from 'vitest'
 
 import { renderWithContext, userWithRole } from '../test/renderWithContext'
 import type { Role } from '../types/auth'
+import type { SessionPlanning } from '../types/sessionType'
 import PlanningPages from './PlanningPages'
 
-const renderPlanning = (role: Role | null, initialPath = '/planning') =>
+const SESSIONS: SessionPlanning[] = [
+  {
+    id: 's-planned',
+    schedule_id: 'sch-1',
+    activity_id: 'act-1',
+    activity_name: 'Aquagym',
+    start_datetime: '2026-12-14T13:00:00',
+    end_datetime: '2026-12-14T13:45:00',
+    capacity: 16,
+    status: 'PLANNED',
+  },
+  {
+    id: 's-canceled',
+    schedule_id: 'sch-2',
+    activity_id: 'act-2',
+    activity_name: 'Aquabike',
+    start_datetime: '2026-12-14T18:30:00',
+    end_datetime: '2026-12-14T19:15:00',
+    capacity: 16,
+    status: 'CANCELED',
+  },
+]
+
+const renderPlanning = (role: Role | null, initialPath = '/planning', sessions: SessionPlanning[] = []) =>
   renderWithContext([{ path: 'planning', element: <PlanningPages /> }], {
-    context: { user: role ? userWithRole(role) : null },
+    context: { user: role ? userWithRole(role) : null, sessions },
     initialPath,
   })
 
@@ -36,5 +60,32 @@ describe('PlanningPages', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Générer séance' })).toBeNull()
+  })
+
+  it('permet à l’admin de filtrer uniquement les séances annulées ou toutes les séances', () => {
+    renderPlanning('admin', '/planning', SESSIONS)
+
+    expect(screen.getByText('Aquagym')).toBeTruthy()
+    expect(screen.queryByText('Aquabike')).toBeNull()
+
+    const statusSelect = screen.getByLabelText('Statut :')
+    fireEvent.change(statusSelect, { target: { value: 'CANCELED' } })
+
+    expect(screen.queryByText('Aquagym')).toBeNull()
+    expect(screen.getByText('Aquabike')).toBeTruthy()
+    expect(screen.getByText('Annulée')).toBeTruthy()
+
+    fireEvent.change(statusSelect, { target: { value: 'ALL' } })
+
+    expect(screen.getByText('Aquagym')).toBeTruthy()
+    expect(screen.getByText('Aquabike')).toBeTruthy()
+  })
+
+  it('cache les séances annulées et le filtre statut pour un client', () => {
+    renderPlanning('client', '/planning', SESSIONS)
+
+    expect(screen.getByText('Aquagym')).toBeTruthy()
+    expect(screen.queryByText('Aquabike')).toBeNull()
+    expect(screen.queryByLabelText('Statut :')).toBeNull()
   })
 })
