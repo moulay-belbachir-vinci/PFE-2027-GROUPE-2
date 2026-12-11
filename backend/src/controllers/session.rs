@@ -6,6 +6,7 @@ use crate::{
     state::AppState,
 };
 use crate::dtos::activity_request::ActivityRequest;
+use crate::dtos::planning_query::PlanningQuery;
 use crate::dtos::session_request::SessionRequest;
 use crate::errors::AppError;
 use crate::extractors::auth_user::AuthUser;
@@ -22,8 +23,9 @@ pub fn router() -> Router<AppState> {
         .route("/planning/id_activity", get(get_by_activity_id_sessions))
 }
 
-pub async fn get_sessions(State(state): State<AppState>) -> Result<Json<Vec<Session>>, AppError>{
-    let sessions = session_service::get_all(&state).await?;
+/// GET /planning?from=AAAA-MM-JJ&to=AAAA-MM-JJ (facultatifs) : par défaut d'aujourd'hui à J+14.
+pub async fn get_sessions(State(state): State<AppState>, Query(query): Query<PlanningQuery>) -> Result<Json<Vec<Session>>, AppError>{
+    let sessions = session_service::get_planning(&state, query).await?;
 
     Ok(Json(sessions))
 }

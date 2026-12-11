@@ -4,6 +4,7 @@ pub mod login_response;
 pub mod subscription_dto;
 pub mod me_response;
 pub mod session_request;
+pub mod planning_query;
 pub mod activity_request;
 pub mod update_role_request;
 pub mod create_staff_request;

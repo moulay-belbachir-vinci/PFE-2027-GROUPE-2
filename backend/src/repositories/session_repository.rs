@@ -5,7 +5,8 @@ use crate::dtos::session_request::SessionRequest;
 use crate::models::schedule::Schedule;
 use crate::models::session::Session;
 
-pub async fn get_all_sessions(db: &PgPool) -> Result<Vec<Session>,sqlx::Error> {
+/// Séances dont le début tombe entre `from` et `to` (bornes incluses, en jours).
+pub async fn get_sessions_between(db: &PgPool, from: NaiveDate, to: NaiveDate) -> Result<Vec<Session>,sqlx::Error> {
     let sessions = sqlx::query_as::<_, Session>(
         "SELECT
             s.id,
@@ -19,8 +20,12 @@ pub async fn get_all_sessions(db: &PgPool) -> Result<Vec<Session>,sqlx::Error> {
         FROM session s
         INNER JOIN schedule sc ON s.schedule_id = sc.id
         INNER JOIN activity a ON sc.activity_id = a.id
+        WHERE s.start_datetime >= $1::date
+          AND s.start_datetime < $2::date + 1
         ORDER BY s.start_datetime;"
     )
+        .bind(from)
+        .bind(to)
         .fetch_all(db)
         .await?;
 

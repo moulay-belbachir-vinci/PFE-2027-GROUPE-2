@@ -8,14 +8,28 @@ use crate::dtos::activity_request::ActivityRequest;
 use crate::errors::AppError;
 use crate::models::session::Session;
 use crate::repositories::closure_repository::get_all_closure;
-use crate::repositories::session_repository::{create_sessions, get_all_sessions};
+use crate::repositories::session_repository::{create_sessions, get_sessions_between};
+use crate::dtos::planning_query::PlanningQuery;
 use crate::repositories::session_repository::get_by_activity_id_sessions;
 
-pub async fn get_all(state: &AppState,) -> Result<Vec<Session>, AppError>{
-    let sessions = get_all_sessions(&state.db).await?;
-    
+/// Nombre de jours affichés par défaut après aujourd'hui (GET /planning sans paramètres).
+const DEFAULT_PLANNING_DAYS: i64 = 14;
+
+/// Séances de `from` à `to` inclus ; par défaut d'aujourd'hui à J+14.
+pub async fn get_planning(state: &AppState, query: PlanningQuery) -> Result<Vec<Session>, AppError>{
+    let today = chrono::Local::now().date_naive();
+    let from = query.from.unwrap_or(today);
+    let to = query.to.unwrap_or(from + Duration::days(DEFAULT_PLANNING_DAYS));
+
+    if from > to {
+        return Err(AppError::BadRequest(
+            "La date de début doit être antérieure ou égale à la date de fin.".to_string()
+        ));
+    }
+
+    let sessions = get_sessions_between(&state.db, from, to).await?;
     Ok(sessions)
-} 
+}
 pub async fn get_by_activity_id_session(state: &AppState,activity: ActivityRequest) -> Result<Vec<Session>, AppError>{
     let sessions = get_by_activity_id_sessions(&state.db, activity.activity_id).await?;
     Ok(sessions)

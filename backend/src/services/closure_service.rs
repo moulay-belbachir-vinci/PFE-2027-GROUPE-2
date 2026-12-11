@@ -9,7 +9,7 @@ use crate::models::closure::Closure;
 use crate::models::session::Session;
 use crate::repositories::closure_repository::{create_closure, get_all_closure, update_closure as update_closure_repo, disabled_closure};
 use crate::repositories::{reservation_repository, subscription_repository};
-use crate::repositories::session_repository::{find_planned_ids_in_period, get_all_sessions};
+use crate::repositories::session_repository::find_planned_ids_in_period;
 use crate::services::notification_service;
 use crate::state::AppState;
 

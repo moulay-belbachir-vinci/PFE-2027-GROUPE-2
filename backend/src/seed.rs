@@ -1,9 +1,12 @@
-use chrono::NaiveDate;
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::models::role::Role;
 use crate::utils::password::hash_password;
+
+/// Fenêtre des séances générées au démarrage, en jours autour d'aujourd'hui.
+const SEED_SESSIONS_DAYS_BEFORE: i32 = 14;
+const SEED_SESSIONS_DAYS_AFTER: i32 = 60;
 
 pub async fn create_admin_if_missing(pool: &PgPool) -> anyhow::Result<()> {
     let email = std::env::var("ADMIN_EMAIL")?.trim().to_lowercase();
@@ -186,27 +189,28 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
     .execute(&mut *tx)
     .await?;
 
-    // Insert demo sessions for February 2027
-    let start_date = NaiveDate::from_ymd_opt(2027, 2, 1).unwrap();
-    let end_date = NaiveDate::from_ymd_opt(2027, 2, 28).unwrap();
-
+    // Séances de J-14 à J+60 à partir des créneaux actifs, recalculées à chaque démarrage :
+    // le planning couvre toujours la période courante (historique récent + semaines à venir),
+    // ce qu'attend aussi le script de démo backend/rest/demo-global.sql.
     sqlx::query(
         r#"
         INSERT INTO session (
             schedule_id,
             start_datetime,
             end_datetime,
-            capacity
+            capacity,
+            status
         )
         SELECT
             s.id,
             d.session_date::date + s.start_time,
             d.session_date::date + s.end_time,
-            16
+            16,
+            'PLANNED'
         FROM schedule s
         CROSS JOIN generate_series(
-            $1::date,
-            $2::date,
+            current_date - $1::int,
+            current_date + $2::int,
             INTERVAL '1 day'
         ) AS d(session_date)
         WHERE s.active = TRUE
@@ -214,14 +218,14 @@ pub async fn seed_activity_and_planning(pool: &PgPool) -> anyhow::Result<()> {
           AND NOT EXISTS (
               SELECT 1
               FROM closure c
-              WHERE d.session_date::date
-                    BETWEEN c.start_date AND c.end_date
+              WHERE c.active
+                AND d.session_date::date BETWEEN c.start_date AND c.end_date
           )
         ON CONFLICT (schedule_id, start_datetime) DO NOTHING
         "#,
     )
-    .bind(start_date)
-    .bind(end_date)
+    .bind(SEED_SESSIONS_DAYS_BEFORE)
+    .bind(SEED_SESSIONS_DAYS_AFTER)
     .execute(&mut *tx)
     .await?;
 
