@@ -38,6 +38,7 @@ function profileItems(user: User): ProfileMenuItem[] {
                 { label: "Administration", to: "/admin" },
                 { label: "Comptes", to: "/admin/utilisateurs" },
                 { label: "Certificats médicaux", to: "/admin/certificats" },
+                { label: "Reports d'abonnements", to: "/admin/reports" },
                 { label: "Clients", to: "/clients" },
                 { label: "Générer le planning", to: "/planning?generer" },
                 { label: "Tarifs", to: "/admin/tarifs" },

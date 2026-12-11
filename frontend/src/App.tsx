@@ -9,7 +9,7 @@ import type { Context } from './types/context';
 import type { ActivitySchedule, ScheduleUpdateRequest, SchedulRequest } from "./types/scheduleType";
 import { useEffect, useState } from "react";
 
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import type { NewSessionPlanning, SessionPlanning } from './types/sessionType';
 import type { Closure, ClosureUpdateRequest, NewClosure } from './types/closureType';
 import { deleteClosure, editClosure, getAllClosures, onClosureCreate } from './services/closure';
@@ -55,13 +55,17 @@ const App = () => {
 
   // ---------- Session ----------
   const navigate = useNavigate();
+  const location = useLocation();
   const [user, setUser] = useState<User | null>(null);
+  const [loggedOutFromPath, setLoggedOutFromPath] = useState<string | null>(null);
   // s'il y a un token, on ne sait pas encore qui est connecté tant que /auth/me n'a pas répondu
   const [authLoading, setAuthLoading] = useState(() => getToken() !== null);
 
   const logout = () => {
     clearToken();
     setUser(null);
+    setLoggedOutFromPath(location.pathname);
+    navigate('/', { replace: true });
   }
 
   const login = async (email: string, password: string): Promise<User> => {
@@ -69,6 +73,7 @@ const App = () => {
     setToken(token);
     try {
       const me = await getMe();
+      setLoggedOutFromPath(null);
       setUser(me);
       return me;
     } catch (error) {
@@ -216,10 +221,14 @@ const App = () => {
     logout,
   }
 
+  // Évite qu'un <ProtectedRoute> ne capture l'ancienne URL vers /login pendant la transition vers / après déconnexion.
+  const leavingAfterLogout =
+    !user && loggedOutFromPath !== null && loggedOutFromPath !== '/' && location.pathname === loggedOutFromPath;
+
   return(
     <div>
       <Navbar user={user} onLogout={logout} />
-      <Outlet context={context}/>
+      {leavingAfterLogout ? null : <Outlet context={context}/>}
     </div>
   )
 }

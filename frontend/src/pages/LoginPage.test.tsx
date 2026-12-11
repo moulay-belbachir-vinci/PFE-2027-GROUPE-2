@@ -22,7 +22,13 @@ const userWithRole = (role: Role): User => ({
   role,
 })
 
-function renderLogin(from?: string) {
+function renderLogin(from?: string | { pathname: string; state?: Record<string, unknown> }) {
+  const initialEntry =
+    typeof from === 'string'
+      ? { pathname: '/login', state: { from } }
+      : from
+        ? { pathname: '/login', state: { from: from.pathname, ...from.state } }
+        : { pathname: '/login', state: null }
   const router = createMemoryRouter(
     [
       {
@@ -32,12 +38,13 @@ function renderLogin(from?: string) {
           { index: true, element: <p>Accueil</p> },
           { path: 'login', element: <LoginPage /> },
           { path: 'espace', element: <p>Espace client</p> },
+          { path: 'report-abonnement', element: <p>Report abonnement</p> },
           { path: 'etudiant', element: <p>Espace étudiant</p> },
           { path: 'admin', element: <p>Espace admin</p> },
         ],
       },
     ],
-    { initialEntries: [{ pathname: '/login', state: from ? { from } : null }] },
+    { initialEntries: [initialEntry] },
   )
   render(<RouterProvider router={router} />)
   return router
@@ -104,6 +111,16 @@ describe('LoginPage', () => {
     fillAndSubmit()
 
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/espace'))
+  })
+
+  it('redirige vers l’accueil si le compte connecté n’a pas accès à la page demandée', async () => {
+    vi.mocked(login).mockResolvedValue('abc.def.ghi')
+    vi.mocked(getMe).mockResolvedValue(userWithRole('admin'))
+    const router = renderLogin({ pathname: '/report-abonnement', state: { roles: ['client'] } })
+
+    fillAndSubmit()
+
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/'))
   })
 
   it('affiche « Identifiants incorrects » sur un 401 et reste sur la page', async () => {

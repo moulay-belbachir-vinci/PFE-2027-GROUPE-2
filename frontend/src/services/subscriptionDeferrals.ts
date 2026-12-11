@@ -1,8 +1,12 @@
 import type {
+  DeferralDecision,
+  DeferralRequestStatus,
+  SubscriptionDeferral,
   SubscriptionDeferralInput,
   SubscriptionDeferralResponse,
+  UpdateSubscriptionDeferralInput,
 } from '../types/subscriptionDeferral';
-import { apiFetch } from './apiClient';
+import { apiFetch, apiFetchBlob } from './apiClient';
 
 /** Taille maximale du certificat joint : 10 Mo. */
 export const MAX_DEFERRAL_CERTIFICATE_SIZE = 10 * 1024 * 1024;
@@ -79,6 +83,31 @@ export function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} Mo`;
 }
 
+function buildDeferralFormData(
+  incapacityStartDate: string,
+  incapacityEndDate: string,
+  certificate?: File | null,
+  comment?: string,
+  subscriptionId?: string,
+): FormData {
+  const form = new FormData();
+  if (subscriptionId !== undefined) {
+    form.append('subscription_id', subscriptionId);
+  }
+  form.append('incapacity_start_date', incapacityStartDate);
+  form.append('incapacity_end_date', incapacityEndDate);
+  if (certificate) {
+    form.append('file', certificate);
+  }
+  if (comment !== undefined) {
+    const trimmed = comment.trim();
+    if (trimmed || subscriptionId === undefined) {
+      form.append('comment', trimmed);
+    }
+  }
+  return form;
+}
+
 /**
  * POST /api/subscription-deferrals (multipart/form-data) :
  * soumet une demande de report d'abonnement avec certificat médical et dates d'incapacité.
@@ -86,17 +115,66 @@ export function formatFileSize(bytes: number): string {
 export function requestSubscriptionDeferral(
   input: SubscriptionDeferralInput,
 ): Promise<SubscriptionDeferralResponse> {
-  const form = new FormData();
-  form.append('subscription_id', input.subscriptionId);
-  form.append('incapacity_start_date', input.incapacityStartDate);
-  form.append('incapacity_end_date', input.incapacityEndDate);
-  form.append('file', input.certificate);
-  if (input.comment?.trim()) {
-    form.append('comment', input.comment.trim());
-  }
+  const form = buildDeferralFormData(
+    input.incapacityStartDate,
+    input.incapacityEndDate,
+    input.certificate,
+    input.comment,
+    input.subscriptionId,
+  );
 
   return apiFetch<SubscriptionDeferralResponse>('/subscription-deferrals', {
     method: 'POST',
     body: form,
+  });
+}
+
+/**
+ * PUT /api/subscription-deferrals/:id (multipart/form-data) :
+ * modifie dates, commentaire et/ou fichier d'une demande encore en attente (PENDING).
+ */
+export function updateSubscriptionDeferral(
+  input: UpdateSubscriptionDeferralInput,
+): Promise<SubscriptionDeferral> {
+  const form = buildDeferralFormData(
+    input.incapacityStartDate,
+    input.incapacityEndDate,
+    input.certificate,
+    input.comment,
+  );
+
+  return apiFetch<SubscriptionDeferral>(`/subscription-deferrals/${input.id}`, {
+    method: 'PUT',
+    body: form,
+  });
+}
+
+/** GET /api/subscription-deferrals/me (client) : ses propres demandes de report. */
+export function getMySubscriptionDeferrals(): Promise<SubscriptionDeferral[]> {
+  return apiFetch<SubscriptionDeferral[]>('/subscription-deferrals/me');
+}
+
+/** GET /api/subscription-deferrals (admin) : toutes les demandes ou filtrées par statut. */
+export function getSubscriptionDeferrals(
+  status?: DeferralRequestStatus,
+): Promise<SubscriptionDeferral[]> {
+  return apiFetch<SubscriptionDeferral[]>(
+    status ? `/subscription-deferrals?status=${status}` : '/subscription-deferrals',
+  );
+}
+
+/** GET /api/subscription-deferrals/:id/file (admin) : télécharge le certificat justificatif. */
+export function getSubscriptionDeferralFile(id: string): Promise<Blob> {
+  return apiFetchBlob(`/subscription-deferrals/${id}/file`);
+}
+
+/** PATCH /api/subscription-deferrals/:id (admin) : approuve ou refuse une demande. */
+export function reviewSubscriptionDeferral(
+  id: string,
+  status: DeferralDecision,
+): Promise<SubscriptionDeferral> {
+  return apiFetch<SubscriptionDeferral>(`/subscription-deferrals/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
   });
 }

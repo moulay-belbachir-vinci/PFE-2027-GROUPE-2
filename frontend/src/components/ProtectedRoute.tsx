@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, useLocation, useOutletContext } from 'react-router-dom'
 
 import ForbiddenPage from '../pages/ForbiddenPage'
-import { hasMinRole, type Role } from '../types/auth'
+import { isRoleAllowed, type Role } from '../types/auth'
 import type { Context } from '../types/context'
 
 interface Props {
@@ -31,9 +31,20 @@ const ProtectedRoute = ({ minRole = 'client', roles, children }: Props) => {
   const location = useLocation()
 
   if (authLoading) return null
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
-  const allowed = roles ? roles.includes(user.role) : hasMinRole(user.role, minRole)
-  if (!allowed) return <ForbiddenPage />
+  if (!user) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{
+          from: location.pathname + location.search,
+          ...(roles ? { roles } : {}),
+          ...(minRole !== 'client' ? { minRole } : {}),
+        }}
+      />
+    )
+  }
+  if (!isRoleAllowed(user.role, minRole, roles)) return <ForbiddenPage />
 
   return children
 }

@@ -29,6 +29,7 @@ import MySubscriptionsPage from './pages/MySubscriptionsPage.tsx';
 import ClientDetailPage from './pages/ClientDetailPage.tsx';
 import NotFoundPage from './pages/NotFoundPage.tsx';
 import AdminCertificatesPage from './pages/AdminCertificatesPage.tsx';
+import AdminDeferralsPage from './pages/AdminDeferralsPage.tsx';
 import AdminPricingPage from './pages/AdminPricingPage.tsx';
 import ProfilePage from './pages/ProfilePage.tsx';
 
@@ -133,6 +134,10 @@ const router = createBrowserRouter([
       {
         path: "admin/certificats",
         element: <ProtectedRoute minRole="admin"><AdminCertificatesPage /></ProtectedRoute>,
+      },
+      {
+        path: "admin/reports",
+        element: <ProtectedRoute minRole="admin"><AdminDeferralsPage /></ProtectedRoute>,
       },
             {
         path: "admin/tarifs",

@@ -3,8 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   computeIncapacityDays,
   formatFileSize,
+  getMySubscriptionDeferrals,
+  getSubscriptionDeferralFile,
+  getSubscriptionDeferrals,
   MAX_DEFERRAL_CERTIFICATE_SIZE,
   requestSubscriptionDeferral,
+  reviewSubscriptionDeferral,
+  updateSubscriptionDeferral,
   validateDeferralCertificate,
 } from './subscriptionDeferrals';
 
@@ -94,5 +99,44 @@ describe('subscriptionDeferrals helpers', () => {
     expect(sentForm.get('incapacity_end_date')).toBe('2026-12-20');
     expect(sentForm.get('comment')).toBe('Entorse cheville');
     expect((sentForm.get('file') as File).name).toBe('certif.webp');
+  });
+
+  it('appelle les routes de consultation et de validation admin', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/file')) {
+        return new Response(new Blob(['pdf']), { status: 200 });
+      }
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await getMySubscriptionDeferrals();
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/subscription-deferrals/me');
+
+    await getSubscriptionDeferrals('PENDING');
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/subscription-deferrals?status=PENDING');
+
+    await getSubscriptionDeferralFile('def-1');
+    expect(fetchMock.mock.calls[2][0]).toBe('/api/subscription-deferrals/def-1/file');
+
+    await reviewSubscriptionDeferral('def-1', 'APPROVED');
+    expect(fetchMock.mock.calls[3][0]).toBe('/api/subscription-deferrals/def-1');
+    expect(fetchMock.mock.calls[3][1]?.method).toBe('PATCH');
+    expect(JSON.parse(fetchMock.mock.calls[3][1]?.body as string)).toEqual({ status: 'APPROVED' });
+
+    await updateSubscriptionDeferral({
+      id: 'def-1',
+      incapacityStartDate: '2026-12-11',
+      incapacityEndDate: '2026-12-22',
+      comment: 'Dates corrigées',
+    });
+    expect(fetchMock.mock.calls[4][0]).toBe('/api/subscription-deferrals/def-1');
+    expect(fetchMock.mock.calls[4][1]?.method).toBe('PUT');
+    const updatedForm = fetchMock.mock.calls[4][1]?.body as FormData;
+    expect(updatedForm.get('incapacity_start_date')).toBe('2026-12-11');
+    expect(updatedForm.get('incapacity_end_date')).toBe('2026-12-22');
+    expect(updatedForm.get('comment')).toBe('Dates corrigées');
+    expect(updatedForm.get('file')).toBeNull();
   });
 });
