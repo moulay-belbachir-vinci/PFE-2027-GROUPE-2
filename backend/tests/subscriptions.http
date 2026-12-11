@@ -1,0 +1,422 @@
+# Tests d'intégration — abonnements (couche D : formules, UC15 vente en espèces, UC22 prolongation, mes abonnements)
+# Prérequis : backend + base lancés, avec SEED_DEMO_USERS=true (comptes client et student de démo).
+# Environnement : "dev" (http-client.env.json). Exécuter le fichier EN ENTIER : l'ordre compte.
+#
+# Les id des formules du seed sont aléatoires (différents sur chaque machine) : ces tests utilisent
+# une formule de test avec un id FIXE. À exécuter une fois dans la base :
+#
+#   INSERT INTO formula (id, activity_id, description, session_count, price_cents, validity)
+#   SELECT '22222222-2222-2222-2222-222222222222', id, 'Formule de test (10 séances)', 10, 10500, '12 weeks'
+#   FROM activity WHERE name = 'Aquagym'
+#   ON CONFLICT DO NOTHING;
+#
+# Pour rejouer le fichier (supprime les ventes faites avec la formule de test) :
+#
+#   DELETE FROM payment WHERE subscription_id IN
+#       (SELECT id FROM subscription WHERE formula_id = '22222222-2222-2222-2222-222222222222');
+#   DELETE FROM subscription WHERE formula_id = '22222222-2222-2222-2222-222222222222';
+
+@formulaId = 22222222-2222-2222-2222-222222222222
+
+# Tests written with the help of an AI assistant (Claude), reviewed and run by Lucas.
+
+
+### Préparation : token client (+ son id, lu dans le JWT)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{clientEmail}}", "password": "{{clientPassword}}" }
+
+> {%
+    client.test("Login client OK (SEED_DEMO_USERS=true ?)", () =>
+        client.assert(response.status === 200, "status = " + response.status));
+    const token = response.body.token;
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(Window.atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+    client.global.set("clientToken", token);
+    client.global.set("clientId", claims.sub);
+%}
+
+### Préparation : token étudiant
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{studentEmail}}", "password": "{{studentPassword}}" }
+
+> {%
+    client.test("Login student OK (SEED_DEMO_USERS=true ?)", () =>
+        client.assert(response.status === 200, "status = " + response.status));
+    client.global.set("studentToken", response.body.token);
+%}
+
+### Préparation : token admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+> {%
+    client.test("Login admin OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.global.set("adminToken", response.body.token);
+%}
+
+### POST /subscriptions/desk sans token -> 401
+POST {{baseUrl}}/subscriptions/desk
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "formula_id": "{{formulaId}}" }
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### POST /subscriptions/desk en tant que client -> 403
+POST {{baseUrl}}/subscriptions/desk
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "formula_id": "{{formulaId}}" }
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+    client.test("code = forbidden", () => client.assert(response.body.code === "forbidden", "code = " + response.body.code));
+%}
+
+### POST /subscriptions/desk : champ manquant -> 422
+POST {{baseUrl}}/subscriptions/desk
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}" }
+
+> {%
+    client.test("422 Unprocessable Entity", () => client.assert(response.status === 422, "status = " + response.status));
+%}
+
+### POST /subscriptions/desk : formule inexistante -> 404
+POST {{baseUrl}}/subscriptions/desk
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "formula_id": "{{$random.uuid}}" }
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+    client.test("code = not_found", () => client.assert(response.body.code === "not_found", "code = " + response.body.code));
+%}
+
+### POST /subscriptions/desk : client inexistant -> 404
+POST {{baseUrl}}/subscriptions/desk
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "user_id": "{{$random.uuid}}", "formula_id": "{{formulaId}}" }
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+    client.test("code = not_found", () => client.assert(response.body.code === "not_found", "code = " + response.body.code));
+%}
+
+### POST /subscriptions/desk : 1re vente -> 201, abonnement actif dès aujourd'hui
+POST {{baseUrl}}/subscriptions/desk
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "formula_id": "{{formulaId}}" }
+
+> {%
+    client.test("201 Created", () => client.assert(response.status === 201, "status = " + response.status));
+    client.test("status = active", () => client.assert(response.body.status === "active", "status = " + response.body.status));
+    client.test("pour le bon client", () =>
+        client.assert(response.body.user_id === client.global.get("clientId"), "user_id = " + response.body.user_id));
+    client.test("prix copié de la formule", () =>
+        client.assert(response.body.price_paid_cents === 10500, "price = " + response.body.price_paid_cents));
+    client.test("séances copiées de la formule", () =>
+        client.assert(response.body.remaining_sessions === 10, "sessions = " + response.body.remaining_sessions));
+    client.test("dates remplies", () =>
+        client.assert(response.body.start_date !== null && response.body.end_date !== null, "dates manquantes"));    client.global.set("activeSubscriptionId", response.body.id);
+    client.global.set("activeEndDate", response.body.end_date);
+%}
+
+### POST /subscriptions/desk : 2e vente -> 201, crédit anticipé (en attente, sans dates)
+POST {{baseUrl}}/subscriptions/desk
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "formula_id": "{{formulaId}}" }
+
+> {%
+    client.test("201 Created", () => client.assert(response.status === 201, "status = " + response.status));
+    client.test("status = pending_activation", () =>
+        client.assert(response.body.status === "pending_activation", "status = " + response.body.status));
+    client.test("pas encore de dates", () =>
+        client.assert(response.body.start_date === null && response.body.end_date === null, "dates présentes"));    client.global.set("pendingSubscriptionId", response.body.id);
+%}
+
+### POST /subscriptions/desk : 3e vente -> 409 (un seul crédit anticipé par activité)
+POST {{baseUrl}}/subscriptions/desk
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "formula_id": "{{formulaId}}" }
+
+> {%
+    client.test("409 Conflict", () => client.assert(response.status === 409, "status = " + response.status));
+    client.test("code = conflict", () => client.assert(response.body.code === "conflict", "code = " + response.body.code));
+%}
+
+# ---------------------------------------------------------------------------
+# UC22 — prolongation d'un abonnement par l'admin
+# ---------------------------------------------------------------------------
+
+### PATCH /subscriptions/:id/extend sans token -> 401
+PATCH {{baseUrl}}/subscriptions/{{activeSubscriptionId}}/extend
+Content-Type: application/json
+
+{ "days": 14 }
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### PATCH /subscriptions/:id/extend en tant qu'étudiant -> 403 (réservé à l'admin)
+PATCH {{baseUrl}}/subscriptions/{{activeSubscriptionId}}/extend
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "days": 14 }
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+%}
+
+### PATCH /subscriptions/:id/extend : 0 jour -> 422
+PATCH {{baseUrl}}/subscriptions/{{activeSubscriptionId}}/extend
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "days": 0 }
+
+> {%
+    client.test("422 Unprocessable Entity", () => client.assert(response.status === 422, "status = " + response.status));
+    client.test("code = validation_error", () =>
+        client.assert(response.body.code === "validation_error", "code = " + response.body.code));
+%}
+
+### PATCH /subscriptions/:id/extend : plus de 365 jours -> 422
+PATCH {{baseUrl}}/subscriptions/{{activeSubscriptionId}}/extend
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "days": 400 }
+
+> {%
+    client.test("422 Unprocessable Entity", () => client.assert(response.status === 422, "status = " + response.status));
+%}
+
+### PATCH /subscriptions/:id/extend : id qui n'est pas un UUID -> 400
+PATCH {{baseUrl}}/subscriptions/pas-un-uuid/extend
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "days": 14 }
+
+> {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+%}
+
+### PATCH /subscriptions/:id/extend : abonnement inexistant -> 404
+PATCH {{baseUrl}}/subscriptions/{{$random.uuid}}/extend
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "days": 14 }
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+    client.test("code = not_found", () => client.assert(response.body.code === "not_found", "code = " + response.body.code));
+%}
+
+### PATCH /subscriptions/:id/extend : abonnement en attente d'activation -> 409
+PATCH {{baseUrl}}/subscriptions/{{pendingSubscriptionId}}/extend
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "days": 14 }
+
+> {%
+    client.test("409 Conflict", () => client.assert(response.status === 409, "status = " + response.status));
+    client.test("code = conflict", () => client.assert(response.body.code === "conflict", "code = " + response.body.code));
+%}
+
+### PATCH /subscriptions/:id/extend : abonnement actif, +14 jours -> 200
+PATCH {{baseUrl}}/subscriptions/{{activeSubscriptionId}}/extend
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "days": 14 }
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("toujours actif", () => client.assert(response.body.status === "active", "status = " + response.body.status));
+    const before = new Date(client.global.get("activeEndDate") + "T00:00:00Z");
+    before.setUTCDate(before.getUTCDate() + 14);
+    const expected = before.toISOString().slice(0, 10);
+    client.test("date de fin repoussée de 14 jours", () =>
+        client.assert(response.body.end_date === expected, "end_date = " + response.body.end_date + ", attendu " + expected));
+%}
+
+# ---------------------------------------------------------------------------
+# Formules en vente pour une activité (route publique)
+# ---------------------------------------------------------------------------
+
+### Préparation : id de l'activité Aquagym (via la route publique des activités)
+GET {{baseUrl}}/activity/schedules
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    const aquagym = response.body.find(a => a.activity_name === "Aquagym");
+    client.test("activité Aquagym trouvée", () => client.assert(aquagym !== undefined, "Aquagym absente"));
+    client.global.set("aquagymId", aquagym.activity_id);
+%}
+
+### GET /activities/:id/formulas sans token -> 200 (route publique), formules de l'Aquagym uniquement
+GET {{baseUrl}}/activities/{{aquagymId}}/formulas
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("au moins une formule", () => client.assert(response.body.length > 0, "liste vide"));
+    client.test("toutes de l'Aquagym", () =>
+        client.assert(response.body.every(f => f.activity_id === client.global.get("aquagymId")), "autre activité"));
+    client.test("toutes actives", () => client.assert(response.body.every(f => f.active === true), "formule inactive"));
+    client.test("contient la formule de test", () =>
+        client.assert(response.body.some(f => f.id === "22222222-2222-2222-2222-222222222222"), "formule de test absente"));
+%}
+
+### GET /activities/:id/formulas : activité inconnue -> 200, liste vide
+GET {{baseUrl}}/activities/{{$random.uuid}}/formulas
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("liste vide", () => client.assert(response.body.length === 0, "longueur = " + response.body.length));
+%}
+
+### GET /activities/:id/formulas : id qui n'est pas un UUID -> 400
+GET {{baseUrl}}/activities/pas-un-uuid/formulas
+
+> {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+%}
+
+# ---------------------------------------------------------------------------
+# Mes abonnements (utilisateur connecté)
+# ---------------------------------------------------------------------------
+
+### GET /subscriptions/me sans token -> 401
+GET {{baseUrl}}/subscriptions/me
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### GET /subscriptions/me en tant que client -> ses 2 abonnements, le plus récent d'abord
+GET {{baseUrl}}/subscriptions/me
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("uniquement les siens", () =>
+        client.assert(response.body.every(s => s.user_id === client.global.get("clientId")), "abonnement d'un autre"));
+    client.test("contient l'abonnement actif", () =>
+        client.assert(response.body.some(s => s.id === client.global.get("activeSubscriptionId")), "actif absent"));
+    client.test("contient le crédit anticipé", () =>
+        client.assert(response.body.some(s => s.id === client.global.get("pendingSubscriptionId")), "en attente absent"));
+    client.test("le plus récent d'abord", () => {
+        const dates = response.body.map(s => s.created_at);
+        const sorted = [...dates].sort().reverse();
+        client.assert(JSON.stringify(dates) === JSON.stringify(sorted), "ordre = " + dates.join(", "));
+    });
+%}
+
+### GET /subscriptions/me en tant qu'étudiant -> 200, ne voit pas ceux du client
+GET {{baseUrl}}/subscriptions/me
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("aucun abonnement du client", () =>
+        client.assert(!response.body.some(s => s.user_id === client.global.get("clientId")), "voit ceux du client"));
+%}
+
+### POST /subscriptions/checkout sans token -> 401
+POST {{baseUrl}}/subscriptions/checkout
+Content-Type: application/json
+
+{ "formula_id": "{{formulaId}}" }
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### POST /subscriptions/checkout : champ manquant -> 422
+POST {{baseUrl}}/subscriptions/checkout
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{}
+
+> {%
+    client.test("422", () => client.assert(response.status === 422, "status = " + response.status));
+%}
+
+### POST /subscriptions/checkout : formule inexistante -> 404 (Stripe n'est pas appelé)
+POST {{baseUrl}}/subscriptions/checkout
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "formula_id": "00000000-0000-0000-0000-000000000000" }
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+%}
+
+### POST /subscriptions/checkout : le client a déjà un crédit en attente pour l'Aquagym (ventes au guichet ci-dessus) -> 409, pas de page Stripe
+POST {{baseUrl}}/subscriptions/checkout
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "formula_id": "{{formulaId}}" }
+
+> {%
+    client.test("409 Conflict", () => client.assert(response.status === 409, "status = " + response.status));
+%}
+
+### Préparation : une formule de l'Aquabike (activité où le client n'a pas de crédit en attente)
+GET {{baseUrl}}/activity/schedules
+
+> {%
+    const aquabike = response.body.find(a => a.activity_name === "Aquabike");
+    client.test("activité Aquabike trouvée", () => client.assert(aquabike !== undefined, "Aquabike absente"));
+    client.global.set("aquabikeId", aquabike.activity_id);
+%}
+
+### Préparation : id de la première formule de l'Aquabike
+GET {{baseUrl}}/activities/{{aquabikeId}}/formulas
+
+> {%
+    client.test("au moins une formule", () => client.assert(response.body.length > 0, "liste vide"));
+    client.global.set("aquabikeFormulaId", response.body[0].id);
+%}
+
+### POST /subscriptions/checkout : client connecté -> 200 + URL de la page Stripe (ouvrir l'URL, NE PAS payer)
+POST {{baseUrl}}/subscriptions/checkout
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "formula_id": "{{aquabikeFormulaId}}" }
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("URL Stripe", () =>
+        client.assert(response.body.url.startsWith("https://checkout.stripe.com/"), "url = " + response.body.url));
+%}

@@ -1,3 +1,33 @@
-@baseUrl = http://localhost:8080
+# Tests d'intégration — santé de l'API
+# Prérequis : backend + base lancés. Environnement : "dev" (http-client.env.json)
 
-GET {{baseUrl}}/api/health
+### API et base de données disponibles
+GET {{baseUrl}}/health
+Accept: application/json
+
+> {%
+    client.test("200 OK", () => {
+        client.assert(response.status === 200, "status = " + response.status);
+    });
+    client.test("Réponse JSON", () => {
+        client.assert(response.contentType.mimeType === "application/json", "content-type = " + response.contentType.mimeType);
+    });
+    client.test("API ok", () => {
+        client.assert(response.body.api === "ok", "api = " + response.body.api);
+    });
+    client.test("DB ok", () => {
+        client.assert(response.body.db === "ok", "db = " + response.body.db);
+    });
+%}
+
+### Route inconnue -> 404 au format JSON
+GET {{baseUrl}}/does-not-exist
+
+> {%
+    client.test("404 Not Found", () => {
+        client.assert(response.status === 404, "status = " + response.status);
+    });
+    client.test("code = not_found", () => {
+        client.assert(response.body.code === "not_found", "code = " + response.body.code);
+    });
+%}

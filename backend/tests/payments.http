@@ -1,0 +1,289 @@
+# Tests d'intégration — paiement d'une séance à l'unité (couche D : guichet en espèces + en ligne)
+# Prérequis : backend + base lancés, avec SEED_DEMO_USERS=true
+# (prix à la séance : Aquagym 13 €, rempli par le seed au démarrage).
+# Environnement : "dev" (http-client.env.json). Exécuter le fichier EN ENTIER : l'ordre compte.
+#
+# Il faut une séance Aquagym future avec un id FIXE (différente de celle de reservations.http).
+# À exécuter une fois dans la base :
+#
+#   INSERT INTO session (id, schedule_id, start_datetime, end_datetime, capacity)
+#   SELECT '33333333-3333-3333-3333-333333333333', sc.id,
+#          date_trunc('day', now() AT TIME ZONE 'Europe/Brussels') + interval '8 days 18 hours 30 minutes',
+#          date_trunc('day', now() AT TIME ZONE 'Europe/Brussels') + interval '8 days 19 hours 15 minutes',
+#          10
+#   FROM schedule sc JOIN activity a ON a.id = sc.activity_id
+#   WHERE a.name = 'Aquagym' LIMIT 1
+#   ON CONFLICT DO NOTHING;
+#
+# Pour rejouer le fichier (supprime les réservations et paiements faits sur cette séance) :
+#
+#   DELETE FROM payment WHERE reservation_id IN
+#       (SELECT id FROM reservation WHERE session_id = '33333333-3333-3333-3333-333333333333');
+#   DELETE FROM reservation WHERE session_id = '33333333-3333-3333-3333-333333333333';
+
+@sessionId = 33333333-3333-3333-3333-333333333333
+
+# Tests written with the help of an AI assistant (Claude), reviewed and run by Lucas.
+
+### Préparation : token client (+ son id, lu dans le JWT)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{clientEmail}}", "password": "{{clientPassword}}" }
+
+> {%
+    const token = response.body.token;
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(Window.atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+    client.global.set("clientToken", token);
+    client.global.set("clientId", claims.sub);
+%}
+
+### Préparation : token étudiant (+ son id)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{studentEmail}}", "password": "{{studentPassword}}" }
+
+> {%
+    const token = response.body.token;
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(Window.atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+    client.global.set("studentToken", token);
+    client.global.set("studentId", claims.sub);
+%}
+
+### Préparation : token admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+> {%
+    client.global.set("adminToken", response.body.token);
+%}
+
+### POST /reservations à l'unité par le client lui-même -> 400 (une séance à l'unité se paie AVANT d'être réservée)
+POST {{baseUrl}}/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "session_id": "{{sessionId}}", "with_subscription": false }
+
+> {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+%}
+
+### POST /sessions/:id/checkout sans token -> 401
+POST {{baseUrl}}/sessions/{{sessionId}}/checkout
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### POST /sessions/:id/checkout : séance inexistante -> 404
+POST {{baseUrl}}/sessions/00000000-0000-0000-0000-000000000000/checkout
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+%}
+
+### POST /sessions/:id/checkout : le client paie la séance -> 200 + URL Stripe (rien n'est créé avant le paiement ; NE PAS payer)
+POST {{baseUrl}}/sessions/{{sessionId}}/checkout
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("URL Stripe", () =>
+        client.assert(response.body.url.startsWith("https://checkout.stripe.com/"), "url = " + response.body.url));
+%}
+
+### Préparation : l'accueil (admin) inscrit le client à l'unité, à payer ensuite -> 201
+POST {{baseUrl}}/reservations/admin
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "session_id": "{{sessionId}}", "with_subscription": false }
+
+> {%
+    client.test("201 Created", () => client.assert(response.status === 201, "status = " + response.status));
+    client.global.set("oneShotId", response.body.id);
+%}
+
+### POST /sessions/:id/checkout : le client est déjà inscrit à cette séance -> 400, pas de page Stripe
+POST {{baseUrl}}/sessions/{{sessionId}}/checkout
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+%}
+
+### POST /reservations/:id/checkout sans token -> 401
+POST {{baseUrl}}/reservations/{{oneShotId}}/checkout
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### POST /reservations/:id/checkout : réservation de quelqu'un d'autre -> 403
+POST {{baseUrl}}/reservations/{{oneShotId}}/checkout
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+%}
+
+### POST /reservations/:id/checkout : réservation inexistante -> 404
+POST {{baseUrl}}/reservations/00000000-0000-0000-0000-000000000000/checkout
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+%}
+
+### POST /reservations/:id/checkout : le client paie sa séance -> 200 + URL Stripe (ouvrir l'URL, NE PAS payer)
+POST {{baseUrl}}/reservations/{{oneShotId}}/checkout
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("URL Stripe", () =>
+        client.assert(response.body.url.startsWith("https://checkout.stripe.com/"), "url = " + response.body.url));
+%}
+
+### POST /reservations/:id/cash-payment sans token -> 401
+POST {{baseUrl}}/reservations/{{oneShotId}}/cash-payment
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+%}
+
+### POST /reservations/:id/cash-payment en tant que client -> 403
+POST {{baseUrl}}/reservations/{{oneShotId}}/cash-payment
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+%}
+
+### POST /reservations/:id/cash-payment : id qui n'est pas un UUID -> 400
+POST {{baseUrl}}/reservations/pas-un-uuid/cash-payment
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+%}
+
+### POST /reservations/:id/cash-payment : réservation inexistante -> 404
+POST {{baseUrl}}/reservations/00000000-0000-0000-0000-000000000000/cash-payment
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+%}
+
+### POST /reservations/:id/cash-payment : l'étudiant encaisse -> 201, 13 € en espèces
+POST {{baseUrl}}/reservations/{{oneShotId}}/cash-payment
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("201 Created", () => client.assert(response.status === 201, "status = " + response.status));
+    client.test("paiement de la séance", () => {
+        client.assert(response.body.reservation_id === client.global.get("oneShotId"), "reservation_id = " + response.body.reservation_id);
+        client.assert(response.body.subscription_id === null, "subscription_id devrait être null");
+        client.assert(response.body.user_id === client.global.get("clientId"), "user_id = " + response.body.user_id);
+    });
+    client.test("montant = prix Aquagym à la séance", () =>
+        client.assert(response.body.amount_cents === 1300, "amount_cents = " + response.body.amount_cents));
+    client.test("espèces, payé, encaissé par l'étudiant", () => {
+        client.assert(response.body.payment_type === "cash", "payment_type = " + response.body.payment_type);
+        client.assert(response.body.status === "succeeded", "status = " + response.body.status);
+        client.assert(response.body.recorded_by === client.global.get("studentId"), "recorded_by = " + response.body.recorded_by);
+    });
+%}
+
+### POST /reservations/:id/cash-payment : 2e encaissement -> 409 (déjà payée)
+POST {{baseUrl}}/reservations/{{oneShotId}}/cash-payment
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("409 Conflict", () => client.assert(response.status === 409, "status = " + response.status));
+%}
+
+### POST /reservations/:id/checkout : séance déjà payée au guichet -> 409, pas de page Stripe
+POST {{baseUrl}}/reservations/{{oneShotId}}/checkout
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("409 Conflict", () => client.assert(response.status === 409, "status = " + response.status));
+%}
+
+### Préparation : le client annule sa réservation (dans le délai) -> 200
+DELETE {{baseUrl}}/reservations/{{oneShotId}}
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+%}
+
+### Préparation : id de l'activité Aquagym (la séance de test est une séance Aquagym)
+GET {{baseUrl}}/activity/schedules
+
+> {%
+    client.global.set("aquagymId", response.body.find(a => a.activity_name === "Aquagym").activity_id);
+%}
+
+### Préparation : une formule Aquagym
+GET {{baseUrl}}/activities/{{aquagymId}}/formulas
+
+> {%
+    client.global.set("aquagymFormulaId", response.body[0].id);
+%}
+
+### Préparation : l'admin vend un abonnement Aquagym au client (201, ou 409 s'il en a déjà un actif + un en attente)
+POST {{baseUrl}}/subscriptions/desk
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "formula_id": "{{aquagymFormulaId}}" }
+
+> {%
+    client.test("201 ou 409", () => client.assert(response.status === 201 || response.status === 409, "status = " + response.status));
+%}
+
+### Préparation : le client réserve à nouveau, cette fois avec son abonnement -> 201
+POST {{baseUrl}}/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "session_id": "{{sessionId}}", "with_subscription": true }
+
+> {%
+    client.test("201 Created", () => client.assert(response.status === 201, "status = " + response.status));
+    client.global.set("withSubscriptionId", response.body.id);
+%}
+
+### POST /reservations/:id/cash-payment : réservation payée par abonnement -> 409
+POST {{baseUrl}}/reservations/{{withSubscriptionId}}/cash-payment
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("409 Conflict", () => client.assert(response.status === 409, "status = " + response.status));
+%}
+
+### Préparation : le client annule aussi celle-ci -> 200
+DELETE {{baseUrl}}/reservations/{{withSubscriptionId}}
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+%}
+
+### POST /reservations/:id/cash-payment : réservation annulée -> 409
+POST {{baseUrl}}/reservations/{{withSubscriptionId}}/cash-payment
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("409 Conflict", () => client.assert(response.status === 409, "status = " + response.status));
+%}

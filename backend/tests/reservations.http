@@ -1,0 +1,320 @@
+# Tests d'intégration — réservations (couche C : UC04, UC06, UC08, UC18, UC19, UC20)
+# Prérequis : backend + base lancés, avec SEED_DEMO_USERS=true (comptes client et student de démo).
+# Environnement : "dev" (http-client.env.json). Exécuter le fichier EN ENTIER : l'ordre compte.
+#
+# Il faut UNE séance future avec cet id (la génération des séances, UC25, n'existe pas encore).
+# À exécuter une fois dans la base :
+#
+#   INSERT INTO session (id, schedule_id, start_datetime, end_datetime, capacity)
+#   SELECT '11111111-1111-1111-1111-111111111111', id,
+#          date_trunc('day', now() AT TIME ZONE 'Europe/Brussels') + interval '7 days 18 hours 30 minutes',
+#          date_trunc('day', now() AT TIME ZONE 'Europe/Brussels') + interval '7 days 19 hours 15 minutes',
+#          10
+#   FROM schedule LIMIT 1
+#   ON CONFLICT DO NOTHING;
+#
+# Pour rejouer le fichier après la dernière requête (qui annule la séance) :
+#   UPDATE session SET status = 'PLANNED' WHERE id = '11111111-1111-1111-1111-111111111111';
+
+@sessionId = 11111111-1111-1111-1111-111111111111
+
+### Préparation : token admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+> {%
+    client.test("Login admin OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.global.set("adminToken", response.body.token);
+%}
+
+### Préparation : token client (+ son id, lu dans le JWT)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{clientEmail}}", "password": "{{clientPassword}}" }
+
+> {%
+    client.test("Login client OK (SEED_DEMO_USERS=true ?)", () =>
+        client.assert(response.status === 200, "status = " + response.status));
+    const token = response.body.token;
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(Window.atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+    client.global.set("clientToken", token);
+    client.global.set("clientId", claims.sub);
+%}
+
+### Préparation : token étudiant (+ son id)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{studentEmail}}", "password": "{{studentPassword}}" }
+
+> {%
+    client.test("Login student OK (SEED_DEMO_USERS=true ?)", () =>
+        client.assert(response.status === 200, "status = " + response.status));
+    const token = response.body.token;
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(Window.atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+    client.global.set("studentToken", token);
+    client.global.set("studentId", claims.sub);
+%}
+
+### POST /reservations sans token -> 401
+POST {{baseUrl}}/reservations
+Content-Type: application/json
+
+{ "session_id": "{{sessionId}}", "with_subscription": false }
+
+> {%
+    client.test("401 Unauthorized", () => client.assert(response.status === 401, "status = " + response.status));
+    client.test("code = unauthorized", () => client.assert(response.body.code === "unauthorized", "code = " + response.body.code));
+%}
+
+### POST /reservations : champ manquant -> 422
+POST {{baseUrl}}/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "session_id": "{{sessionId}}" }
+
+> {%
+    client.test("422 Unprocessable Entity", () => client.assert(response.status === 422, "status = " + response.status));
+%}
+
+### POST /reservations : séance inexistante -> 404
+POST {{baseUrl}}/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "session_id": "{{$random.uuid}}", "with_subscription": false }
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+    client.test("code = not_found", () => client.assert(response.body.code === "not_found", "code = " + response.body.code));
+%}
+
+### UC04 — le client réserve une séance "one shot" -> 201
+POST {{baseUrl}}/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "session_id": "{{sessionId}}", "with_subscription": false }
+
+> {%
+    client.test("201 Created", () => client.assert(response.status === 201, "status = " + response.status));
+    client.test("Réservation confirmée", () => {
+        client.assert(response.body.status === "CONFIRMED", "status = " + response.body.status);
+        client.assert(response.body.user_id === client.global.get("clientId"), "user_id = " + response.body.user_id);
+        client.assert(response.body.with_subscription === false, "with_subscription devrait être false");
+        client.assert(typeof response.body.activity_name === "string", "activity_name absent");
+    });
+    client.global.set("reservationId", response.body.id);
+%}
+
+### Le client réserve deux fois la même séance -> 400
+POST {{baseUrl}}/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "session_id": "{{sessionId}}", "with_subscription": false }
+
+> {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+    client.test("code = bad_request", () => client.assert(response.body.code === "bad_request", "code = " + response.body.code));
+%}
+
+### GET /reservations/me -> 200, contient la réservation
+GET {{baseUrl}}/reservations/me
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("Contient la réservation", () =>
+        client.assert(response.body.some(r => r.id === client.global.get("reservationId")), "réservation absente"));
+%}
+
+### DELETE /reservations/:id par un autre utilisateur (étudiant) -> 403
+DELETE {{baseUrl}}/reservations/{{reservationId}}
+Authorization: Bearer {{studentToken}}
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+%}
+
+### UC08 — le client annule sa réservation (dans le délai) -> 200
+DELETE {{baseUrl}}/reservations/{{reservationId}}
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("Réservation annulée", () => client.assert(response.body.status === "CANCELED", "status = " + response.body.status));
+%}
+
+### Annuler une réservation déjà annulée -> 400
+DELETE {{baseUrl}}/reservations/{{reservationId}}
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+%}
+
+### Préparation : l'activité de la séance (un abonnement ne vaut que pour une activité)
+GET {{baseUrl}}/planning
+
+> {%
+    const session = response.body.find(s => s.id === "11111111-1111-1111-1111-111111111111");
+    client.test("La séance de test existe (voir l'INSERT en haut du fichier)", () => client.assert(session !== undefined, "séance absente"));
+    client.global.set("activityId", session.activity_id);
+%}
+
+### Préparation : une formule de cette activité
+GET {{baseUrl}}/activities/{{activityId}}/formulas
+
+> {%
+    client.test("Au moins une formule", () => client.assert(response.body.length > 0, "aucune formule"));
+    client.global.set("formulaId", response.body[0].id);
+%}
+
+### Préparation : l'admin vend un abonnement au client (au guichet)
+# 201 la première fois (abonnement actif) ; quand on rejoue le fichier, le client a déjà
+# un abonnement actif : le nouveau est mis en attente (201), puis refusé (409).
+POST {{baseUrl}}/subscriptions/desk
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "formula_id": "{{formulaId}}" }
+
+> {%
+    client.test("201 Created (ou 409 si déjà vendu)", () =>
+        client.assert(response.status === 201 || response.status === 409, "status = " + response.status));
+%}
+
+### UC06 — l'étudiant n'a pas d'abonnement : réserver avec abonnement -> 400
+POST {{baseUrl}}/reservations
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "session_id": "{{sessionId}}", "with_subscription": true }
+
+> {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+    client.test("Raison : pas d'abonnement", () =>
+        client.assert(response.body.message === "Aucun abonnement valable pour cette séance", "message = " + response.body.message));
+%}
+
+### UC06 — le client réserve à nouveau, avec son abonnement -> 201
+POST {{baseUrl}}/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "session_id": "{{sessionId}}", "with_subscription": true }
+
+> {%
+    client.test("201 Created", () => client.assert(response.status === 201, "status = " + response.status));
+    client.test("Payée par abonnement", () => client.assert(response.body.with_subscription === true, "with_subscription devrait être true"));
+    client.global.set("reservationId", response.body.id);
+%}
+
+### UC19 — l'admin retire le client de la séance -> 200
+DELETE {{baseUrl}}/reservations/{{reservationId}}
+Authorization: Bearer {{adminToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("Réservation annulée", () => client.assert(response.body.status === "CANCELED", "status = " + response.body.status));
+%}
+
+### POST /reservations/admin en tant que client -> 403
+POST {{baseUrl}}/reservations/admin
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "session_id": "{{sessionId}}", "with_subscription": false }
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+%}
+
+### POST /reservations/admin : utilisateur inexistant -> 404
+POST {{baseUrl}}/reservations/admin
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "user_id": "{{$random.uuid}}", "session_id": "{{sessionId}}", "with_subscription": false }
+
+> {%
+    client.test("404 Not Found", () => client.assert(response.status === 404, "status = " + response.status));
+%}
+
+### UC18 — l'admin inscrit le client à la séance -> 201
+POST {{baseUrl}}/reservations/admin
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "user_id": "{{clientId}}", "session_id": "{{sessionId}}", "with_subscription": true }
+
+> {%
+    client.test("201 Created", () => client.assert(response.status === 201, "status = " + response.status));
+    client.test("Réservation du client", () =>
+        client.assert(response.body.user_id === client.global.get("clientId"), "user_id = " + response.body.user_id));
+%}
+
+### GET /reservations/session/:session_id en tant que client -> 403
+GET {{baseUrl}}/reservations/session/{{sessionId}}
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+%}
+
+### L'admin voit les inscrits de la séance -> 200, le client y est
+GET {{baseUrl}}/reservations/session/{{sessionId}}
+Authorization: Bearer {{adminToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("Le client est inscrit", () => {
+        client.assert(response.body.length === 1, "nombre d'inscrits = " + response.body.length);
+        client.assert(response.body[0].user_id === client.global.get("clientId"), "user_id = " + response.body[0].user_id);
+        client.assert(typeof response.body[0].first_name === "string", "first_name absent");
+    });
+%}
+
+### DELETE /reservations/session/:session_id en tant que client -> 403
+DELETE {{baseUrl}}/reservations/session/{{sessionId}}
+Authorization: Bearer {{clientToken}}
+
+> {%
+    client.test("403 Forbidden", () => client.assert(response.status === 403, "status = " + response.status));
+%}
+
+### UC20 — l'admin annule la séance -> 200, 1 réservation annulée
+DELETE {{baseUrl}}/reservations/session/{{sessionId}}
+Authorization: Bearer {{adminToken}}
+
+> {%
+    client.test("200 OK", () => client.assert(response.status === 200, "status = " + response.status));
+    client.test("1 réservation annulée", () =>
+        client.assert(response.body.canceled_reservations === 1, "canceled_reservations = " + response.body.canceled_reservations));
+%}
+
+### Réserver une séance annulée -> 400
+POST {{baseUrl}}/reservations
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{ "session_id": "{{sessionId}}", "with_subscription": false }
+
+> {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+%}
+
+### Annuler une séance déjà annulée -> 400
+DELETE {{baseUrl}}/reservations/session/{{sessionId}}
+Authorization: Bearer {{adminToken}}
+
+> {%
+    client.test("400 Bad Request", () => client.assert(response.status === 400, "status = " + response.status));
+%}

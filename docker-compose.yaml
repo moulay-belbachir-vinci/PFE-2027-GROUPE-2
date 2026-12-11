@@ -2,6 +2,7 @@
 #   App web   -> http://localhost:3000
 #   API       -> http://localhost:8080/api/health
 #   Postgres  -> localhost:5432 (kineline / kineline)
+#   MinIO     -> API S3 http://localhost:9000, console http://localhost:9001 (kineline / kineline-secret)
 services:
   db:
     image: postgres:17-alpine
@@ -12,7 +13,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-kineline}
       TZ: Europe/Brussels
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -21,17 +22,47 @@ services:
       timeout: 3s
       retries: 20
 
+  # Stockage de fichiers compatible S3 (certificats médicaux).
+  # Le bucket est créé par le backend au démarrage s'il n'existe pas.
+  minio:
+    # minio/minio n'est plus publiée sur Docker Hub (projet archivé) : image maintenue par Chainguard
+    image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-kineline}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-kineline-secret}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   backend:
     build: ./backend
     restart: unless-stopped
+    env_file:
+      - ./backend/.env
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-kineline}:${POSTGRES_PASSWORD:-kineline}@db:5432/${POSTGRES_DB:-kineline}
       PORT: 8080
       RUST_LOG: ${RUST_LOG:-info}
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-kineline}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-kineline}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-kineline-secret}
     ports:
       - "8080:8080"
     depends_on:
       db:
+        condition: service_healthy
+      minio:
         condition: service_healthy
 
   frontend:
@@ -44,3 +75,4 @@ services:
 
 volumes:
   pgdata:
+  miniodata:
